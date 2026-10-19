@@ -1,0 +1,114 @@
+#include "rgk_fwd.hpp"
+
+namespace rgk
+{
+
+enum ModifierKey : uint8_t
+{
+    MODIFIER_NONE  = 0b000000,
+    MODIFIER_SHIFT = 0b000001,
+    MODIFIER_CTRL  = 0b000010,
+    MODIFIER_ALT   = 0b000100,
+    MODIFIER_SUPER = 0b001000,
+    MODIFIER_CAPS  = 0b010000,
+    MODIFIER_NUM   = 0b100000,
+
+    MODIFIER_PRESSED = 0b1000000,
+    MODIFIER_HELD    = 0b10000000,
+};
+
+inline ModifierKey operator|(ModifierKey a, ModifierKey b)
+{ return static_cast<ModifierKey>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+
+enum InputButton : uint16_t
+{
+    KEY_NONE = 0,
+
+    KEY_ESCAPE        = 256,
+    KEY_ENTER         = 257,
+    KEY_TAB           = 258,
+    KEY_BACKSPACE     = 259,
+    KEY_INSERT        = 260,
+    KEY_DELETE        = 261,
+    KEY_RIGHT         = 262,
+    KEY_LEFT          = 263,
+    KEY_DOWN          = 264,
+    KEY_UP            = 265,
+    KEY_PAGE_UP       = 266,
+    KEY_PAGE_DOWN     = 267,
+    KEY_HOME          = 268,
+    KEY_END           = 269,
+    KEY_CAPS_LOCK     = 280,
+    KEY_SCROLL_LOCK   = 281,
+    KEY_NUM_LOCK      = 282,
+    KEY_PRINT_SCREEN  = 283,
+    KEY_PAUSE         = 284,
+    KEY_F1            = 290,
+    KEY_F2            = 291,
+    KEY_F3            = 292,
+    KEY_F4            = 293,
+    KEY_F5            = 294,
+    KEY_F6            = 295,
+    KEY_F7            = 296,
+    KEY_F8            = 297,
+    KEY_F9            = 298,
+    KEY_F10           = 299,
+    KEY_F11           = 300,
+    KEY_F12           = 301,
+    KEY_F13           = 302,
+    KEY_F14           = 303,
+    KEY_F15           = 304,
+    KEY_F16           = 305,
+    KEY_F17           = 306,
+    KEY_F18           = 307,
+    KEY_F19           = 308,
+    KEY_F20           = 309,
+    KEY_F21           = 310,
+    KEY_F22           = 311,
+    KEY_F23           = 312,
+    KEY_F24           = 313,
+    KEY_F25           = 314,
+    KEY_KP_0          = 320,
+    KEY_KP_1          = 321,
+    KEY_KP_2          = 322,
+    KEY_KP_3          = 323,
+    KEY_KP_4          = 324,
+    KEY_KP_5          = 325,
+    KEY_KP_6          = 326,
+    KEY_KP_7          = 327,
+    KEY_KP_8          = 328,
+    KEY_KP_9          = 329,
+    KEY_KP_DECIMAL    = 330,
+    KEY_KP_DIVIDE     = 331,
+    KEY_KP_MULTIPLY   = 332,
+    KEY_KP_SUBTRACT   = 333,
+    KEY_KP_ADD        = 334,
+    KEY_KP_ENTER      = 335,
+    KEY_KP_EQUAL      = 336,
+    KEY_LEFT_SHIFT    = 340,
+    KEY_LEFT_CONTROL  = 341,
+    KEY_LEFT_ALT      = 342,
+    KEY_LEFT_SUPER    = 343,
+    KEY_RIGHT_SHIFT   = 344,
+    KEY_RIGHT_CONTROL = 345,
+    KEY_RIGHT_ALT     = 346,
+    KEY_RIGHT_SUPER   = 347,
+    KEY_MENU          = 348,
+
+    MOUSE_LEFT   = 1000,
+    MOUSE_RIGHT  = 1001,
+    MOUSE_MIDDLE = 1002
+};
+
+struct InputEvent
+{
+    InputButton key       = KEY_NONE;
+    ModifierKey modifiers = MODIFIER_NONE;
+    long long time        = 0;
+
+    bool isPressed() const { return modifiers & MODIFIER_PRESSED; }
+    bool isRepeating() const { return modifiers & MODIFIER_HELD; }
+    bool isTextKey() const { return key >= 33 && key <= 126; }
+};
+
+} // namespace rgk

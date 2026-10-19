@@ -1,0 +1,25 @@
+#include <cstdint>
+#include <memory>
+
+namespace rgk
+{
+
+typedef uint32_t APIObject;
+typedef std::shared_ptr<class Primitive_t> Primitive;
+typedef std::shared_ptr<class Texture_t> Texture;
+typedef std::shared_ptr<class Mesh_t> Mesh;
+typedef std::shared_ptr<class Context_t> Context;
+
+enum ModifierKey : uint8_t;
+enum InputButton : uint16_t;
+struct InputEvent;
+
+template<typename T> struct Vec2;
+template<typename T> struct Vec3;
+template<typename T> struct Vec4;
+typedef Vec2<int> IVec2;
+typedef Vec2<float> FVec2;
+typedef Vec3<float> FVec3;
+typedef Vec4<float> FVec4;
+
+} // namespace rgk

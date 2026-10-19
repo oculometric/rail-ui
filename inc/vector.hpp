@@ -1,0 +1,276 @@
+#pragma once
+
+#include "rgk_fwd.hpp"
+
+#include <math.h>
+
+namespace rgk
+{
+
+template<typename T> struct Vec2
+{
+    union
+    {
+        T x;
+        T u;
+    };
+
+    union
+    {
+        T y;
+        T v;
+    };
+
+    inline constexpr Vec2() : x(0), y(0) {}
+    inline constexpr Vec2(T _x, T _y) : x(_x), y(_y) {}
+
+    inline Vec2& operator=(const Vec2& other)
+    {
+        x = other.x;
+        y = other.y;
+        return *this;
+    }
+    inline constexpr Vec2 operator+(const Vec2& other) const { return { x + other.x, y + other.y }; }
+    inline Vec2& operator+=(const Vec2& other)
+    {
+        x += other.x;
+        y += other.y;
+        return *this;
+    }
+    inline constexpr Vec2 operator-(const Vec2& other) const { return { x - other.x, y - other.y }; }
+    inline Vec2& operator-=(const Vec2& other)
+    {
+        x -= other.x;
+        y -= other.y;
+        return *this;
+    }
+    inline constexpr Vec2 operator*(const Vec2& other) const { return { x * other.x, y * other.y }; }
+    inline Vec2& operator*=(const Vec2& other)
+    {
+        x *= other.x;
+        y *= other.y;
+        return *this;
+    }
+    inline constexpr Vec2 operator/(const Vec2& other) const { return { x / other.x, y / other.y }; }
+    inline Vec2& operator/=(const Vec2& other)
+    {
+        x /= other.x;
+        y /= other.y;
+        return *this;
+    }
+    inline constexpr Vec2 operator*(const T other) const { return { x * other, y * other }; }
+    inline Vec2& operator*=(const T other)
+    {
+        x *= other;
+        y *= other;
+        return *this;
+    }
+    inline constexpr Vec2 operator/(const T other) const { return { x / other, y / other }; }
+    inline Vec2& operator/=(const T other)
+    {
+        x /= other;
+        y /= other;
+        return *this;
+    }
+    inline Vec2 min(const Vec2& other)
+    { return { (x < other.x) ? x : other.x, (y < other.y) ? y : other.y }; }
+    inline Vec2 max(const Vec2& other)
+    { return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y }; }
+    inline Vec2 clamp(const Vec2& minimum, const Vec2& maximum) { return min(maximum).max(minimum); }
+    inline Vec2 abs() { return { std::abs(x), std::abs(y) }; }
+};
+
+template<typename T> struct Vec3
+{
+    union
+    {
+        T x;
+        T r;
+    };
+
+    union
+    {
+        T y;
+        T g;
+    };
+
+    union
+    {
+        T z;
+        T b;
+    };
+
+    inline constexpr Vec3() : x(0), y(0), z(0) {}
+    inline constexpr Vec3(T _x, T _y, T _z) : x(_x), y(_y), z(_z) {}
+
+    inline Vec3& operator=(const Vec3& other)
+    {
+        x = other.x;
+        y = other.y;
+        z = other.z;
+        return *this;
+    }
+    inline constexpr Vec3 operator+(const Vec3& other) const
+    { return { x + other.x, y + other.y, z + other.z }; }
+    inline Vec3& operator+=(const Vec3& other)
+    {
+        x += other.x;
+        y += other.y;
+        z += other.z;
+        return *this;
+    }
+    inline constexpr Vec3 operator-(const Vec3& other) const
+    { return { x - other.x, y - other.y, z - other.z }; }
+    inline Vec3& operator-=(const Vec3& other)
+    {
+        x -= other.x;
+        y -= other.y;
+        z -= other.z;
+        return *this;
+    }
+    inline constexpr Vec3 operator*(const Vec3& other) const
+    { return { x * other.x, y * other.y, z * other.z }; }
+    inline Vec3& operator*=(const Vec3& other)
+    {
+        x *= other.x;
+        y *= other.y;
+        z *= other.z;
+        return *this;
+    }
+    inline constexpr Vec3 operator/(const Vec3& other) const
+    { return { x / other.x, y / other.y, z / other.z }; }
+    inline Vec3& operator/=(const Vec3& other)
+    {
+        x /= other.x;
+        y /= other.y;
+        z /= other.z;
+        return *this;
+    }
+    inline constexpr Vec3 operator*(const T other) const { return { x * other, y * other, z * other }; }
+    inline Vec3& operator*=(const T other)
+    {
+        x *= other;
+        y *= other;
+        z *= other;
+        return *this;
+    }
+    inline constexpr Vec3 operator/(const T other) const { return { x / other, y / other, z / other }; }
+    inline Vec3& operator/=(const T other)
+    {
+        x /= other;
+        y /= other;
+        z /= other;
+        return *this;
+    }
+    inline Vec3 min(const Vec3& other)
+    { return { (x < other.x) ? x : other.x, (y < other.y) ? y : other.y, (z < other.z) ? z : other.z }; }
+    inline Vec3 max(const Vec3& other)
+    { return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y, (z > other.z) ? z : other.z }; }
+    inline Vec3 clamp(const Vec3& minimum, const Vec3& maximum) { return min(maximum).max(minimum); }
+    inline Vec3 abs() { return { std::abs(x), std::abs(y), std::abs(z) }; }
+};
+
+template<typename T> struct Vec4
+{
+    union
+    {
+        T x;
+        T r;
+    };
+
+    union
+    {
+        T y;
+        T g;
+    };
+
+    union
+    {
+        T z;
+        T b;
+    };
+
+    union
+    {
+        T w;
+        T a;
+    };
+
+    inline constexpr Vec4() : x(0), y(0), z(0), w(0) {}
+    inline constexpr Vec4(T _x, T _y, T _z, T _w) : x(_x), y(_y), z(_z), w(_w) {}
+
+    inline Vec4& operator=(const Vec4& other)
+    {
+        x = other.x;
+        y = other.y;
+        z = other.z;
+        w = other.w;
+        return *this;
+    }
+    inline constexpr Vec4 operator+(const Vec4& other) const
+    { return { x + other.x, y + other.y, z + other.z, w + other.w }; }
+    inline Vec4& operator+=(const Vec4& other)
+    {
+        x += other.x;
+        y += other.y;
+        z += other.z;
+        w += other.w;
+        return *this;
+    }
+    inline constexpr Vec4 operator-(const Vec4& other) const
+    { return { x - other.x, y - other.y, z - other.z, w - other.w }; }
+    inline Vec4& operator-=(const Vec4& other)
+    {
+        x -= other.x;
+        y -= other.y;
+        z -= other.z;
+        w -= other.w;
+        return *this;
+    }
+    inline constexpr Vec4 operator*(const Vec4& other) const
+    { return { x * other.x, y * other.y, z * other.z, w * other.w }; }
+    inline Vec4& operator*=(const Vec4& other)
+    {
+        x *= other.x;
+        y *= other.y;
+        z *= other.z;
+        w *= other.w;
+        return *this;
+    }
+    inline constexpr Vec4 operator/(const Vec4& other) const
+    { return { x / other.x, y / other.y, z / other.z, w / other.w }; }
+    inline Vec4& operator/=(const Vec4& other)
+    {
+        x /= other.x;
+        y /= other.y;
+        z /= other.z;
+        w /= other.w;
+        return *this;
+    }
+    inline constexpr Vec4 operator*(const T other) const { return { x * other, y * other, z * other, w * other }; }
+    inline Vec4& operator*=(const T other)
+    {
+        x *= other;
+        y *= other;
+        z *= other;
+        w *= other;
+        return *this;
+    }
+    inline constexpr Vec4 operator/(const T other) const { return { x / other, y / other, z / other, w / other }; }
+    inline Vec4& operator/=(const T other)
+    {
+        x /= other;
+        y /= other;
+        z /= other;
+        w /= other;
+        return *this;
+    }
+    inline Vec4 min(const Vec4& other)
+    { return { (x < other.x) ? x : other.x, (y < other.y) ? y : other.y, (z < other.z) ? z : other.z, (w < other.w) ? w : other.w }; }
+    inline Vec4 max(const Vec4& other)
+    { return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y, (z > other.z) ? z : other.z, (w > other.w) ? w : other.w }; }
+    inline Vec4 clamp(const Vec4& minimum, const Vec4& maximum) { return min(maximum).max(minimum); }
+    inline Vec4 abs() { return { std::abs(x), std::abs(y), std::abs(z), std::abs(w) }; }
+};
+
+} // namespace rgk
