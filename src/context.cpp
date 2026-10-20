@@ -1,10 +1,10 @@
-#include "rendering.hpp"
-
 #include "input.hpp"
+#include "rendering.hpp"
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include <glad.h>
+#include <stdexcept>
 #include <unordered_map>
 
 using namespace rgk;
@@ -97,6 +97,8 @@ void Context_t::present()
     // mesh buffer?)
 
     glfwSwapBuffers(window);
+
+    primitive_index_marker = 0;
 }
 
 Context_t::Context_t()
@@ -215,6 +217,9 @@ Context_t::Context_t()
         glDeleteShader(v_shader);
         glDeleteShader(f_shader);
     }
+
+    colour_test_texture = createTexture();
+    colour_test_texture->upload({ 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255, 255, 0, 255 }, 2, 2);
 }
 
 Context_t::~Context_t()
@@ -230,6 +235,17 @@ Context_t::~Context_t()
 void Context_t::setTitle(const std::string& new_title) { glfwSetWindowTitle(window, new_title.c_str()); }
 
 void Context_t::setSize(IVec2 new_size) { glfwSetWindowSize(window, new_size.x, new_size.y); }
+
+Primitive Context_t::createPrimitive()
+{
+    auto ptr = std::shared_ptr<Primitive_t>(new Primitive_t(this));
+    allocated_primitives.push_back(ptr);
+    return ptr;
+}
+
+Texture Context_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
+
+Mesh Context_t::createMesh() { return std::shared_ptr<Mesh_t>(new Mesh_t()); }
 
 const char* default_vertex_shader = R"(
 #version 330 core

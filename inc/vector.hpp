@@ -38,6 +38,7 @@ template<typename T> struct Vec2
         return *this;
     }
     inline constexpr Vec2 operator-(const Vec2& other) const { return { x - other.x, y - other.y }; }
+    inline constexpr Vec2 operator-() const { return { -x, -y }; }
     inline Vec2& operator-=(const Vec2& other)
     {
         x -= other.x;
@@ -271,6 +272,13 @@ template<typename T> struct Vec4
     { return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y, (z > other.z) ? z : other.z, (w > other.w) ? w : other.w }; }
     inline Vec4 clamp(const Vec4& minimum, const Vec4& maximum) { return min(maximum).max(minimum); }
     inline Vec4 abs() { return { std::abs(x), std::abs(y), std::abs(z), std::abs(w) }; }
+
+    inline Vec2<T> xy() { return { x, y }; }
+    inline Vec2<T> xy(Vec2<T> v) { x = v.x; y = v.y; return v; }
+    inline Vec2<T> yz() { return { y, z }; }
+    inline Vec2<T> yz(Vec2<T> v) { y = v.x; z = v.y; return v; }
+    inline Vec2<T> zw() { return { z, w }; }
+    inline Vec2<T> zw(Vec2<T> v) { z = v.x; w = v.y; return v; }
 };
 
 } // namespace rgk

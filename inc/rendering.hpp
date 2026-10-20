@@ -1,26 +1,14 @@
 #include "rgk_fwd.hpp"
 #include "vector.hpp"
 
+#include <functional>
+#include <string>
 #include <vector>
 
 struct GLFWwindow;
 
 namespace rgk
 {
-
-class Primitive_t final
-{
-    friend class Context_t;
-
-private:
-    APIObject draw_id;
-
-public:
-    ~Primitive_t();
-
-private:
-    bool operator==(const Primitive_t&);
-};
 
 class Texture_t final
 {
@@ -72,6 +60,47 @@ private:
     Mesh_t();
 };
 
+class Primitive_t final
+{
+    friend class Context_t;
+
+public:
+    // returns number of quads, caller optionally allows specifying a texture, if vbuffer is not null you
+    // may assume it has size n*4, and you may write geometry
+    using GeometryGenerator = std::function<size_t(Texture&, Mesh_t::Vertex*, FVec2, FVec2)>;
+
+public:
+    FVec2 position = { 0, 0 };
+    FVec2 size     = { 32, 32 };
+
+private:
+    Context_t* owner;
+    size_t ordering_index;
+
+    bool visible             = true;
+    FVec2 clip_start         = { -1e10, -1e10 };
+    FVec2 clip_end           = { 1e10, 1e10 };
+    FVec2* transform_pointer = nullptr;
+    GeometryGenerator geometry_generator;
+
+public:
+    Primitive_t& operator=(const Primitive_t&) = delete;
+    Primitive_t(const Primitive_t&)            = delete;
+    ~Primitive_t();
+
+    void setVisible(bool is_visible);
+    void setClippingRect(FVec2 clip_min, FVec2 clip_max);
+    void clearClippingRect();
+    void setTransform(FVec2* transform_ptr);
+    void setGenerator(GeometryGenerator generator);
+    void commitOrdering();
+
+private:
+    Primitive_t(Context_t* context);
+
+    size_t generateGeometry(Texture& texture, Mesh_t::Vertex* buffer) const;
+};
+
 class Context_t final
 {
     friend class Primitive_t;
@@ -82,6 +111,10 @@ private:
     FVec3 clear_colour = { 0.8f, 0.8f, 0.8f };
 
     unsigned int unified_shader = 0;
+
+    size_t primitive_index_marker = 0;
+    std::vector<std::weak_ptr<Primitive_t>> allocated_primitives;
+    Texture colour_test_texture;
 
 public:
     static Context create() { return std::shared_ptr<Context_t>(new Context_t()); }
@@ -95,9 +128,9 @@ public:
     void setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
     void setCursor(); // TODO:
 
-    Primitive createPrimitive(); // TODO:
-    Texture createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
-    Mesh createMesh() { return std::shared_ptr<Mesh_t>(new Mesh_t()); }
+    Primitive createPrimitive();
+    Texture createTexture();
+    Mesh createMesh();
 
     void present();
 

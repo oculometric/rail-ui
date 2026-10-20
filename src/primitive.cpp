@@ -1,0 +1,154 @@
+#include "rendering.hpp"
+
+#include <cstring>
+
+using namespace rgk;
+
+Primitive_t::Primitive_t(Context_t* context)
+{
+    owner = context;
+    commitOrdering();
+    setGenerator(
+        [](Texture& texture, Mesh_t::Vertex* vbuffer, FVec2 position, FVec2 size) -> size_t
+        {
+            if (!vbuffer) return 1;
+
+            vbuffer[0] = {
+                { position.x, position.y,      0,      0 },
+                {          1,          1,      1,      1 },
+                {          1,          1,      1,      1 },
+                {          0,          0, size.x, size.y }
+            };
+
+            vbuffer[1] = {
+                { position.x + size.x, position.y,      0,      0 },
+                {                   1,          1,      1,      1 },
+                {                   1,          1,      1,      1 },
+                {                   1,          0, size.x, size.y }
+            };
+
+            vbuffer[2] = {
+                { position.x, position.y + size.y,      0,      0 },
+                {          1,                   1,      1,      1 },
+                {          1,                   1,      1,      1 },
+                {          0,                   1, size.x, size.y }
+            };
+
+            vbuffer[3] = {
+                { position.x + size.x, position.y + size.y,      0,      0 },
+                {                   1,                   1,      1,      1 },
+                {                   1,                   1,      1,      1 },
+                {                   1,                   1, size.x, size.y }
+            };
+
+            return 1;
+        });
+}
+
+Primitive_t::~Primitive_t()
+{
+    if (!owner) return;
+    for (auto it = owner->allocated_primitives.begin(); it != owner->allocated_primitives.end(); ++it)
+    {
+        if (it->lock().get() == this)
+        {
+            owner->allocated_primitives.erase(it);
+            return;
+        }
+    }
+}
+
+void Primitive_t::setVisible(bool is_visible) { visible = is_visible; }
+
+void Primitive_t::setClippingRect(FVec2 clip_min, FVec2 clip_max)
+{
+    clip_start = clip_min;
+    clip_end   = clip_max;
+}
+
+void Primitive_t::clearClippingRect()
+{
+    clip_start = { -1e10, -1e10 };
+    clip_end   = { 1e10, 1e10 };
+}
+
+void Primitive_t::setTransform(FVec2* transform_ptr) { transform_pointer = transform_ptr; }
+
+void Primitive_t::setGenerator(GeometryGenerator generator) { geometry_generator = generator; }
+
+void Primitive_t::commitOrdering() { ordering_index = owner->primitive_index_marker++; }
+
+size_t Primitive_t::generateGeometry(Texture& texture, Mesh_t::Vertex* buffer) const
+{
+    if (!geometry_generator) return 0;
+
+    size_t count = geometry_generator(texture, visible ? buffer : nullptr, position, size);
+    if (!buffer) return count;
+    if (!visible)
+    {
+        for (size_t i = 0; i < count * 4; ++i) buffer[i].position_and_flags.xy(FVec2{ -1e5, -1e5 });
+        return count;
+    }
+
+    for (size_t i = 0; i < count * 4; i += 4)
+    {
+        FVec2 quad_min = (buffer[i].position_and_flags.xy())
+                             .min(buffer[i + 1].position_and_flags.xy())
+                             .min(buffer[i + 2].position_and_flags.xy())
+                             .min(buffer[i + 3].position_and_flags.xy());
+        FVec2 quad_max = (buffer[i].position_and_flags.xy())
+                             .max(buffer[i + 1].position_and_flags.xy())
+                             .max(buffer[i + 2].position_and_flags.xy())
+                             .max(buffer[i + 3].position_and_flags.xy());
+
+        if ((quad_max.x < clip_start.x) || (quad_max.y < clip_start.y) || (quad_min.x > clip_end.x) ||
+            (quad_min.y > clip_end.y))
+        {
+            buffer[i].position_and_flags.xy(FVec2{ -1e5, -1e5 });
+            buffer[i + 1].position_and_flags.xy(FVec2{ -1e5, -1e5 });
+            buffer[i + 2].position_and_flags.xy(FVec2{ -1e5, -1e5 });
+            buffer[i + 3].position_and_flags.xy(FVec2{ -1e5, -1e5 });
+
+            continue;
+        }
+
+        Mesh_t::Vertex verts[4];
+        memcpy(verts, buffer + i, sizeof(Mesh_t::Vertex) * 4);
+
+        FVec2 clip_tl_pos = (clip_start - quad_min).max({ 0, 0 });
+        FVec2 clip_br_pos = (quad_max - clip_end).max({ 0, 0 });
+
+        FVec2 lerp_tl = clip_tl_pos / (quad_max - quad_min);
+        FVec2 lerp_br = FVec2{ 1, 1 } - (clip_br_pos / (quad_max - quad_min));
+
+        auto lerp_2d = [&](FVec4 top_left, FVec4 top_right, FVec4 bottom_left, FVec4 bottom_right,
+                           FVec2 lerp) -> FVec4
+        {
+            return (((top_left * (1.0f - lerp.x)) + (top_right * lerp.x)) * (1.0f - lerp.y)) +
+                   (((bottom_left * (1.0f - lerp.x)) + (bottom_right * lerp.x)) * lerp.y);
+        };
+
+        auto lerp_vtx = [&](size_t j, FVec2 lerp_coord, FVec2 position_offset)
+        {
+            buffer[j].position_and_flags.x += position_offset.x;
+            buffer[j].position_and_flags.y += position_offset.y;
+            buffer[j].uv_and_size       = lerp_2d(verts[0].uv_and_size, verts[1].uv_and_size,
+                verts[2].uv_and_size, verts[3].uv_and_size, lerp_coord);
+            buffer[j].colour_foreground = lerp_2d(verts[0].colour_foreground, verts[1].colour_foreground,
+                verts[2].colour_foreground, verts[3].colour_foreground, lerp_coord);
+            buffer[j].colour_background = lerp_2d(verts[0].colour_background, verts[1].colour_background,
+                verts[2].colour_background, verts[3].colour_background, lerp_coord);
+        };
+
+        lerp_vtx(i, lerp_tl, clip_tl_pos);
+        lerp_vtx(i + 1, { lerp_br.x, lerp_tl.y }, { -clip_br_pos.x, clip_tl_pos.y });
+        lerp_vtx(i + 2, { lerp_tl.x, lerp_br.y }, { clip_tl_pos.x, -clip_br_pos.y });
+        lerp_vtx(i + 3, lerp_br, -clip_br_pos);
+    }
+
+    FVec2 transform = transform_pointer ? *transform_pointer : FVec2{ 0, 0 };
+    for (size_t i = 0; i < count * 4; ++i)
+        buffer[i].position_and_flags += { transform.x, transform.y, 0, 0 };
+
+    return count;
+}

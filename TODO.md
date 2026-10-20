@@ -4,12 +4,17 @@
 - [x] texture
 - [x] shader init
 - [ ] primitive rendering
-- [ ] primitive control
+- [x] primitive control
     - geometry generator lambda (with params)
     - transform matrix ptr
     - position, size
     - clipping box
     - visible/enabled
+- [ ] classic primitives
+    - sliced
+    - icon
+    - text
+    - image
 - [ ] primitive ordering
     - internal counter allows you to 'reset' the order of primitives
     - i.e. every frame the counter resets
@@ -42,3 +47,5 @@
     - units px, chars, percent
     - internal matrix which is calculated by the component during arrange
     - primitives get a pointer to the internal matrix
+- [ ] documentation
+- [ ] skip rebuilding geometry where possible (skip primitive generate if we can, skip mesh upload, skip mesh realloc)
