@@ -3,7 +3,7 @@
 - [x] mesh
 - [x] texture
 - [x] shader init
-- [ ] primitive rendering
+- [x] primitive rendering
 - [x] primitive control
     - geometry generator lambda (with params)
     - transform matrix ptr

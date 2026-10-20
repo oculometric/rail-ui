@@ -113,8 +113,10 @@ private:
     unsigned int unified_shader = 0;
 
     size_t primitive_index_marker = 0;
-    std::vector<std::weak_ptr<Primitive_t>> allocated_primitives;
+    std::vector<Primitive_t*> allocated_primitives;
     Texture colour_test_texture;
+    std::vector<Mesh_t::Vertex> geometry;
+    Mesh mesh;
 
 public:
     static Context create() { return std::shared_ptr<Context_t>(new Context_t()); }

@@ -73,5 +73,5 @@ void Mesh_t::draw(uint32_t first_element, uint32_t num_elements)
     glDrawElements(GL_TRIANGLES, (num_elements == UINT32_MAX) ? index_count : (num_elements * 6),
         GL_UNSIGNED_INT,
         (num_elements == UINT32_MAX) ? nullptr
-                                     : reinterpret_cast<void*>(num_elements * 6 * sizeof(unsigned int)));
+                                     : reinterpret_cast<void*>(first_element * 6 * sizeof(unsigned int)));
 }

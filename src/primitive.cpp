@@ -16,28 +16,28 @@ Primitive_t::Primitive_t(Context_t* context)
             vbuffer[0] = {
                 { position.x, position.y,      0,      0 },
                 {          1,          1,      1,      1 },
-                {          1,          1,      1,      1 },
+                {          0,          0,      0,      0 },
                 {          0,          0, size.x, size.y }
             };
 
             vbuffer[1] = {
                 { position.x + size.x, position.y,      0,      0 },
                 {                   1,          1,      1,      1 },
-                {                   1,          1,      1,      1 },
+                {                   0,          0,      0,      0 },
                 {                   1,          0, size.x, size.y }
             };
 
             vbuffer[2] = {
                 { position.x, position.y + size.y,      0,      0 },
                 {          1,                   1,      1,      1 },
-                {          1,                   1,      1,      1 },
+                {          0,                   0,      0,      0 },
                 {          0,                   1, size.x, size.y }
             };
 
             vbuffer[3] = {
                 { position.x + size.x, position.y + size.y,      0,      0 },
                 {                   1,                   1,      1,      1 },
-                {                   1,                   1,      1,      1 },
+                {                   0,                   0,      0,      0 },
                 {                   1,                   1, size.x, size.y }
             };
 
@@ -50,7 +50,7 @@ Primitive_t::~Primitive_t()
     if (!owner) return;
     for (auto it = owner->allocated_primitives.begin(); it != owner->allocated_primitives.end(); ++it)
     {
-        if (it->lock().get() == this)
+        if (*it == this)
         {
             owner->allocated_primitives.erase(it);
             return;

@@ -3,6 +3,7 @@
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+#include <algorithm>
 #include <glad.h>
 #include <stdexcept>
 #include <unordered_map>
@@ -84,17 +85,54 @@ void Context_t::present()
 
     // bind shader and uniforms
     glUseProgram(unified_shader);
-    const float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, -1, 0, 2.0f / window_size.y, 0, -1, 0, 0,
-        -2.0f, -1, 0, 0, 0, 1 };
+    const float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0,
+        0, -2.0f / window_size.y, 0, 0,
+        0, 0, -2.0f, 0,
+        -1, 1, -1, 1 };
     glUniformMatrix4fv(glGetUniformLocation(unified_shader, "world_to_clip"), 1, GL_FALSE,
         (float*)&world_to_clip);
     glUniform1i(glGetUniformLocation(unified_shader, "atlas"), 0);
 
-    // TODO: go through known primitives
-    // TODO: batch them into multiple draw calls, generate meshes
-    // TODO: how do we order them??? can't just be construction order!!!
-    // TODO: go through draw calls, bind textures/shaders, update uniforms, draw meshes (chunks from one big
-    // mesh buffer?)
+    // sort primitives according to ordering index
+    std::sort(allocated_primitives.begin(), allocated_primitives.end(),
+        [](Primitive_t* a, Primitive_t* b) -> bool { return (a->ordering_index < b->ordering_index); });
+
+    // query required geometry, ensure vertex buffer
+    size_t total_quads = 0;
+    for (Primitive_t* p : allocated_primitives)
+    {
+        Texture t;
+        total_quads += p->generateGeometry(t, nullptr);
+    }
+    geometry.resize(((total_quads / 64) + 1) * 64);
+
+    // generate geometry, enumerate draw requests, upload mesh
+    struct DrawInstruction
+    {
+        Texture texture;
+        size_t quad_start;
+        size_t quad_count;
+    };
+    std::vector<DrawInstruction> draws;
+    size_t quad_start = 0;
+    for (Primitive_t* p : allocated_primitives)
+    {
+        Texture texture   = colour_test_texture;
+        size_t quad_count = p->generateGeometry(texture, geometry.data() + (quad_start * 4));
+        draws.emplace_back(texture, quad_start, quad_count);
+        quad_start += quad_count;
+    }
+    if (!mesh) mesh = createMesh();
+    mesh->upload(geometry);
+
+    // TODO: merge/batch neighbouring draw calls
+
+    // execute draw calls
+    for (const auto& draw : draws)
+    {
+        draw.texture->bind(0);
+        mesh->draw(draw.quad_start, draw.quad_count);
+    }
 
     glfwSwapBuffers(window);
 
@@ -124,7 +162,8 @@ Context_t::Context_t()
         window = glfwCreateWindow(1024, 1024, "unknown RGK context", nullptr, nullptr);
         glfwFocusWindow(window);
         glfwShowWindow(window);
-        glfwSwapInterval(1);
+        glfwMakeContextCurrent(window);
+        glfwSwapInterval(0);
 
         // get size
         glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
@@ -238,9 +277,10 @@ void Context_t::setSize(IVec2 new_size) { glfwSetWindowSize(window, new_size.x, 
 
 Primitive Context_t::createPrimitive()
 {
-    auto ptr = std::shared_ptr<Primitive_t>(new Primitive_t(this));
+    Primitive_t* ptr = new Primitive_t(this);
+    ;
     allocated_primitives.push_back(ptr);
-    return ptr;
+    return std::shared_ptr<Primitive_t>(ptr);
 }
 
 Texture Context_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
