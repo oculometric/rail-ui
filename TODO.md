@@ -50,3 +50,10 @@
     - primitives get a pointer to the internal matrix
 - [ ] documentation
 - [ ] skip rebuilding geometry where possible (skip primitive generate if we can, skip mesh upload, skip mesh realloc)
+
+
+
+context
+| graphics
+| audio
+| input
