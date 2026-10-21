@@ -18,17 +18,17 @@ Mesh_t::Mesh_t()
 
     {
         // initialise mesh layout
-        glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(Mesh_t::Vertex),
-            reinterpret_cast<void*>((offsetof(Mesh_t::Vertex, position_and_flags))));
+        glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+            reinterpret_cast<void*>((offsetof(Vertex, position_and_flags))));
         glEnableVertexAttribArray(0);
-        glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Mesh_t::Vertex),
-            reinterpret_cast<void*>((offsetof(Mesh_t::Vertex, colour_foreground))));
+        glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+            reinterpret_cast<void*>((offsetof(Vertex, colour_foreground))));
         glEnableVertexAttribArray(1);
-        glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Mesh_t::Vertex),
-            reinterpret_cast<void*>((offsetof(Mesh_t::Vertex, colour_background))));
+        glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+            reinterpret_cast<void*>((offsetof(Vertex, colour_background))));
         glEnableVertexAttribArray(2);
-        glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Mesh_t::Vertex),
-            reinterpret_cast<void*>((offsetof(Mesh_t::Vertex, uv_and_size))));
+        glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
+            reinterpret_cast<void*>((offsetof(Vertex, uv_and_size))));
         glEnableVertexAttribArray(3);
     }
 }

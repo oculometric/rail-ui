@@ -9,7 +9,7 @@ Primitive_t::Primitive_t(Context_t* context)
     owner = context;
     commitOrdering();
     setGenerator(
-        [](Texture& texture, Mesh_t::Vertex* vbuffer, FVec2 position, FVec2 size) -> size_t
+        [](Texture& texture, Vertex* vbuffer, FVec2 position, FVec2 size) -> size_t
         {
             if (!vbuffer) return 1;
 
@@ -78,7 +78,7 @@ void Primitive_t::setGenerator(GeometryGenerator generator) { geometry_generator
 
 void Primitive_t::commitOrdering() { ordering_index = owner->primitive_index_marker++; }
 
-size_t Primitive_t::generateGeometry(Texture& texture, Mesh_t::Vertex* buffer) const
+size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer) const
 {
     if (!geometry_generator) return 0;
 
@@ -112,8 +112,8 @@ size_t Primitive_t::generateGeometry(Texture& texture, Mesh_t::Vertex* buffer) c
             continue;
         }
 
-        Mesh_t::Vertex verts[4];
-        memcpy(verts, buffer + i, sizeof(Mesh_t::Vertex) * 4);
+        Vertex verts[4];
+        memcpy(verts, buffer + i, sizeof(Vertex) * 4);
 
         FVec2 clip_tl_pos = (clip_start - quad_min).max({ 0, 0 });
         FVec2 clip_br_pos = (quad_max - clip_end).max({ 0, 0 });

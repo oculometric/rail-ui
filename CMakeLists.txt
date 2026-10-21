@@ -120,7 +120,7 @@ set(TAR_OUTPUT
     "${CMAKE_CURRENT_SOURCE_DIR}/export/rgk_prebuilt_${PLATFORM}.zip"
 )
 
-add_custom_target(agl_export
+add_custom_target(rgk_export
     DEPENDS rgk
     COMMENT Exporting....
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/staging

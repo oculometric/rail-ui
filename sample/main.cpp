@@ -43,7 +43,7 @@ int main()
     rgk::Texture t = c->createTexture();
     t->upload(demo_slice_data, 24, 24);
     p2->setGenerator(
-        [t](rgk::Texture& texture, rgk::Mesh_t::Vertex* vbuffer, rgk::FVec2 position, rgk::FVec2 size) -> size_t
+        [t](rgk::Texture& texture, rgk::Vertex* vbuffer, rgk::FVec2 position, rgk::FVec2 size) -> size_t
         {
             if (!vbuffer) return 1;
 

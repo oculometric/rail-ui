@@ -29,18 +29,17 @@ private:
     Texture_t();
 };
 
+struct Vertex final
+{
+    FVec4 position_and_flags;
+    FVec4 colour_foreground;
+    FVec4 colour_background;
+    FVec4 uv_and_size;
+};
+
 class Mesh_t final
 {
     friend class Context_t;
-
-public:
-    struct Vertex
-    {
-        FVec4 position_and_flags;
-        FVec4 colour_foreground;
-        FVec4 colour_background;
-        FVec4 uv_and_size;
-    };
 
 private:
     APIObject vertex_array_object;
@@ -67,7 +66,7 @@ class Primitive_t final
 public:
     // returns number of quads, caller optionally allows specifying a texture, if vbuffer is not null you
     // may assume it has size n*4, and you may write geometry
-    using GeometryGenerator = std::function<size_t(Texture&, Mesh_t::Vertex*, FVec2, FVec2)>;
+    using GeometryGenerator = std::function<size_t(Texture&, Vertex*, FVec2, FVec2)>;
 
 public:
     FVec2 position = { 0, 0 };
@@ -98,7 +97,59 @@ public:
 private:
     Primitive_t(Context_t* context);
 
-    size_t generateGeometry(Texture& texture, Mesh_t::Vertex* buffer) const;
+    size_t generateGeometry(Texture& texture, Vertex* buffer) const;
+};
+
+enum BorderFlags : uint8_t
+{
+    BORDERS_ALL        = 0b1111,
+    BORDERS_NONE       = 0b0000,
+    BORDERS_TOP        = 0b0001,
+    BORDERS_BOTTOM     = 0b0010,
+    BORDERS_HORIZONTAL = 0b0011,
+    BORDERS_LEFT       = 0b0100,
+    BORDERS_RIGHT      = 0b1000,
+    BORDERS_VERTICAL   = 0b1100,
+};
+
+inline BorderFlags operator|(BorderFlags a, BorderFlags b)
+{ return static_cast<BorderFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+
+enum Align : uint8_t
+{
+    ALIGN_LEFT,
+    ALIGN_CENTER,
+    ALIGN_RIGHT
+};
+
+enum TextFlags : uint8_t
+{
+    TEXT_FLAGS_NONE          = 0b000000,
+    TEXT_FLAGS_BOLD          = 0b000001,
+    TEXT_FLAGS_ITALIC        = 0b000010,
+    TEXT_FLAGS_UNDERLINE     = 0b000100,
+    TEXT_FLAGS_STRIKETHROUGH = 0b001000,
+    TEXT_FLAGS_WRAP          = 0b010000,
+    TEXT_FLAGS_CLIP          = 0b100000
+};
+
+inline TextFlags operator|(TextFlags a, TextFlags b)
+{ return static_cast<TextFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+
+struct TextFormat final
+{
+    Align align        = ALIGN_LEFT;
+    TextFlags flags    = TEXT_FLAGS_NONE;
+    float char_spacing = 1.0f;
+    float line_spacing = 1.0f;
+    float font_size    = 24.0f;
+};
+
+struct GridAtlasDesc final
+{
+    IVec2 grid_pitch;
+    IVec2 element_size;
+    IVec2 element_offset;
 };
 
 class Context_t final
@@ -115,7 +166,7 @@ private:
     size_t primitive_index_marker = 0;
     std::vector<Primitive_t*> allocated_primitives;
     Texture colour_test_texture;
-    std::vector<Mesh_t::Vertex> geometry;
+    std::vector<Vertex> geometry;
     Mesh mesh;
 
 public:
@@ -133,6 +184,16 @@ public:
     Primitive createPrimitive();
     Texture createTexture();
     Mesh createMesh();
+
+    void makeSlicebox(Primitive& primitive, BorderFlags borders,
+        Texture atlas); // TODO: slice primitive generator
+    void makeText(Primitive& primitive, const std::string& text, TextFormat format, Texture atlas,
+        GridAtlasDesc atlas_desc); // TODO: text primitive generator
+    void makeIcon(Primitive& primitive, size_t icon_index, Texture atlas,
+        GridAtlasDesc atlas_desc); // TODO: icon primitive generator
+    void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max,
+        Texture atlas);                                    // TODO: icon primitive generator
+    void makeImage(Primitive& primitive, Texture texture); // TODO: image generator
 
     void present();
 
