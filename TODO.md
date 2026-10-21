@@ -15,6 +15,7 @@
     - icon
     - text
     - image
+    - line
 - [ ] primitive ordering
     - internal counter allows you to 'reset' the order of primitives
     - i.e. every frame the counter resets

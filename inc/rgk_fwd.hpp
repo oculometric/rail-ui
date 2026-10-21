@@ -10,6 +10,9 @@ typedef std::shared_ptr<class Texture_t> Texture;
 struct Vertex;
 typedef std::shared_ptr<class Mesh_t> Mesh;
 enum BorderFlags : uint8_t;
+enum Align : uint8_t;
+enum TextFlags : uint8_t;
+struct TextFormat;
 struct GridAtlasDesc;
 typedef std::shared_ptr<class Context_t> Context;
 
