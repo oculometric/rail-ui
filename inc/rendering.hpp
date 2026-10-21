@@ -1,3 +1,5 @@
+#pragma once
+
 #include "rgk_fwd.hpp"
 #include "vector.hpp"
 
@@ -185,14 +187,25 @@ public:
     Texture createTexture();
     Mesh createMesh();
 
-    void makeSlicebox(Primitive& primitive, BorderFlags borders,
-        Texture atlas); // TODO: slice primitive generator
+    void makeSlicebox(Primitive& primitive, Texture atlas);
+    void makeSlicebox(Primitive& primitive, FVec3 tint, Texture atlas);
+    void makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas);
+    void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec3 tint, Texture atlas);
+    void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec3 high_colour, FVec3 low_colour,
+        Texture atlas);
+
+    void makeText(Primitive& primitive, const std::string& text, Texture atlas,
+        GridAtlasDesc atlas_desc);
     void makeText(Primitive& primitive, const std::string& text, TextFormat format, Texture atlas,
         GridAtlasDesc atlas_desc); // TODO: text primitive generator
+    void makeText(Primitive& primitive, const char* text, TextFormat format, Texture atlas,
+        GridAtlasDesc atlas_desc);
+
     void makeIcon(Primitive& primitive, size_t icon_index, Texture atlas,
         GridAtlasDesc atlas_desc); // TODO: icon primitive generator
     void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max,
         Texture atlas);                                    // TODO: icon primitive generator
+        
     void makeImage(Primitive& primitive, Texture texture); // TODO: image generator
 
     void present();

@@ -42,43 +42,7 @@ int main()
 
     rgk::Texture t = c->createTexture();
     t->upload(demo_slice_data, 24, 24);
-    p2->setGenerator(
-        [t](rgk::Texture& texture, rgk::Vertex* vbuffer, rgk::FVec2 position, rgk::FVec2 size) -> size_t
-        {
-            if (!vbuffer) return 1;
-
-            texture = t;
-
-            vbuffer[0] = {
-                { position.x, position.y,      0,      (float)(0b11111) },
-                {          1,          0,      0,      1 },
-                {          0,          0,      0,      0 },
-                {          0,          0, size.x, size.y }
-            };
-
-            vbuffer[1] = {
-                { position.x + size.x, position.y,      0,      (float)(0b11111) },
-                {                   0,          1,      0,      1 },
-                {                   0,          0,      0,      0 },
-                {                   1,          0, size.x, size.y }
-            };
-
-            vbuffer[2] = {
-                { position.x, position.y + size.y,      0,      (float)(0b11111) },
-                {          0,                   0,      1,      1 },
-                {          0,                   0,      0,      0 },
-                {          0,                   1, size.x, size.y }
-            };
-
-            vbuffer[3] = {
-                { position.x + size.x, position.y + size.y,      0,      (float)(0b11111) },
-                {                   1,                   1,      1,      1 },
-                {                   0,                   0,      0,      0 },
-                {                   1,                   1, size.x, size.y }
-            };
-
-            return 1;
-        });
+    c->makeSlicebox(p2, rgk::BORDERS_BOTTOM | rgk::BORDERS_LEFT, { 0.8, 0.8, 0.8 }, t);
 
     while (true) c->present();
 

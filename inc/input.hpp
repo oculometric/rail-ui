@@ -1,3 +1,5 @@
+#pragma once
+
 #include "rgk_fwd.hpp"
 
 namespace rgk
