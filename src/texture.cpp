@@ -17,8 +17,8 @@ Texture_t::Texture_t()
 
 Texture_t::~Texture_t() { glDeleteTextures(1, &texture); }
 
-void Texture_t::upload(const std::vector<uint8_t>& pixels, uint32_t width, uint32_t height)
-{ glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data()); }
+void Texture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height)
+{ glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels); }
 
 void Texture_t::bind(uint32_t slot)
 {

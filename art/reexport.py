@@ -1,0 +1,30 @@
+from PIL import Image
+import numpy as np
+
+name = "demo_slice"
+img = Image.open("demo_slice.ppm")
+a = np.array(img)
+
+print(img.format)
+print(img.size)
+print(img.mode)
+
+result = "static unsigned char " + name + "_data[" + str(int(img.size[0] * img.size[1] * 4)) + "] =\n{\n"
+
+current_chunk = ""
+
+for y in range(0, img.size[1]):
+    for x in range(0, img.size[0]):
+        result += str(int(a[y][x][0])) + ", ";
+        result += str(int(a[y][x][1])) + ", ";
+        result += str(int(a[y][x][2])) + ", ";
+        result += str(int(255)) + ", ";
+    result += "\n"
+
+result += "};"
+
+print(result)
+
+f = open(name + ".hpp", "w")
+f.write(result)
+f.close()

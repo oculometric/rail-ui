@@ -22,7 +22,7 @@ public:
     Texture_t(const Texture_t&)            = delete;
     ~Texture_t();
 
-    void upload(const std::vector<uint8_t>& pixels, uint32_t width, uint32_t height);
+    void upload(const uint8_t* pixels, uint32_t width, uint32_t height);
     void bind(uint32_t slot);
 
 private:

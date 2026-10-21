@@ -85,10 +85,8 @@ void Context_t::present()
 
     // bind shader and uniforms
     glUseProgram(unified_shader);
-    const float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0,
-        0, -2.0f / window_size.y, 0, 0,
-        0, 0, -2.0f, 0,
-        -1, 1, -1, 1 };
+    const float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0, 0, -2.0f / window_size.y, 0, 0, 0, 0,
+        -2.0f, 0, -1, 1, -1, 1 };
     glUniformMatrix4fv(glGetUniformLocation(unified_shader, "world_to_clip"), 1, GL_FALSE,
         (float*)&world_to_clip);
     glUniform1i(glGetUniformLocation(unified_shader, "atlas"), 0);
@@ -257,8 +255,10 @@ Context_t::Context_t()
         glDeleteShader(f_shader);
     }
 
-    colour_test_texture = createTexture();
-    colour_test_texture->upload({ 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255, 255, 0, 255 }, 2, 2);
+    colour_test_texture                            = createTexture();
+    static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,
+        255, 0, 255 };
+    colour_test_texture->upload(test_texture_data, 2, 2);
 }
 
 Context_t::~Context_t()

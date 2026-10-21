@@ -97,7 +97,7 @@ string(APPEND COMBINED_FILE "
 #pragma endregion RGK_DECLARATIONS
 
 #pragma region RGK_IMPLEMENTATIONS
-#if defined(AGL_IMPLEMENTATION)
+#if defined(RGK_IMPLEMENTATION)
 
 ")
 foreach(file IN LISTS SRC_FILES)
