@@ -278,7 +278,6 @@ void Context_t::setSize(IVec2 new_size) { glfwSetWindowSize(window, new_size.x, 
 Primitive Context_t::createPrimitive()
 {
     Primitive_t* ptr = new Primitive_t(this);
-    ;
     allocated_primitives.push_back(ptr);
     return std::shared_ptr<Primitive_t>(ptr);
 }
@@ -383,6 +382,20 @@ void main()
 
     // sample the colour from the texture or atlas
     vec4 sampled_colour = texture(atlas, uv);
+
+    // if flag is set, text mode
+    if (bool(flags & 2u))
+    {
+        const vec2 local_uv = quad_size;
+        if (bool(flags & 8u) && (local_uv.y > 0.48f) && (local_uv.y < 0.52))
+        {
+            sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+        if (bool(flags & 16u) && (local_uv.y > 0.94f) && (local_uv.y < 0.98))
+        {
+            sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+    }
     
     // apply colours - allows us to blend between colours, or multiply them as a tint, or do nothing at all
     vec4 final_colour = (sampled_colour * colour_foreground) + ((vec4(1.0f, 1.0f, 1.0f, 1.0f) - sampled_colour) * colour_background);

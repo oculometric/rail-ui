@@ -134,7 +134,6 @@ enum TextFlags : uint8_t
     TEXT_FLAGS_UNDERLINE     = 0b000100,
     TEXT_FLAGS_STRIKETHROUGH = 0b001000,
     TEXT_FLAGS_WRAP          = 0b010000,
-    TEXT_FLAGS_CLIP          = 0b100000
 };
 
 inline TextFlags operator|(TextFlags a, TextFlags b)
@@ -196,14 +195,12 @@ public:
     void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
         Texture atlas);
 
-    void makeText(Primitive& primitive, const std::string& text, FVec4 foreground, Texture atlas,
+    void makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
         GridAtlasDesc atlas_desc);
-    void makeText(Primitive& primitive, const std::string& text, FVec4 foreground, TextFormat format,
-        Texture atlas,
-        GridAtlasDesc atlas_desc); // TODO: text primitive generator
+    void makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format,
+        Texture atlas, GridAtlasDesc atlas_desc);
     void makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
-        TextFormat format, Texture atlas,
-        GridAtlasDesc atlas_desc); // TODO: text primitive generator
+        TextFormat format, Texture atlas, GridAtlasDesc atlas_desc);
     void makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background,
         TextFormat format, Texture atlas, GridAtlasDesc atlas_desc);
 
@@ -216,6 +213,7 @@ public:
     void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
         Texture atlas);
 
+    // TODO: line generator
     void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour);
     void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, Texture atlas);
 

@@ -1,8 +1,8 @@
 from PIL import Image
 import numpy as np
 
-name = "demo_slice"
-img = Image.open("demo_slice.ppm")
+name = "font_IBM_VGA"
+img = Image.open("font_IBM_VGA.png")
 a = np.array(img)
 
 print(img.format)
@@ -25,6 +25,6 @@ result += "};"
 
 print(result)
 
-f = open(name + ".hpp", "w")
+f = open("generated/" + name + ".hpp", "w")
 f.write(result)
 f.close()

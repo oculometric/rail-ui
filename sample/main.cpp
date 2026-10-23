@@ -42,7 +42,7 @@ int main()
 
     rgk::Texture t = c->createTexture();
     t->upload(demo_slice_data, 24, 24);
-    c->makeSlicebox(p2, rgk::BORDERS_BOTTOM | rgk::BORDERS_LEFT, { 0.8, 0.8, 0.8 }, t);
+    c->makeSlicebox(p2, rgk::BORDERS_BOTTOM | rgk::BORDERS_LEFT, { 0.8, 0.8, 0.8, 1.0 }, t);
 
     while (true) c->present();
 

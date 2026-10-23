@@ -11,16 +11,16 @@
     - clipping box
     - visible/enabled
 - [ ] classic primitives
-    - sliced
-    - icon
-    - text
-    - image
-    - line
-- [ ] primitive ordering
+    - [x] sliced
+    - [x] icon
+    - [x] text
+    - [x] image
+    - [ ] line
+- [x] primitive ordering
     - internal counter allows you to 'reset' the order of primitives
     - i.e. every frame the counter resets
     - then subsequent calls to commitOrder() will index that primitive with the counter and increment
-    - primitives are only re-ordered during the redraw function on components, only called when the UI tree itself changes (or when new primitives are added/removed)
+- [ ] primitives are only re-ordered during the redraw function on components, only called when the UI tree itself changes (or when new primitives are added/removed)
 - [ ] draw call batching
     - consecutive primitives with the same texture get combined together into one mesh
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
@@ -32,7 +32,8 @@
     - icon
     - cursors
 - [ ] input
-- [ ] text support for underscore and strikethrough in shader?
+- [ ] text support for bold in shader?
+- [ ] multiple textures in the shader for fewer rebinds/draws?
 - [ ] style system
 - [ ] component system
     - create, destroy

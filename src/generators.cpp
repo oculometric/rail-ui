@@ -59,6 +59,143 @@ void Context_t::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 hi
         });
 }
 
+void Context_t::makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
+    GridAtlasDesc atlas_desc)
+{ makeText(primitive, text.data(), colour, { 0, 0, 0, 0 }, TextFormat(), atlas, atlas_desc); }
+
+void Context_t::makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format,
+    Texture atlas, GridAtlasDesc atlas_desc)
+{ makeText(primitive, text.data(), colour, { 0, 0, 0, 0 }, format, atlas, atlas_desc); }
+
+void Context_t::makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
+    TextFormat format, Texture atlas, GridAtlasDesc atlas_desc)
+{ makeText(primitive, text.data(), foreground, background, format, atlas, atlas_desc); }
+
+void Context_t::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background,
+    TextFormat format, Texture atlas, GridAtlasDesc atlas_desc)
+{
+    primitive->setGenerator(
+        [chars = std::string(text), foreground, background, format, atlas, atlas_desc](Texture& texture,
+            Vertex* vbuffer, FVec2 position, FVec2 size) -> size_t
+        {
+            if (!vbuffer) return chars.size();
+
+            texture = atlas;
+
+            const FVec2 glyph_size      = FVec2(atlas_desc.element_size);
+            const FVec2 grid_frac       = FVec2(atlas_desc.grid_pitch) / FVec2(texture->getSize());
+            const FVec2 glyph_frac      = glyph_size / FVec2(texture->getSize());
+            const FVec2 glyph_off       = FVec2(atlas_desc.element_offset) / FVec2(texture->getSize());
+            const int atlas_tiles_wide  = atlas->getSize().x / atlas_desc.grid_pitch.x;
+            const FVec2 char_size       = glyph_size * (format.font_size / char_size.y);
+            const size_t chars_per_line = static_cast<size_t>(
+                std::max(std::floor((size.x - char_size.x) / (char_size.x + format.char_spacing)), 0.0f) +
+                1.0f);
+
+            std::vector<std::pair<size_t, size_t>> lines_indices;
+
+            {
+                size_t line_start  = 0;
+                size_t line_length = 0;
+                float line_width   = 0.0f;
+                for (size_t i = 0; i < chars.size(); ++i)
+                {
+                    if (chars[i] == '\n')
+                    {
+                        lines_indices.emplace_back(line_start, line_length);
+                        line_start  = i + 1;
+                        line_length = 0;
+                        line_width  = 0.0f;
+                        continue;
+                    }
+
+                    ++line_length;
+                    line_width += char_size.x + format.char_spacing;
+
+                    if ((format.flags & TEXT_FLAGS_WRAP) && ((line_width + char_size.x) > size.x))
+                    {
+                        lines_indices.emplace_back(line_start, line_length);
+                        line_start = i;
+                        if ((i + 1 < chars.size()) && chars[i + 1] == '\n') ++line_start;
+                        line_length = 0;
+                        line_width  = 0.0f;
+                        continue;
+                    }
+                }
+            }
+
+            size_t vert_index   = 0;
+            FVec2 char_top_left = position;
+            for (const auto& line : lines_indices)
+            {
+                char_top_left.x = position.x;
+                float length    = (line.second * (char_size.x + format.char_spacing)) - format.char_spacing;
+                switch (format.align)
+                {
+                case ALIGN_LEFT:   char_top_left.x += 0.0f; break;
+                case ALIGN_CENTER: char_top_left.x += std::floor((size.x - length) / 2.0f); break;
+                case ALIGN_RIGHT:  char_top_left.x += std::floor(size.x - length); break;
+                }
+
+                for (size_t i = line.first; i < line.first + line.second; ++i)
+                {
+                    const char c      = chars[i];
+                    const FVec2 uv_tl = FVec2{ grid_frac.x * (c % atlas_tiles_wide),
+                        grid_frac.y * (c / atlas_tiles_wide) } +
+                                        glyph_off;
+                    const FVec2 uv_br = uv_tl + glyph_size;
+                    const FVec2 skew = { (format.flags & TEXT_FLAGS_ITALIC) ? std::round(char_size.x / 2.0f)
+                                                                            : 0.0f,
+                        0.0f };
+
+                    uint32_t flags = 0b10; // bottom bit reserved for indicating slicebox mode
+                    if (format.flags & TEXT_FLAGS_BOLD) flags |= 0b00100;
+                    if (format.flags & TEXT_FLAGS_UNDERLINE) flags |= 0b01000;
+                    if (format.flags & TEXT_FLAGS_STRIKETHROUGH) flags |= 0b10000;
+                    float fflags = static_cast<float>(flags);
+
+                    const FVec2 tl = char_top_left + skew;
+                    const FVec2 tr = char_top_left + FVec2{ char_size.x, 0 } + skew;
+                    const FVec2 bl = char_top_left + FVec2{ 0, char_size.y };
+                    const FVec2 br = char_top_left + char_size;
+
+                    // using the quad size field for the localised uv coordinate
+                    vbuffer[vert_index++] = {
+                        {         tl.x,         tl.y,            0,       fflags },
+                        { foreground.x, foreground.y, foreground.z, foreground.w },
+                        { background.x, background.y, background.z, background.w },
+                        {      uv_tl.x,      uv_tl.y,            0,            0 }
+                    };
+
+                    vbuffer[vert_index++] = {
+                        {         tr.x,         tr.y,            0,       fflags },
+                        { foreground.x, foreground.y, foreground.z, foreground.w },
+                        { background.x, background.y, background.z, background.w },
+                        {      uv_br.x,      uv_tl.y,            1,            0 }
+                    };
+
+                    vbuffer[vert_index++] = {
+                        {         bl.x,         bl.y,            0,       fflags },
+                        { foreground.x, foreground.y, foreground.z, foreground.w },
+                        { background.x, background.y, background.z, background.w },
+                        {      uv_tl.x,      uv_br.y,            0,            1 }
+                    };
+
+                    vbuffer[vert_index++] = {
+                        {         br.x,         br.y,            0,       fflags },
+                        { foreground.x, foreground.y, foreground.z, foreground.w },
+                        { background.x, background.y, background.z, background.w },
+                        {      uv_br.x,      uv_br.y,            1,            1 }
+                    };
+                }
+
+                char_top_left.y += char_size.y + format.line_spacing;
+            }
+
+            return chars.size();
+        });
+}
+
 void Context_t::makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc)
 { makeIcon(primitive, icon_index, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, atlas_desc); }
 
