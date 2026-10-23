@@ -16,11 +16,13 @@ enum Align : uint8_t;
 enum TextFlags : uint8_t;
 struct TextFormat;
 struct GridAtlasDesc;
-typedef std::shared_ptr<class Context_t> Context;
+typedef std::shared_ptr<class Graphics_t> Graphics;
 
 enum ModifierKey : uint8_t;
 enum InputButton : uint16_t;
 struct InputEvent;
+
+typedef std::shared_ptr<class Context_t> Context;
 
 template<typename T> struct Vec2;
 template<typename T> struct Vec3;

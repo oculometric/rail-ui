@@ -7,14 +7,12 @@
 #include <string>
 #include <vector>
 
-struct GLFWwindow;
-
 namespace rgk
 {
 
 class Texture_t final
 {
-    friend class Context_t;
+    friend class Graphics_t;
 
 private:
     APIObject texture;
@@ -43,7 +41,7 @@ struct Vertex final
 
 class Mesh_t final
 {
-    friend class Context_t;
+    friend class Graphics_t;
 
 private:
     APIObject vertex_array_object;
@@ -65,7 +63,7 @@ private:
 
 class Primitive_t final
 {
-    friend class Context_t;
+    friend class Graphics_t;
 
 public:
     // returns number of quads, caller optionally allows specifying a texture, if vbuffer is not null you
@@ -77,7 +75,7 @@ public:
     FVec2 size     = { 32, 32 };
 
 private:
-    Context_t* owner;
+    Graphics_t* owner;
     size_t ordering_index;
 
     bool visible             = true;
@@ -99,7 +97,7 @@ public:
     void commitOrdering();
 
 private:
-    Primitive_t(Context_t* context);
+    Primitive_t(Graphics_t* context);
 
     size_t generateGeometry(Texture& texture, Vertex* buffer) const;
 };
@@ -155,13 +153,13 @@ struct GridAtlasDesc final
     IVec2 element_offset;
 };
 
-class Context_t final
+class Graphics_t final
 {
+    friend class Context_t;
     friend class Primitive_t;
 
 private:
-    GLFWwindow* window = nullptr;
-    IVec2 window_size  = { 0, 0 };
+    std::weak_ptr<Context_t> owner;
     FVec3 clear_colour = { 0.8f, 0.8f, 0.8f };
 
     unsigned int unified_shader = 0;
@@ -173,16 +171,11 @@ private:
     Mesh mesh;
 
 public:
-    static Context create() { return std::shared_ptr<Context_t>(new Context_t()); }
-    Context_t& operator=(const Context_t&) = delete;
-    Context_t(const Context_t&)            = delete;
-    ~Context_t();
+    Graphics_t& operator=(const Graphics_t&) = delete;
+    Graphics_t(const Graphics_t&)            = delete;
+    ~Graphics_t();
 
-    void setTitle(const std::string& new_title);
-    void setSize(IVec2 new_size);
-    IVec2 getSize() const { return window_size; }
     void setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
-    void setCursor(); // TODO:
 
     Primitive createPrimitive();
     Texture createTexture();
@@ -220,15 +213,12 @@ public:
     void makeImage(Primitive& primitive, Texture texture);
     void makeImage(Primitive& primitive, FVec4 tint, Texture texture);
 
-    void present();
+    void render();
 
 private:
-    Context_t();
-
-    static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);
-    static void charFunction(GLFWwindow* window, unsigned int codepoint);
-    static void mouseFunction(GLFWwindow* window, int button, int action, int mods);
-    static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset);
+    static Graphics create(std::weak_ptr<Context_t> context)
+    { return std::shared_ptr<Graphics_t>(new Graphics_t(context)); }
+    Graphics_t(std::weak_ptr<Context_t> context);
 };
 
 } // namespace rgk

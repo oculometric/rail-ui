@@ -1,4 +1,4 @@
-#include "rendering.hpp"
+#include "graphics.hpp"
 
 #include <glad.h>
 

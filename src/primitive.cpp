@@ -1,10 +1,10 @@
-#include "rendering.hpp"
+#include "graphics.hpp"
 
 #include <cstring>
 
 using namespace rgk;
 
-Primitive_t::Primitive_t(Context_t* context)
+Primitive_t::Primitive_t(Graphics_t* context)
 {
     owner = context;
     commitOrdering();

@@ -10,7 +10,7 @@
     - position, size
     - clipping box
     - visible/enabled
-- [ ] classic primitives
+- [x] classic primitives
     - [x] sliced
     - [x] icon
     - [x] text
@@ -20,7 +20,38 @@
     - internal counter allows you to 'reset' the order of primitives
     - i.e. every frame the counter resets
     - then subsequent calls to commitOrder() will index that primitive with the counter and increment
-- [ ] primitives are only re-ordered during the redraw function on components, only called when the UI tree itself changes (or when new primitives are added/removed)
+- [x] reorganise context
+    - window
+    - input
+    - graphics
+    - audio (FUTURE)
+
+- [ ] documentation
+
+- [ ] license
+
+- [ ] sensible shutdown (window closes, destroy application resources)
+
+- [ ] transform system
+    - position, size mode
+    - anchors, offset mode
+    - units px, chars, percent
+    - internal matrix which is calculated by the component during arrange
+    - primitives get a pointer to the internal matrix
+
+- [ ] component system
+    - create, destroy
+    - mouse up, down, click, scroll, drag, move, enter, exit
+    - key down, up, repeat
+    - draw
+    - [ ] primitives are only re-ordered during the redraw function on components, only called when the UI tree itself changes (or when new primitives are added/removed)
+    - arrange
+    - set active, visible
+    - child add, remove, list
+
+- [ ] window operations
+    - icon
+    - cursors
 - [ ] draw call batching
     - consecutive primitives with the same texture get combined together into one mesh
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
@@ -28,33 +59,18 @@
     - primtives could be rendered in reverse order with a rasteriser config which clips all pixels already written to
     - would not work for transparency though....
     - dither option for rendering (as opposed to blending) would allow this though
-- [ ] window operations
-    - icon
-    - cursors
+
 - [ ] input
+
 - [ ] text support for bold in shader?
+
 - [ ] multiple textures in the shader for fewer rebinds/draws?
+
 - [ ] style system
-- [ ] component system
-    - create, destroy
-    - mouse up, down, click, scroll, drag, move, enter, exit
-    - key down, up, repeat
-    - draw
-    - arrange
-    - set active, visible
-    - child add, remove, list
-- [ ] transform system
-    - position, size mode
-    - anchors, offset mode
-    - units px, chars, percent
-    - internal matrix which is calculated by the component during arrange
-    - primitives get a pointer to the internal matrix
-- [ ] documentation
-- [ ] skip rebuilding geometry where possible (skip primitive generate if we can, skip mesh upload, skip mesh realloc)
 
+- [ ] provide default textures (font, slice, icons)
 
-
-context
-| graphics
-| audio
-| input
+- [ ] skip rebuilding geometry where possible
+    - [ ] skip primitive generate if the primitive is unmodified?
+    - [ ] skip mesh upload if everything is unmodified
+    - [x] skip mesh realloc
