@@ -141,11 +141,11 @@ inline TextFlags operator|(TextFlags a, TextFlags b)
 
 struct TextFormat final
 {
+    float font_size    = 24.0f;
     Align align        = ALIGN_LEFT;
     TextFlags flags    = TEXT_FLAGS_NONE;
     float char_spacing = 1.0f;
     float line_spacing = 1.0f;
-    float font_size    = 24.0f;
 };
 
 struct GridAtlasDesc final

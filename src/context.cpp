@@ -102,7 +102,7 @@ void Context_t::present()
         Texture t;
         total_quads += p->generateGeometry(t, nullptr);
     }
-    geometry.resize(((total_quads / 64) + 1) * 64);
+    geometry.resize((((total_quads * 4) / 64) + 1) * 64);
 
     // generate geometry, enumerate draw requests, upload mesh
     struct DrawInstruction
@@ -386,7 +386,7 @@ void main()
     // if flag is set, text mode
     if (bool(flags & 2u))
     {
-        const vec2 local_uv = quad_size;
+        vec2 local_uv = quad_size;
         if (bool(flags & 8u) && (local_uv.y > 0.48f) && (local_uv.y < 0.52))
         {
             sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -395,6 +395,7 @@ void main()
         {
             sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
         }
+        sampled_colour *= sampled_colour.a;
     }
     
     // apply colours - allows us to blend between colours, or multiply them as a tint, or do nothing at all

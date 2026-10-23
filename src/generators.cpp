@@ -87,7 +87,7 @@ void Context_t::makeText(Primitive& primitive, const char* text, FVec4 foregroun
             const FVec2 glyph_frac      = glyph_size / FVec2(texture->getSize());
             const FVec2 glyph_off       = FVec2(atlas_desc.element_offset) / FVec2(texture->getSize());
             const int atlas_tiles_wide  = atlas->getSize().x / atlas_desc.grid_pitch.x;
-            const FVec2 char_size       = glyph_size * (format.font_size / char_size.y);
+            const FVec2 char_size       = glyph_size * (format.font_size / glyph_size.y);
             const size_t chars_per_line = static_cast<size_t>(
                 std::max(std::floor((size.x - char_size.x) / (char_size.x + format.char_spacing)), 0.0f) +
                 1.0f);
@@ -115,13 +115,17 @@ void Context_t::makeText(Primitive& primitive, const char* text, FVec4 foregroun
                     if ((format.flags & TEXT_FLAGS_WRAP) && ((line_width + char_size.x) > size.x))
                     {
                         lines_indices.emplace_back(line_start, line_length);
-                        line_start = i;
-                        if ((i + 1 < chars.size()) && chars[i + 1] == '\n') ++line_start;
+                        line_start = i + 1;
+                        
                         line_length = 0;
                         line_width  = 0.0f;
                         continue;
                     }
                 }
+                if (line_start < chars.size() &&
+                    std::min(line_start + line_length, chars.size()) - line_start > 0)
+                    lines_indices.emplace_back(line_start,
+                        std::min(line_start + line_length, chars.size()) - line_start);
             }
 
             size_t vert_index   = 0;
@@ -143,7 +147,7 @@ void Context_t::makeText(Primitive& primitive, const char* text, FVec4 foregroun
                     const FVec2 uv_tl = FVec2{ grid_frac.x * (c % atlas_tiles_wide),
                         grid_frac.y * (c / atlas_tiles_wide) } +
                                         glyph_off;
-                    const FVec2 uv_br = uv_tl + glyph_size;
+                    const FVec2 uv_br = uv_tl + glyph_frac;
                     const FVec2 skew = { (format.flags & TEXT_FLAGS_ITALIC) ? std::round(char_size.x / 2.0f)
                                                                             : 0.0f,
                         0.0f };
@@ -187,6 +191,8 @@ void Context_t::makeText(Primitive& primitive, const char* text, FVec4 foregroun
                         { background.x, background.y, background.z, background.w },
                         {      uv_br.x,      uv_br.y,            1,            1 }
                     };
+
+                    char_top_left.x += char_size.x + format.line_spacing;
                 }
 
                 char_top_left.y += char_size.y + format.line_spacing;

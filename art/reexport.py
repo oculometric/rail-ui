@@ -18,7 +18,7 @@ for y in range(0, img.size[1]):
         result += str(int(a[y][x][0])) + ", ";
         result += str(int(a[y][x][1])) + ", ";
         result += str(int(a[y][x][2])) + ", ";
-        result += str(int(255)) + ", ";
+        result += str(int(a[y][x][3])) + ", ";
     result += "\n"
 
 result += "};"
