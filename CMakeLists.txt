@@ -51,7 +51,7 @@ macro(get_file_content filename content_var)
     string(REGEX REPLACE "#pragma *[^\n]*\n" "" temporary_var "${temporary_var}")
     cmake_path(SET local_path "${filename}")
     cmake_path(RELATIVE_PATH local_path)
-    string(APPEND ${content_var} "// =================================\n// ${local_path}\n")
+    string(APPEND ${content_var} "// =========================================================================================================\n// ${local_path}\n")
     string(APPEND ${content_var} "${temporary_var}\n\n")
 endmacro()
 

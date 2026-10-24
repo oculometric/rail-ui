@@ -45,7 +45,7 @@ int main()
         p4->size     = { 640, 480 };
         c->getGraphics()->makeText(p4, "Hello, World!\n\nthis is the RGK toolkit\nmade by cassette <3",
             { 1.0f, 0.6f, 0.0f, 1.0f }, { 0.008f, 0.016f, 0.078f, 1.0f },
-            rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_NONE, 0.0f, 0.0f }, ibm_atlas, ibm_atlas_desc);
+            rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f }, ibm_atlas, ibm_atlas_desc);
 
         c->start();
 

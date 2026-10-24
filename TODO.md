@@ -15,7 +15,6 @@
     - [x] icon
     - [x] text
     - [x] image
-    - [ ] line
 - [x] primitive ordering
     - internal counter allows you to 'reset' the order of primitives
     - i.e. every frame the counter resets
@@ -61,6 +60,8 @@
     - dither option for rendering (as opposed to blending) would allow this though
 
 - [ ] input
+- [ ] transparent framebuffer support (and transparent clear colour etc)
+- [ ] line primitive
 
 - [ ] text support for bold in shader?
 

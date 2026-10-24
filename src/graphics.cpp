@@ -249,11 +249,11 @@ void main()
     if (bool(flags & 2u))
     {
         vec2 local_uv = quad_size;
-        if (bool(flags & 8u) && (local_uv.y > 0.48f) && (local_uv.y < 0.52))
+        if (bool(flags & 8u) && (local_uv.y > 0.94) && (local_uv.y < 0.99))
         {
             sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
         }
-        if (bool(flags & 16u) && (local_uv.y > 0.94f) && (local_uv.y < 0.98))
+        if (bool(flags & 16u) && (local_uv.y > 0.48) && (local_uv.y < 0.52))
         {
             sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
         }
