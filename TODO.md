@@ -40,6 +40,7 @@
 - [ ] license
 - [ ] input
 - [ ] provide default textures (font, slice, icons)
+- [ ] move primitive generators out of graphics_t
 
 - [ ] documentation
 

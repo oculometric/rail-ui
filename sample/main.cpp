@@ -1,14 +1,18 @@
+// #include "../art/generated/adelphe_floreal_bold.hpp"
+// #include "../art/generated/adelphe_floreal_regular.hpp"
 #include "../art/generated/font_IBM_VGA.hpp"
 #include "../art/generated/icon.hpp"
+// #include "../art/generated/roboto_mono_bold.hpp"
+// #include "../art/generated/roboto_mono_regular.hpp"
 #include "../art/generated/slice_a.hpp"
 #include "../art/generated/slice_b.hpp"
 #include "../art/generated/slice_c.hpp"
 #include "../inc/context.hpp"
 #include "../inc/graphics.hpp"
 
+#include <chrono>
 #include <fstream>
 #include <iostream>
-#include <chrono>
 
 int main()
 {
@@ -37,6 +41,24 @@ int main()
         };
         rgk::Texture bunny = c->getGraphics()->createTexture();
         bunny->upload(icon_data, 128, 128);
+        // rgk::Texture adelphe_atlas_reg = c->getGraphics()->createTexture();
+        // adelphe_atlas_reg->upload(adelphe_floreal_regular_data, 1024, 1024);
+        // rgk::Texture adelphe_atlas_bol = c->getGraphics()->createTexture();
+        // adelphe_atlas_bol->upload(adelphe_floreal_bold_data, 1024, 1024);
+        // rgk::GridAtlasDesc adelphe_atlas_desc = {
+        //     { 64, 64 },
+        //     { 62, 62 },
+        //     {  1,  1 }
+        // };
+        // rgk::Texture roboto_atlas_reg = c->getGraphics()->createTexture();
+        // roboto_atlas_reg->upload(roboto_mono_regular_data, 704, 1248);
+        // rgk::Texture roboto_atlas_bol = c->getGraphics()->createTexture();
+        // roboto_atlas_bol->upload(roboto_mono_bold_data, 704, 1248);
+        // rgk::GridAtlasDesc roboto_atlas_desc = {
+        //     { 44, 78 },
+        //     { 42, 76 },
+        //     {  1,  1 }
+        // };
 
         auto s1      = c->getGraphics()->createPrimitive();
         auto t1      = c->getGraphics()->createPrimitive();
@@ -82,8 +104,8 @@ int main()
         p4->size     = { 640, 480 };
         c->getGraphics()->makeText(p4, "Hello, World!\n\nthis is the RGK toolkit\nmade by cassette <3",
             { 1.0f, 0.6f, 0.0f, 1.0f }, { 0.008f, 0.016f, 0.078f, 1.0f },
-            rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f }, ibm_atlas,
-            ibm_atlas_desc);
+            rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f },
+            ibm_atlas, ibm_atlas_desc);
 
         auto i1      = c->getGraphics()->createPrimitive();
         i1->position = { 200, 50 };
@@ -93,8 +115,11 @@ int main()
         c->setUpdateCallback(
             [&]()
             {
-                float t = (float)((std::chrono::system_clock::now().time_since_epoch().count() / 1000) & 0xFFFFFFFF) / 200000.0f;
-                c->getGraphics()->makeImage(i1, { 0.5f * std::sin(t) + 0.5f, 0.5f * std::cos(t / 2.0f) + 0.5f, 1, 1 }, bunny);
+                float t = (float)((std::chrono::system_clock::now().time_since_epoch().count() / 1000) &
+                                  0xFFFFFFFF) /
+                          200000.0f;
+                c->getGraphics()->makeImage(i1,
+                    { 0.5f * std::sin(t) + 0.5f, 0.5f * std::cos(t / 2.0f) + 0.5f, 1, 1 }, bunny);
             });
         c->start();
 
