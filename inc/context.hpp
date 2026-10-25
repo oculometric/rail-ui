@@ -57,10 +57,13 @@ public:
     ~Context_t();
 
     void setTitle(const std::string& new_title);
+    void setIcon(const uint8_t* data, uint32_t width, uint32_t height);
     void setSize(IVec2 new_size);
     void setBorderless(bool borderless);
     void setResizable(bool resizable);
-    void setCursor(Cursor type); // TODO:
+    void setAspectRatioLock(int width, int height);
+    void clearAspectRatioLock();
+    void setCursor(Cursor type);
 
     IVec2 getSize() const { return window_size; }
     bool getMinimised() const { return window_is_minimised; }

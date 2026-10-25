@@ -23,7 +23,27 @@ Context Context_t::create(bool transparent_framebuffer)
 
 void Context_t::setTitle(const std::string& new_title) { glfwSetWindowTitle(window, new_title.c_str()); }
 
+void Context_t::setIcon(const uint8_t* data, uint32_t width, uint32_t height)
+{
+    if (data != nullptr)
+    {
+        GLFWimage image{ static_cast<int>(width), static_cast<int>(height), const_cast<uint8_t*>(data) };
+        glfwSetWindowIcon(window, 1, &image);
+    }
+}
+
 void Context_t::setSize(IVec2 new_size) { glfwSetWindowSize(window, new_size.x, new_size.y); }
+
+void Context_t::setBorderless(bool borderless) { glfwSetWindowAttrib(window, GLFW_DECORATED, !borderless); }
+
+void Context_t::setResizable(bool resizable) { glfwSetWindowAttrib(window, GLFW_RESIZABLE, resizable); }
+
+void Context_t::setCursor(Cursor type) { glfwSetCursor(window, cursors[type]); }
+
+void Context_t::setAspectRatioLock(int width, int height)
+{ glfwSetWindowAspectRatio(window, width, height); }
+
+void Context_t::clearAspectRatioLock() { glfwSetWindowAspectRatio(window, GLFW_DONT_CARE, GLFW_DONT_CARE); }
 
 void Context_t::start()
 {
@@ -78,38 +98,27 @@ Context_t::Context_t(bool transparent_framebuffer)
         glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
 
         // configure window input
-        glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE);
-        glfwSetKeyCallback(window, keyFunction);
-        glfwSetCharCallback(window, charFunction);
-        glfwSetMouseButtonCallback(window, mouseFunction);
-        glfwSetScrollCallback(window, scrollFunction);
-
-        // load cursors
-        // TODO: load cursors
-        // cursors[CURSOR_NORMAL]            = nullptr;
-        // cursors[CURSOR_RESIZE_HORIZONTAL] = glfwCreateStandardCursor(GLFW_RESIZE_EW_CURSOR);
-        // cursors[CURSOR_RESIZE_VERTICAL]   = glfwCreateStandardCursor(GLFW_RESIZE_NS_CURSOR);
-        // cursors[CURSOR_RESIZE_TLBR]       = glfwCreateStandardCursor(GLFW_RESIZE_NWSE_CURSOR);
-        // cursors[CURSOR_RESIZE_BLTR]       = glfwCreateStandardCursor(GLFW_RESIZE_NESW_CURSOR);
-        // cursors[CURSOR_TEXT]              = glfwCreateStandardCursor(GLFW_IBEAM_CURSOR);
-        // cursors[CURSOR_CROSSHAIR]         = glfwCreateStandardCursor(GLFW_CROSSHAIR_CURSOR);
-        // cursors[CURSOR_HAND]              = glfwCreateStandardCursor(GLFW_POINTING_HAND_CURSOR);
-        // cursors[CURSOR_BUSY]              = glfwCreateStandardCursor(GLFW_NOT_ALLOWED_CURSOR);
-
-        // set icon
-        // TODO: load an icon
-        // if (icon.data != nullptr)
-        // {
-        //     GLFWimage image;
-        //     int img_channels;
-        //     image.pixels = stbi_load_from_memory(icon.data, static_cast<int>(icon.size), &image.width,
-        //         &image.height, &img_channels, STBI_rgb_alpha);
-        //     glfwSetWindowIcon(window, 1, &image);
-        //     stbi_image_free(image.pixels);
-        // }
+        // glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE);
+        // glfwSetKeyCallback(window, keyFunction);
+        // glfwSetCharCallback(window, charFunction);
+        // glfwSetMouseButtonCallback(window, mouseFunction);
+        // glfwSetScrollCallback(window, scrollFunction);
 
         // insert into the window map for input redirection
         windows[window] = this;
+    }
+
+    {
+        // load cursors
+        cursors[CURSOR_NORMAL]            = nullptr;
+        cursors[CURSOR_RESIZE_HORIZONTAL] = glfwCreateStandardCursor(GLFW_RESIZE_EW_CURSOR);
+        cursors[CURSOR_RESIZE_VERTICAL]   = glfwCreateStandardCursor(GLFW_RESIZE_NS_CURSOR);
+        cursors[CURSOR_RESIZE_TLBR]       = glfwCreateStandardCursor(GLFW_RESIZE_NWSE_CURSOR);
+        cursors[CURSOR_RESIZE_BLTR]       = glfwCreateStandardCursor(GLFW_RESIZE_NESW_CURSOR);
+        cursors[CURSOR_TEXT]              = glfwCreateStandardCursor(GLFW_IBEAM_CURSOR);
+        cursors[CURSOR_CROSSHAIR]         = glfwCreateStandardCursor(GLFW_CROSSHAIR_CURSOR);
+        cursors[CURSOR_HAND]              = glfwCreateStandardCursor(GLFW_POINTING_HAND_CURSOR);
+        cursors[CURSOR_BUSY]              = glfwCreateStandardCursor(GLFW_NOT_ALLOWED_CURSOR);
     }
 
     {

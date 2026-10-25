@@ -1,7 +1,8 @@
 #include "../art/generated/demo_slice.hpp"
 #include "../art/generated/font_IBM_VGA.hpp"
-#include "../inc/graphics.hpp"
+#include "../art/generated/icon.hpp"
 #include "../inc/context.hpp"
+#include "../inc/graphics.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -14,6 +15,9 @@ int main()
         c->setTitle("RGK Test Window");
         c->setSize({ 640, 480 });
         c->getGraphics()->setClearColour({ 0.8, 0.8, 0.8 });
+        c->setCursor(rgk::CURSOR_HAND);
+        c->setAspectRatioLock(4, 3);
+        c->setIcon(icon_data, 128, 128);
 
         auto p1      = c->getGraphics()->createPrimitive();
         auto p2      = c->getGraphics()->createPrimitive();
@@ -45,7 +49,8 @@ int main()
         p4->size     = { 640, 480 };
         c->getGraphics()->makeText(p4, "Hello, World!\n\nthis is the RGK toolkit\nmade by cassette <3",
             { 1.0f, 0.6f, 0.0f, 1.0f }, { 0.008f, 0.016f, 0.078f, 1.0f },
-            rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f }, ibm_atlas, ibm_atlas_desc);
+            rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f }, ibm_atlas,
+            ibm_atlas_desc);
 
         c->start();
 

@@ -24,16 +24,16 @@
     - input
     - graphics
     - audio (FUTURE)
-
-- [ ] window operations
-    - [ ] icon
-    - [ ] cursors
+- [x] window operations
+    - [x] icon
+    - [x] cursors
     - [x] transparency
-    - [ ] borderless
-    - [ ] resizable
+    - [x] borderless
+    - [x] resizable
+- [x] transparent framebuffer support (and transparent clear colour etc)
+
 - [ ] license
 - [ ] input
-- [x] transparent framebuffer support (and transparent clear colour etc)
 
 - [ ] documentation
 
@@ -56,6 +56,7 @@
     - arrange
     - set active, visible
     - child add, remove, list
+    - get desired cursor
 
 - [ ] dialog windows (all errors go to these!)
 - [ ] draw call batching

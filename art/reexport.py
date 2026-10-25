@@ -34,3 +34,4 @@ def exportImage(name):
 
 exportImage("font_IBM_VGA")
 exportImage("demo_slice")
+exportImage("icon")
