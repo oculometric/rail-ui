@@ -7,15 +7,32 @@
 #include <string>
 
 struct GLFWwindow;
+struct GLFWcursor;
 
 namespace rgk
 {
+
+enum Cursor : uint8_t
+{
+    CURSOR_NORMAL,            // regular cursor
+    CURSOR_RESIZE_HORIZONTAL, // horizontal resize arrows
+    CURSOR_RESIZE_VERTICAL,   // vertical resize arrows
+    CURSOR_RESIZE_TLBR,
+    CURSOR_RESIZE_BLTR,
+    CURSOR_TEXT,      // I-beam text cursor
+    CURSOR_CROSSHAIR, // plus-shaped crosshair
+    CURSOR_HAND,      // grabby hand
+    CURSOR_BUSY,      // loading wheel or sand-timer cursor
+    CURSOR_MAX_ENUM   // invalid cursor type used for iterating the enum
+};
 
 class Context_t
 {
 private:
     GLFWwindow* window = nullptr;
     IVec2 window_size  = { 0, 0 };
+    std::array<GLFWcursor*, CURSOR_MAX_ENUM> cursors;
+    bool has_transparent_framebuffer = false;
 
     bool window_should_close = false;
     bool window_is_minimised = false;
@@ -34,16 +51,20 @@ private:
     // TODO: getters for modules
 
 public:
-    static Context create();
+    static Context create(bool transparent_framebuffer);
     Context_t& operator=(const Context_t&) = delete;
     Context_t(const Context_t&)            = delete;
     ~Context_t();
 
     void setTitle(const std::string& new_title);
     void setSize(IVec2 new_size);
+    void setBorderless(bool borderless);
+    void setResizable(bool resizable);
+    void setCursor(Cursor type); // TODO:
+
     IVec2 getSize() const { return window_size; }
     bool getMinimised() const { return window_is_minimised; }
-    void setCursor(); // TODO:
+    bool getTransparentFramebuffer() const { return has_transparent_framebuffer; }
 
     void setUpdateCallback(std::function<void()> callback) { update_callback = callback; }
     void setCloseCallback(std::function<bool()> callback) { window_close_callback = callback; }
@@ -54,7 +75,7 @@ public:
     Graphics getGraphics() const { return graphics_module; }
 
 private:
-    Context_t();
+    Context_t(bool transparent_framebuffer);
 
     void doWindowEvents();
     void doUpdate();

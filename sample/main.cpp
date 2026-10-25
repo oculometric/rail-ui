@@ -10,10 +10,10 @@ int main()
 {
     try
     {
-        auto c = rgk::Context_t::create();
+        auto c = rgk::Context_t::create(false);
         c->setTitle("RGK Test Window");
         c->setSize({ 640, 480 });
-        c->getGraphics()->setClearColour({ 1, 0, 1 });
+        c->getGraphics()->setClearColour({ 0.8, 0.8, 0.8 });
 
         auto p1      = c->getGraphics()->createPrimitive();
         auto p2      = c->getGraphics()->createPrimitive();
@@ -22,7 +22,7 @@ int main()
 
         rgk::Texture t = c->getGraphics()->createTexture();
         t->upload(demo_slice_data, 24, 24);
-        c->getGraphics()->makeSlicebox(p2, rgk::BORDERS_BOTTOM | rgk::BORDERS_LEFT, { 0.8, 0.8, 0.8, 1.0 }, t);
+        c->getGraphics()->makeSlicebox(p2, rgk::BORDERS_ALL, { 1.0, 1.0, 1.0, 1.0 }, t);
 
         rgk::Texture ibm_atlas = c->getGraphics()->createTexture();
         ibm_atlas->upload(font_IBM_VGA_data, 320, 144);

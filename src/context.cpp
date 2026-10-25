@@ -12,12 +12,12 @@ using namespace rgk;
 
 static std::unordered_map<GLFWwindow*, Context_t*> windows;
 
-Context Context_t::create()
+Context Context_t::create(bool transparent_framebuffer)
 {
-    Context context          = std::shared_ptr<Context_t>(new Context_t());
+    Context context          = std::shared_ptr<Context_t>(new Context_t(transparent_framebuffer));
     context->graphics_module = Graphics_t::create(context);
     // TODO: init input
-    // TODO: init graphics
+    // TODO: init audio
     return context;
 }
 
@@ -37,14 +37,16 @@ void Context_t::start()
     }
 }
 
-Context_t::Context_t()
+Context_t::Context_t(bool transparent_framebuffer)
 {
     if (windows.empty())
     {
         // init GLFW
 #if defined(_WIN32)
 #else
+#if !defined(SUPPORT_TRANSPARENT_FRAMEBUFFER)
         glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+#endif
 #endif
         glfwInit();
     }
@@ -56,6 +58,15 @@ Context_t::Context_t()
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+        if (transparent_framebuffer)
+        {
+#if defined(SUPPORT_TRANSPARENT_FRAMEBUFFER)
+            has_transparent_framebuffer = true;
+            glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
+#else
+            throw std::runtime_error("transparent framebuffer not supported.");
+#endif
+        }
         glfwWindowHint(GLFW_SAMPLES, 4);
         window = glfwCreateWindow(1024, 1024, "unknown RGK context", nullptr, nullptr);
         glfwFocusWindow(window);

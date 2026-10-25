@@ -7,6 +7,8 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
+set(RGK_SUPPORT_TRANSPARENT_FRAMEBUFFER True)
+
 project(real-gui-kit)
 
 file(GLOB SRC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp)
@@ -36,6 +38,7 @@ else()
     add_compile_options("-g")
     add_link_options("-g")
     add_compile_options("-O3")
+    add_compile_options("-Wall")
     add_compile_options(
         -fno-delete-null-pointer-checks
         -Wno-tautological-undefined-compare
@@ -43,6 +46,9 @@ else()
         -Wno-unused-variable
         -Wno-missing-field-initializers
     )
+endif()
+if(RGK_SUPPORT_TRANSPARENT_FRAMEBUFFER)
+    add_definitions(-D SUPPORT_TRANSPARENT_FRAMEBUFFER=1)
 endif()
 
 macro(get_file_content filename content_var)

@@ -1,4 +1,5 @@
 #include "graphics.hpp"
+
 #include "context.hpp"
 
 #include <algorithm>
@@ -13,9 +14,10 @@ extern const char* unified_fragment_shader;
 void Graphics_t::render()
 {
     IVec2 window_size = owner.lock()->getSize();
+    bool transparent  = owner.lock()->getTransparentFramebuffer();
     // viewport and clear
     glViewport(0, 0, window_size.x, window_size.y);
-    glClearColor(clear_colour.x, clear_colour.y, clear_colour.z, 1.0f);
+    glClearColor(clear_colour.x, clear_colour.y, clear_colour.z, transparent ? 0.0f : 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
     // set up rendering
@@ -132,10 +134,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     colour_test_texture->upload(test_texture_data, 2, 2);
 }
 
-Graphics_t::~Graphics_t()
-{
-    glDeleteProgram(unified_shader);
-}
+Graphics_t::~Graphics_t() { glDeleteProgram(unified_shader); }
 
 Primitive Graphics_t::createPrimitive()
 {

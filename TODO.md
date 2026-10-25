@@ -25,9 +25,18 @@
     - graphics
     - audio (FUTURE)
 
+- [ ] window operations
+    - [ ] icon
+    - [ ] cursors
+    - [x] transparency
+    - [ ] borderless
+    - [ ] resizable
+- [ ] license
+- [ ] input
+- [x] transparent framebuffer support (and transparent clear colour etc)
+
 - [ ] documentation
 
-- [ ] license
 
 - [ ] sensible shutdown (window closes, destroy application resources)
 
@@ -48,9 +57,7 @@
     - set active, visible
     - child add, remove, list
 
-- [ ] window operations
-    - icon
-    - cursors
+- [ ] dialog windows (all errors go to these!)
 - [ ] draw call batching
     - consecutive primitives with the same texture get combined together into one mesh
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
@@ -59,8 +66,6 @@
     - would not work for transparency though....
     - dither option for rendering (as opposed to blending) would allow this though
 
-- [ ] input
-- [ ] transparent framebuffer support (and transparent clear colour etc)
 - [ ] line primitive
 
 - [ ] text support for bold in shader?

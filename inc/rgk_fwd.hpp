@@ -22,6 +22,8 @@ enum ModifierKey : uint8_t;
 enum InputButton : uint16_t;
 struct InputEvent;
 
+enum Cursor : uint8_t;
+
 typedef std::shared_ptr<class Context_t> Context;
 
 template<typename T> struct Vec2;
