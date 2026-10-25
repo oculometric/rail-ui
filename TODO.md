@@ -1,5 +1,6 @@
 # TODO
 
+# milestone 0 (complete)
 - [x] mesh
 - [x] texture
 - [x] shader init
@@ -37,15 +38,14 @@
     - top level window handles update for all children (cannot call start)
     - if the top level closes, all children do
 
-- [ ] license
-- [ ] input
-- [ ] provide default textures (font, slice, icons)
+# milestone 1
 - [ ] move primitive generators out of graphics_t
-
-- [ ] documentation
-
-- [ ] sensible shutdown (window closes, destroy application resources)
-
+- [ ] input
+- [ ] license
+- [ ] line primitive
+- [ ] draw call batching
+    - consecutive primitives with the same texture get combined together into one mesh
+    - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
 - [ ] transform system
     - position, size mode
     - anchors, offset mode
@@ -53,6 +53,7 @@
     - internal matrix which is calculated by the component during arrange
     - primitives get a pointer to the internal matrix
 
+# milestone 2
 - [ ] component system
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
@@ -63,25 +64,35 @@
     - set active, visible
     - child add, remove, list
     - get desired cursor
+- [ ] provide default textures (font, slice, icons)
+- [ ] documentation
+- [ ] sensible shutdown (window closes, destroy application resources)
 
-- [ ] draw call batching
-    - consecutive primitives with the same texture get combined together into one mesh
-    - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
+# milestone 3
 - [ ] front-to-back rendering
     - primtives could be rendered in reverse order with a rasteriser config which clips all pixels already written to
     - would not work for transparency though....
     - dither option for rendering (as opposed to blending) would allow this though
-
-- [ ] line primitive
-
 - [ ] text support for bold in shader?
-
 - [ ] multiple textures in the shader for fewer rebinds/draws?
-
-- [ ] style system
-
-
 - [ ] skip rebuilding geometry where possible
     - [ ] skip primitive generate if the primitive is unmodified?
     - [ ] skip mesh upload if everything is unmodified
     - [x] skip mesh realloc
+
+# milestone 4
+- [ ] ui components
+    - [ ] label
+    - [ ] button
+    - [ ] slider
+    - [ ] textbox
+    - [ ] checkbox
+    - [ ] image
+    - [ ] radio button
+    - [ ] collapsible
+    - [ ] vertical box
+    - [ ] horizontal box
+    - [ ] grid box
+    - [ ] table
+- [ ] style system
+- [ ] audio
