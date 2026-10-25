@@ -1,11 +1,14 @@
-#include "../art/generated/demo_slice.hpp"
 #include "../art/generated/font_IBM_VGA.hpp"
 #include "../art/generated/icon.hpp"
+#include "../art/generated/slice_a.hpp"
+#include "../art/generated/slice_b.hpp"
+#include "../art/generated/slice_c.hpp"
 #include "../inc/context.hpp"
 #include "../inc/graphics.hpp"
 
 #include <fstream>
 #include <iostream>
+#include <chrono>
 
 int main()
 {
@@ -19,15 +22,12 @@ int main()
         c->setAspectRatioLock(4, 3);
         c->setIcon(icon_data, 128, 128);
 
-        auto p1      = c->getGraphics()->createPrimitive();
-        auto p2      = c->getGraphics()->createPrimitive();
-        p2->position = { 100, 20 };
-        p2->size     = { 100, 100 };
-
-        rgk::Texture t = c->getGraphics()->createTexture();
-        t->upload(demo_slice_data, 24, 24);
-        c->getGraphics()->makeSlicebox(p2, rgk::BORDERS_ALL, { 1.0, 1.0, 1.0, 1.0 }, t);
-
+        rgk::Texture slice_a = c->getGraphics()->createTexture();
+        slice_a->upload(slice_a_data, 24, 24);
+        rgk::Texture slice_b = c->getGraphics()->createTexture();
+        slice_b->upload(slice_b_data, 24, 24);
+        rgk::Texture slice_c = c->getGraphics()->createTexture();
+        slice_c->upload(slice_c_data, 24, 24);
         rgk::Texture ibm_atlas = c->getGraphics()->createTexture();
         ibm_atlas->upload(font_IBM_VGA_data, 320, 144);
         rgk::GridAtlasDesc ibm_atlas_desc = {
@@ -35,9 +35,42 @@ int main()
             {  8, 16 },
             {  1,  1 }
         };
+        rgk::Texture bunny = c->getGraphics()->createTexture();
+        bunny->upload(icon_data, 128, 128);
+
+        auto s1      = c->getGraphics()->createPrimitive();
+        auto t1      = c->getGraphics()->createPrimitive();
+        auto s2      = c->getGraphics()->createPrimitive();
+        auto t2      = c->getGraphics()->createPrimitive();
+        s1->position = { 200, 20 };
+        s1->size     = { 100, 24 };
+        c->getGraphics()->makeSlicebox(s1, rgk::BORDERS_ALL, { 1.0, 1.0, 1.0, 1.0 }, slice_a);
+        t1->position = { 204, 24 };
+        t1->size     = { 92, 16 };
+        c->getGraphics()->makeText(t1, "unpressed", { 0, 0, 0, 1 },
+            rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER }, ibm_atlas, ibm_atlas_desc);
+        s2->position = { 300, 20 };
+        s2->size     = { 100, 24 };
+        c->getGraphics()->makeSlicebox(s2, rgk::BORDERS_ALL, { 1.0, 1.0, 1.0, 1.0 }, slice_b);
+        t2->position = { 304, 24 };
+        t2->size     = { 92, 16 };
+        c->getGraphics()->makeText(t2, "pressed", { 0, 0, 0, 1 },
+            rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER }, ibm_atlas, ibm_atlas_desc);
+
+        auto b1      = c->getGraphics()->createPrimitive();
+        b1->position = { 190, 10 };
+        b1->size     = { 220, 44 };
+        c->getGraphics()->makeSlicebox(b1, slice_c);
+
+        b1->commitOrdering();
+        s1->commitOrdering();
+        t1->commitOrdering();
+        s2->commitOrdering();
+        t2->commitOrdering();
+
         auto p3      = c->getGraphics()->createPrimitive();
         p3->size     = { 92, 500 };
-        p3->position = { 104, 24 };
+        p3->position = { 10, 24 };
         c->getGraphics()->makeText(p3,
             "The quick brown fox jumps over the lazy dog!?@#$%^&*()-=_+[];:'\",.<>/?\\|~`1234567890",
             { 0, 0, 0, 1 },
@@ -52,12 +85,27 @@ int main()
             rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f }, ibm_atlas,
             ibm_atlas_desc);
 
+        auto i1      = c->getGraphics()->createPrimitive();
+        i1->position = { 200, 50 };
+        i1->size     = { 128, 128 };
+        c->getGraphics()->makeImage(i1, bunny);
+
+        c->setUpdateCallback(
+            [&]()
+            {
+                float t = (float)((std::chrono::system_clock::now().time_since_epoch().count() / 1000) & 0xFFFFFFFF) / 200000.0f;
+                c->getGraphics()->makeImage(i1, { 0.5f * std::sin(t) + 0.5f, 0.5f * std::cos(t / 2.0f) + 0.5f, 1, 1 }, bunny);
+            });
         c->start();
 
-        t.reset();
+        slice_a.reset();
         ibm_atlas.reset();
-        p1.reset();
-        p2.reset();
+        s1.reset();
+        t1.reset();
+        s2.reset();
+        t2.reset();
+        b1.reset();
+        i1.reset();
         p3.reset();
         p4.reset();
     }

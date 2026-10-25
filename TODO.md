@@ -36,13 +36,12 @@
     - window heirarchy
     - top level window handles update for all children (cannot call start)
     - if the top level closes, all children do
-    
+
 - [ ] license
 - [ ] input
 - [ ] provide default textures (font, slice, icons)
 
 - [ ] documentation
-
 
 - [ ] sensible shutdown (window closes, destroy application resources)
 
