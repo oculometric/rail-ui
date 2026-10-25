@@ -40,6 +40,10 @@ private:
     std::function<void()> update_callback;
     std::function<bool()> window_close_callback;
 
+    Context_t* parent_context = nullptr;
+    bool is_modal = false;
+    std::vector<Context> child_contexts;
+
     Graphics graphics_module;
     // Input input_module;
     // Audio audio_module;
@@ -72,15 +76,17 @@ public:
     void setUpdateCallback(std::function<void()> callback) { update_callback = callback; }
     void setCloseCallback(std::function<bool()> callback) { window_close_callback = callback; }
 
+    Context spawnChild(bool modal);
+
     void start();
     void close() { window_should_close = true; }
 
     Graphics getGraphics() const { return graphics_module; }
 
 private:
-    Context_t(bool transparent_framebuffer);
+    Context_t(bool transparent_framebuffer, Context_t* parent = nullptr);
 
-    void doWindowEvents();
+    bool doWindowEvents();
     void doUpdate();
     void doInput() {}; // TODO:
     void doAudio() {}; // TODO:

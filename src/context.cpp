@@ -47,6 +47,8 @@ void Context_t::clearAspectRatioLock() { glfwSetWindowAspectRatio(window, GLFW_D
 
 void Context_t::start()
 {
+    if (parent_context != nullptr) return;
+
     while (!window_should_close)
     {
         doWindowEvents();
@@ -57,8 +59,22 @@ void Context_t::start()
     }
 }
 
-Context_t::Context_t(bool transparent_framebuffer)
+Context Context_t::spawnChild(bool modal)
 {
+    Context context          = std::shared_ptr<Context_t>(new Context_t(false, this));
+    context->is_modal        = modal;
+    context->graphics_module = Graphics_t::create(context);
+
+    // TODO: init input
+    // TODO: init audio
+
+    child_contexts.push_back(context);
+    return context;
+}
+
+Context_t::Context_t(bool transparent_framebuffer, Context_t* parent)
+{
+    parent_context = parent;
     if (windows.empty())
     {
         // init GLFW
@@ -88,7 +104,8 @@ Context_t::Context_t(bool transparent_framebuffer)
 #endif
         }
         glfwWindowHint(GLFW_SAMPLES, 4);
-        window = glfwCreateWindow(1024, 1024, "unknown RGK context", nullptr, nullptr);
+        window = glfwCreateWindow(1024, 1024, "unknown RGK context", nullptr,
+            parent_context ? parent_context->window : nullptr);
         glfwFocusWindow(window);
         glfwShowWindow(window);
         glfwMakeContextCurrent(window);
@@ -131,26 +148,53 @@ Context_t::Context_t(bool transparent_framebuffer)
 
 Context_t::~Context_t()
 {
-    graphics_module.reset();
+    if (window)
+    {
+        graphics_module.reset();
 
-    glfwDestroyWindow(window);
+        glfwDestroyWindow(window);
 
-    windows.erase(window);
+        windows.erase(window);
+    }
     if (windows.empty()) glfwTerminate();
 }
 
-void Context_t::doWindowEvents()
+bool Context_t::doWindowEvents()
 {
     glfwPollEvents();
 
-    if (glfwWindowShouldClose(window) || window_should_close)
+    bool has_modal_child = false;
+    for (auto it = child_contexts.begin(); it != child_contexts.end();)
+    {
+        auto child = *it;
+        has_modal_child |= child->doWindowEvents();
+        if (child->window_should_close)
+        {
+            child->graphics_module.reset();
+            glfwDestroyWindow(child->window);
+            windows.erase(child->window);
+            child->window = nullptr;
+            it            = child_contexts.erase(it);
+            continue;
+        }
+        child->doUpdate();
+        if (!child->window_is_minimised) child->doInput();
+        child->doAudio();
+        if (!child->window_is_minimised) child->doGraphics();
+        ++it;
+    }
+
+    if ((glfwWindowShouldClose(window) || window_should_close) && !has_modal_child)
     {
         if (window_close_callback) window_should_close = window_close_callback();
         else
             window_should_close = true;
     }
+    glfwSetWindowShouldClose(window, window_should_close);
 
     glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
+
+    return has_modal_child | is_modal;
 }
 
 void Context_t::doUpdate()

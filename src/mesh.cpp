@@ -66,10 +66,10 @@ void Mesh_t::upload(const std::vector<Vertex>& vertices_as_quads)
 
 void Mesh_t::draw(uint32_t first_element, uint32_t num_elements)
 {
+    glBindVertexArray(vertex_array_object);
     glFrontFace(GL_CW);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glDisable(GL_CULL_FACE);
-    glBindVertexArray(vertex_array_object);
     glDrawElements(GL_TRIANGLES, (num_elements == UINT32_MAX) ? index_count : (num_elements * 6),
         GL_UNSIGNED_INT,
         (num_elements == UINT32_MAX) ? nullptr

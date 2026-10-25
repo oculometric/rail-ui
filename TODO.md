@@ -31,9 +31,15 @@
     - [x] borderless
     - [x] resizable
 - [x] transparent framebuffer support (and transparent clear colour etc)
-
+- [x] dialog windows (all errors go to these!)
+    - actual minimised check
+    - window heirarchy
+    - top level window handles update for all children (cannot call start)
+    - if the top level closes, all children do
+    
 - [ ] license
 - [ ] input
+- [ ] provide default textures (font, slice, icons)
 
 - [ ] documentation
 
@@ -58,7 +64,6 @@
     - child add, remove, list
     - get desired cursor
 
-- [ ] dialog windows (all errors go to these!)
 - [ ] draw call batching
     - consecutive primitives with the same texture get combined together into one mesh
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
@@ -75,7 +80,6 @@
 
 - [ ] style system
 
-- [ ] provide default textures (font, slice, icons)
 
 - [ ] skip rebuilding geometry where possible
     - [ ] skip primitive generate if the primitive is unmodified?
