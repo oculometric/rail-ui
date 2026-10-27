@@ -7,6 +7,7 @@ namespace rgk
 {
 
 typedef uint32_t APIObject;
+
 typedef std::shared_ptr<class Primitive_t> Primitive;
 typedef std::shared_ptr<class Texture_t> Texture;
 struct Vertex;
@@ -18,12 +19,12 @@ struct TextFormat;
 struct GridAtlasDesc;
 typedef std::shared_ptr<class Graphics_t> Graphics;
 
-enum ModifierKey : uint8_t;
+enum InputModifier : uint8_t;
 enum InputButton : uint16_t;
 struct InputEvent;
+typedef std::shared_ptr<class Input_t> Input;
 
 enum Cursor : uint8_t;
-
 typedef std::shared_ptr<class Context_t> Context;
 
 template<typename T> struct Vec2;

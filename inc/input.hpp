@@ -5,7 +5,7 @@
 namespace rgk
 {
 
-enum ModifierKey : uint8_t
+enum InputModifier : uint8_t
 {
     MODIFIER_NONE  = 0b000000,
     MODIFIER_SHIFT = 0b000001,
@@ -19,8 +19,8 @@ enum ModifierKey : uint8_t
     MODIFIER_HELD    = 0b10000000,
 };
 
-inline ModifierKey operator|(ModifierKey a, ModifierKey b)
-{ return static_cast<ModifierKey>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+inline InputModifier operator|(InputModifier a, InputModifier b)
+{ return static_cast<InputModifier>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
 
 enum InputButton : uint16_t
 {
@@ -104,13 +104,49 @@ enum InputButton : uint16_t
 
 struct InputEvent
 {
-    InputButton key       = KEY_NONE;
-    ModifierKey modifiers = MODIFIER_NONE;
-    long long time        = 0;
+    InputButton key         = KEY_NONE;
+    InputModifier modifiers = MODIFIER_NONE;
+    uint64_t time           = 0;
 
+    bool isValid() const { return key != KEY_NONE; }
     bool isPressed() const { return modifiers & MODIFIER_PRESSED; }
     bool isRepeating() const { return modifiers & MODIFIER_HELD; }
     bool isTextKey() const { return key >= 33 && key <= 126; }
+};
+
+class Input_t final
+{
+    friend class Context_t;
+
+private:
+    std::weak_ptr<Context_t> owner; // overall context which owns this input context
+
+public:
+    Input_t& operator=(const Input_t&) = delete;
+    Input_t(const Input_t&)            = delete;
+    ~Input_t();
+
+    // TODO: make all of these functions sensible
+    glm::vec2 getMousePosition() const { return last_mouse_position; }
+    glm::vec2 getMouseDelta() const { return mouse_delta; }
+    float getScrollDelta() const { return scroll_delta_last; }
+    bool isMouseDown(InputButton button) const;
+    InputEvent wasMousePressed(InputButton button, bool consume = true);
+    InputEvent wasMouseReleased(InputButton button, bool consume = true);
+
+    bool isKeyDown(uint16_t key) const;
+    InputEvent wasKeyPressed(uint16_t key, bool allow_repeat = true, bool consume = true);
+    InputEvent wasKeyReleased(uint16_t key, bool consume = true);
+    InputEvent getKeyEvent();
+
+    unsigned int getCharEvent();
+
+private:
+    static Input create(std::weak_ptr<Context_t> context)
+    { return std::shared_ptr<Input_t>(new Input_t(context)); }
+    Input_t(std::weak_ptr<Context_t> context); // TODO:
+
+    // TODO: input reciever functions, which the context will call
 };
 
 } // namespace rgk

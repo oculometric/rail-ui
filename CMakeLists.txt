@@ -91,10 +91,8 @@ set(HDR_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/inc/vector.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/inc/input.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/inc/graphics.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/inc/audio.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/inc/context.hpp"
-    # "${CMAKE_CURRENT_SOURCE_DIR}/inc/canvas.hpp"
-    # "${CMAKE_CURRENT_SOURCE_DIR}/inc/ui.hpp"
-    # "${CMAKE_CURRENT_SOURCE_DIR}/inc/gateway.hpp"
 )
 foreach(file IN LISTS HDR_FILES)
     get_file_content(${file} COMBINED_FILE)

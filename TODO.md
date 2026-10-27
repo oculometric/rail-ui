@@ -39,7 +39,7 @@
     - if the top level closes, all children do
 
 # milestone 1
-- [ ] move primitive generators out of graphics_t
+- [ ] move primitive generators out of graphics_t - they don't need to know about the graphics context at all!
 - [ ] input
 - [ ] license
 - [ ] line primitive
@@ -67,6 +67,7 @@
 - [ ] provide default textures (font, slice, icons)
 - [ ] documentation
 - [ ] sensible shutdown (window closes, destroy application resources)
+- [ ] clipboard read-write support
 
 # milestone 3
 - [ ] front-to-back rendering
