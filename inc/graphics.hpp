@@ -31,7 +31,7 @@ public:
      *
      * @returns int vector containing the current allocated texture size in pixels
      */
-    IVec2 getSize() const { return size; }
+    IVec2 getSize() const;
     /**
      * upload new texture data to the GPU resource. size of the new data does not need to match the size of
      * the existing resource.
@@ -328,7 +328,7 @@ public:
      *
      * @param new_colour new clear colour for the framebuffer.
      */
-    void setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
+    void setClearColour(FVec3 new_colour);
 
     /**
      * initialises a new primitive owned by this graphical context.
@@ -349,44 +349,45 @@ public:
      */
     Mesh createMesh();
 
-    void makeSlicebox(Primitive& primitive, Texture atlas);
-    void makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas);
-    void makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas);
-    void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas);
-    void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
-        Texture atlas);
-
-    void makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
-        GridAtlasDesc atlas_desc);
-    void makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format,
-        Texture atlas, GridAtlasDesc atlas_desc);
-    void makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
-        TextFormat format, Texture atlas, GridAtlasDesc atlas_desc);
-    void makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background,
-        TextFormat format, Texture atlas, GridAtlasDesc atlas_desc);
-
-    void makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc);
-    void makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas,
-        GridAtlasDesc atlas_desc);
-    void makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour,
-        Texture atlas, GridAtlasDesc atlas_desc);
-    void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas);
-    void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
-        Texture atlas);
-
-    // TODO: line generator
-    void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour);
-    void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, Texture atlas);
-
-    void makeImage(Primitive& primitive, Texture texture);
-    void makeImage(Primitive& primitive, FVec4 tint, Texture texture);
-
+    /**
+     * clears framebuffer then sorts, updates, and draws all primitives.
+     */
     void render();
 
 private:
-    static Graphics create(std::weak_ptr<Context_t> context)
-    { return std::shared_ptr<Graphics_t>(new Graphics_t(context)); }
+    static Graphics create(std::weak_ptr<Context_t> context);
     Graphics_t(std::weak_ptr<Context_t> context);
 };
+
+void makeSlicebox(Primitive& primitive, Texture atlas);
+void makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas);
+void makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas);
+void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas);
+void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
+    Texture atlas);
+
+void makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
+    GridAtlasDesc atlas_desc);
+void makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format, Texture atlas,
+    GridAtlasDesc atlas_desc);
+void makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
+    TextFormat format, Texture atlas, GridAtlasDesc atlas_desc);
+void makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background, TextFormat format,
+    Texture atlas, GridAtlasDesc atlas_desc);
+
+void makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc);
+void makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas, GridAtlasDesc atlas_desc);
+void makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour, Texture atlas,
+    GridAtlasDesc atlas_desc);
+void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas);
+void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
+    Texture atlas);
+
+// TODO: line generator
+void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour);
+void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, Texture atlas);
+
+void makeImage(Primitive& primitive, Texture texture);
+void makeImage(Primitive& primitive, FVec4 tint, Texture texture);
 
 } // namespace rgk

@@ -39,12 +39,22 @@ void Context_t::setBorderless(bool borderless) { glfwSetWindowAttrib(window, GLF
 
 void Context_t::setResizable(bool resizable) { glfwSetWindowAttrib(window, GLFW_RESIZABLE, resizable); }
 
-void Context_t::setCursor(Cursor type) { glfwSetCursor(window, cursors[type]); }
-
 void Context_t::setAspectRatioLock(int width, int height)
 { glfwSetWindowAspectRatio(window, width, height); }
 
 void Context_t::clearAspectRatioLock() { glfwSetWindowAspectRatio(window, GLFW_DONT_CARE, GLFW_DONT_CARE); }
+
+void Context_t::setCursor(Cursor type) { glfwSetCursor(window, cursors[type]); }
+
+IVec2 Context_t::getSize() const { return window_size; }
+
+bool Context_t::isMinimised() const { return window_is_minimised; }
+
+bool Context_t::hasTransparentFramebuffer() const { return has_transparent_framebuffer; }
+
+void Context_t::setUpdateCallback(std::function<void()> callback) { update_callback = callback; }
+
+void Context_t::setCloseCallback(std::function<bool()> callback) { window_close_callback = callback; }
 
 void Context_t::start()
 {
@@ -59,6 +69,12 @@ void Context_t::start()
         if (!window_is_minimised) doGraphics();
     }
 }
+
+void Context_t::close() { window_should_close = true; }
+
+Graphics Context_t::getGraphics() const { return graphics_module; }
+
+Input Context_t::getInput() const { return input_module; }
 
 Context Context_t::spawnChild(bool modal)
 {

@@ -2,19 +2,19 @@
 
 using namespace rgk;
 
-void Graphics_t::makeSlicebox(Primitive& primitive, Texture atlas)
+void rgk::makeSlicebox(Primitive& primitive, Texture atlas)
 { makeSlicebox(primitive, BORDERS_ALL, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas); }
 
-void Graphics_t::makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas)
+void rgk::makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas)
 { makeSlicebox(primitive, BORDERS_ALL, tint, { 0, 0, 0, 0 }, atlas); }
 
-void Graphics_t::makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas)
+void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas)
 { makeSlicebox(primitive, borders, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas); }
 
-void Graphics_t::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas)
+void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas)
 { makeSlicebox(primitive, borders, tint, { 0, 0, 0, 0 }, atlas); }
 
-void Graphics_t::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
+void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
     Texture atlas)
 {
     primitive->setGenerator(
@@ -59,19 +59,19 @@ void Graphics_t::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 h
         });
 }
 
-void Graphics_t::makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
+void rgk::makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
     GridAtlasDesc atlas_desc)
 { makeText(primitive, text.data(), colour, { 0, 0, 0, 0 }, TextFormat(), atlas, atlas_desc); }
 
-void Graphics_t::makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format,
+void rgk::makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format,
     Texture atlas, GridAtlasDesc atlas_desc)
 { makeText(primitive, text.data(), colour, { 0, 0, 0, 0 }, format, atlas, atlas_desc); }
 
-void Graphics_t::makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
+void rgk::makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
     TextFormat format, Texture atlas, GridAtlasDesc atlas_desc)
 { makeText(primitive, text.data(), foreground, background, format, atlas, atlas_desc); }
 
-void Graphics_t::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background,
+void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background,
     TextFormat format, Texture atlas, GridAtlasDesc atlas_desc)
 {
     primitive->setGenerator(
@@ -116,7 +116,7 @@ void Graphics_t::makeText(Primitive& primitive, const char* text, FVec4 foregrou
                     {
                         lines_indices.emplace_back(line_start, line_length);
                         line_start = i + 1;
-                        
+
                         line_length = 0;
                         line_width  = 0.0f;
                         continue;
@@ -202,14 +202,14 @@ void Graphics_t::makeText(Primitive& primitive, const char* text, FVec4 foregrou
         });
 }
 
-void Graphics_t::makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc)
+void rgk::makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc)
 { makeIcon(primitive, icon_index, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, atlas_desc); }
 
-void Graphics_t::makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas,
+void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas,
     GridAtlasDesc atlas_desc)
 { makeIcon(primitive, icon_index, tint, { 0, 0, 0, 0 }, atlas, atlas_desc); }
 
-void Graphics_t::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour,
+void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour,
     Texture atlas, GridAtlasDesc atlas_desc)
 {
     const FVec2 grid_frac = FVec2(atlas_desc.grid_pitch) / FVec2(atlas->getSize());
@@ -222,10 +222,10 @@ void Graphics_t::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_co
     makeIcon(primitive, uv_min, uv_max, high_colour, low_colour, atlas);
 }
 
-void Graphics_t::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas)
+void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas)
 { makeIcon(primitive, uv_min, uv_max, tint, { 0, 0, 0, 0 }, atlas); }
 
-void Graphics_t::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour,
+void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour,
     FVec4 low_colour, Texture atlas)
 {
     primitive->setGenerator(
@@ -268,10 +268,10 @@ void Graphics_t::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec
         });
 }
 
-void Graphics_t::makeImage(Primitive& primitive, Texture texture)
+void rgk::makeImage(Primitive& primitive, Texture texture)
 { makeImage(primitive, { 1, 1, 1, 1 }, texture); }
 
-void Graphics_t::makeImage(Primitive& primitive, FVec4 tint, Texture texture)
+void rgk::makeImage(Primitive& primitive, FVec4 tint, Texture texture)
 {
     primitive->setGenerator(
         [tint, t = texture](rgk::Texture& texture, rgk::Vertex* vbuffer, rgk::FVec2 position,

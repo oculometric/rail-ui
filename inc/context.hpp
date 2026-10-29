@@ -63,20 +63,20 @@ public:
     void clearAspectRatioLock();
     void setCursor(Cursor type);
 
-    IVec2 getSize() const { return window_size; }
-    bool getMinimised() const { return window_is_minimised; }
-    bool getTransparentFramebuffer() const { return has_transparent_framebuffer; }
+    IVec2 getSize() const;
+    bool isMinimised() const;
+    bool hasTransparentFramebuffer() const;
 
-    void setUpdateCallback(std::function<void()> callback) { update_callback = callback; }
-    void setCloseCallback(std::function<bool()> callback) { window_close_callback = callback; }
+    void setUpdateCallback(std::function<void()> callback);
+    void setCloseCallback(std::function<bool()> callback);
 
     Context spawnChild(bool modal);
 
     void start();
-    void close() { window_should_close = true; }
+    void close();
 
-    Graphics getGraphics() const { return graphics_module; }
-    Input getInput() const { return input_module; }
+    Graphics getGraphics() const;
+    Input getInput() const;
 
 private:
     Context_t(bool transparent_framebuffer, Context_t* parent = nullptr);

@@ -2,7 +2,13 @@
 
 using namespace rgk;
 
+FVec2 Input_t::getMousePosition() const { return mouse_position_last; }
+
 bool Input_t::isButtonDown(InputButton button) const { return currently_held_buttons.contains(button); }
+
+FVec2 Input_t::getMouseDelta() const { return mouse_delta; }
+
+float Input_t::getScrollDelta() const { return scroll_delta_last.y; }
 
 InputEvent Input_t::wasButtonPressed(InputButton button) const
 {
@@ -32,6 +38,9 @@ InputEvent Input_t::getNextEvent()
 }
 
 void Input_t::clearQueue() { pending_events.clear(); }
+
+Input Input_t::create(std::weak_ptr<Context_t> context)
+{ return std::shared_ptr<Input_t>(new Input_t(context)); }
 
 Input_t::Input_t(std::weak_ptr<Context_t> context) { owner = context; }
 

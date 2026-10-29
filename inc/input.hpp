@@ -138,11 +138,11 @@ public:
     Input_t(const Input_t&)            = delete;
     ~Input_t()                         = default;
 
-    FVec2 getMousePosition() const { return mouse_position_last; }
+    FVec2 getMousePosition() const;
     bool isButtonDown(InputButton button) const;
 
-    FVec2 getMouseDelta() const { return mouse_delta; }
-    float getScrollDelta() const { return scroll_delta_last.y; }
+    FVec2 getMouseDelta() const;
+    float getScrollDelta() const;
     InputEvent wasButtonPressed(InputButton button) const;
     InputEvent wasButtonReleased(InputButton button) const;
 
@@ -151,8 +151,7 @@ public:
     void clearQueue();
 
 private:
-    static Input create(std::weak_ptr<Context_t> context)
-    { return std::shared_ptr<Input_t>(new Input_t(context)); }
+    static Input create(std::weak_ptr<Context_t> context);
     Input_t(std::weak_ptr<Context_t> context);
 
     void submitEvent(InputEvent event);

@@ -11,10 +11,25 @@ using namespace rgk;
 extern const char* default_vertex_shader;
 extern const char* unified_fragment_shader;
 
+Graphics_t::~Graphics_t() { glDeleteProgram(unified_shader); }
+
+void Graphics_t::setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
+
+Primitive Graphics_t::createPrimitive()
+{
+    Primitive_t* ptr = new Primitive_t(this);
+    allocated_primitives.push_back(ptr);
+    return std::shared_ptr<Primitive_t>(ptr);
+}
+
+Texture Graphics_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
+
+Mesh Graphics_t::createMesh() { return std::shared_ptr<Mesh_t>(new Mesh_t()); }
+
 void Graphics_t::render()
 {
     IVec2 window_size = owner.lock()->getSize();
-    bool transparent  = owner.lock()->getTransparentFramebuffer();
+    bool transparent  = owner.lock()->hasTransparentFramebuffer();
     // viewport and clear
     glViewport(0, 0, window_size.x, window_size.y);
     glClearColor(clear_colour.x, clear_colour.y, clear_colour.z, transparent ? 0.0f : 1.0f);
@@ -78,6 +93,9 @@ void Graphics_t::render()
     primitive_index_marker = 0;
 }
 
+Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
+{ return std::shared_ptr<Graphics_t>(new Graphics_t(context)); }
+
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
     owner = context;
@@ -133,19 +151,6 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         255, 0, 255 };
     colour_test_texture->upload(test_texture_data, 2, 2);
 }
-
-Graphics_t::~Graphics_t() { glDeleteProgram(unified_shader); }
-
-Primitive Graphics_t::createPrimitive()
-{
-    Primitive_t* ptr = new Primitive_t(this);
-    allocated_primitives.push_back(ptr);
-    return std::shared_ptr<Primitive_t>(ptr);
-}
-
-Texture Graphics_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
-
-Mesh Graphics_t::createMesh() { return std::shared_ptr<Mesh_t>(new Mesh_t()); }
 
 const char* default_vertex_shader = R"(
 #version 330 core
