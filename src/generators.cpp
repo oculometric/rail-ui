@@ -225,8 +225,8 @@ void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, F
 void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas)
 { makeIcon(primitive, uv_min, uv_max, tint, { 0, 0, 0, 0 }, atlas); }
 
-void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour,
-    FVec4 low_colour, Texture atlas)
+void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
+    Texture atlas)
 {
     primitive->setGenerator(
         [uv_min, uv_max, high_colour, low_colour, atlas](rgk::Texture& texture, rgk::Vertex* vbuffer,
@@ -262,6 +262,59 @@ void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_
                 {       high_colour.x,       high_colour.y, high_colour.z, high_colour.w },
                 {        low_colour.x,        low_colour.y,  low_colour.z,  low_colour.w },
                 {            uv_max.x,            uv_max.y,        size.x,        size.y }
+            };
+
+            return 1;
+        });
+}
+
+void rgk::makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness)
+{
+    primitive->setGenerator(
+        [start_point, end_point, colour, thickness](rgk::Texture& texture, rgk::Vertex* vbuffer,
+            rgk::FVec2 position, rgk::FVec2 size) -> size_t
+        {
+            if (!vbuffer) return 1;
+
+            FVec2 direction = (end_point - start_point).normalise();
+            float cos_a     = direction.x;
+            float sin_a     = direction.y;
+            float cps       = cos_a + sin_a;
+            float cms       = cos_a - sin_a;
+            float smc       = -cms;
+            float radius    = thickness / 2;
+
+            float bits   = static_cast<float>(((BORDERS_VERTICAL) << 1) | 1);
+            float length = (FVec2{ start_point.x - (radius * cms), start_point.y - (radius * cps) } -
+                            FVec2{ end_point.x + (radius * cps), end_point.y + (radius * smc) })
+                               .length();
+
+            vbuffer[0] = {
+                { start_point.x - (radius * cms), start_point.y - (radius * cps),        0,          0 },
+                {                       colour.x,                       colour.y, colour.z,   colour.w },
+                {                       colour.x,                       colour.y, colour.z,   colour.w },
+                {                              0,                              0,   length, radius * 2 }
+            };
+
+            vbuffer[1] = {
+                { end_point.x + (radius * cps), end_point.y + (radius * smc),        0,       bits },
+                {                     colour.x,                     colour.y, colour.z,   colour.w },
+                {                     colour.x,                     colour.y, colour.z,   colour.w },
+                {                            1,                            0,   length, radius * 2 }
+            };
+
+            vbuffer[2] = {
+                { start_point.x - (radius * cps), start_point.y - (radius * smc),        0,       bits },
+                {                       colour.x,                       colour.y, colour.z,   colour.w },
+                {                       colour.x,                       colour.y, colour.z,   colour.w },
+                {                              0,                              1,   length, radius * 2 }
+            };
+
+            vbuffer[3] = {
+                { end_point.x + (radius * cms), end_point.y + (radius * cps),        0,       bits },
+                {                     colour.x,                     colour.y, colour.z,   colour.w },
+                {                     colour.x,                     colour.y, colour.z,   colour.w },
+                {                            1,                            1,   length, radius * 2 }
             };
 
             return 1;

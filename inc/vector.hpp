@@ -23,7 +23,11 @@ template<typename T> struct Vec2
 
     inline constexpr Vec2() : x(0), y(0) {}
     inline constexpr Vec2(T _x, T _y) : x(_x), y(_y) {}
-    template<typename S> inline Vec2(Vec2<S> other) { x = static_cast<T>(other.x); y = static_cast<T>(other.y); }
+    template<typename S> inline Vec2(Vec2<S> other)
+    {
+        x = static_cast<T>(other.x);
+        y = static_cast<T>(other.y);
+    }
 
     inline Vec2& operator=(const Vec2& other)
     {
@@ -80,6 +84,8 @@ template<typename T> struct Vec2
     { return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y }; }
     inline Vec2 clamp(const Vec2& minimum, const Vec2& maximum) { return min(maximum).max(minimum); }
     inline Vec2 abs() { return { std::abs(x), std::abs(y) }; }
+    inline T length() { return std::sqrt((x * x) + (y * y)); }
+    inline Vec2 normalise() { return FVec2{ x, y } / length(); }
 };
 
 template<typename T> struct Vec3
@@ -104,7 +110,12 @@ template<typename T> struct Vec3
 
     inline constexpr Vec3() : x(0), y(0), z(0) {}
     inline constexpr Vec3(T _x, T _y, T _z) : x(_x), y(_y), z(_z) {}
-    template<typename S> inline Vec3(Vec3<S> other) { x = static_cast<T>(other.x); y = static_cast<T>(other.y); z = static_cast<T>(other.z); }
+    template<typename S> inline Vec3(Vec3<S> other)
+    {
+        x = static_cast<T>(other.x);
+        y = static_cast<T>(other.y);
+        z = static_cast<T>(other.z);
+    }
 
     inline Vec3& operator=(const Vec3& other)
     {
@@ -201,7 +212,13 @@ template<typename T> struct Vec4
 
     inline constexpr Vec4() : x(0), y(0), z(0), w(0) {}
     inline constexpr Vec4(T _x, T _y, T _z, T _w) : x(_x), y(_y), z(_z), w(_w) {}
-    template<typename S> inline Vec4(Vec4<S> other) { x = static_cast<T>(other.x); y = static_cast<T>(other.y); z = static_cast<T>(other.z); w = static_cast<T>(other.w); }
+    template<typename S> inline Vec4(Vec4<S> other)
+    {
+        x = static_cast<T>(other.x);
+        y = static_cast<T>(other.y);
+        z = static_cast<T>(other.z);
+        w = static_cast<T>(other.w);
+    }
 
     inline Vec4& operator=(const Vec4& other)
     {
@@ -251,7 +268,8 @@ template<typename T> struct Vec4
         w /= other.w;
         return *this;
     }
-    inline constexpr Vec4 operator*(const T other) const { return { x * other, y * other, z * other, w * other }; }
+    inline constexpr Vec4 operator*(const T other) const
+    { return { x * other, y * other, z * other, w * other }; }
     inline Vec4& operator*=(const T other)
     {
         x *= other;
@@ -260,7 +278,8 @@ template<typename T> struct Vec4
         w *= other;
         return *this;
     }
-    inline constexpr Vec4 operator/(const T other) const { return { x / other, y / other, z / other, w / other }; }
+    inline constexpr Vec4 operator/(const T other) const
+    { return { x / other, y / other, z / other, w / other }; }
     inline Vec4& operator/=(const T other)
     {
         x /= other;
@@ -270,18 +289,39 @@ template<typename T> struct Vec4
         return *this;
     }
     inline Vec4 min(const Vec4& other)
-    { return { (x < other.x) ? x : other.x, (y < other.y) ? y : other.y, (z < other.z) ? z : other.z, (w < other.w) ? w : other.w }; }
+    {
+        return { (x < other.x) ? x : other.x, (y < other.y) ? y : other.y, (z < other.z) ? z : other.z,
+            (w < other.w) ? w : other.w };
+    }
     inline Vec4 max(const Vec4& other)
-    { return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y, (z > other.z) ? z : other.z, (w > other.w) ? w : other.w }; }
+    {
+        return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y, (z > other.z) ? z : other.z,
+            (w > other.w) ? w : other.w };
+    }
     inline Vec4 clamp(const Vec4& minimum, const Vec4& maximum) { return min(maximum).max(minimum); }
     inline Vec4 abs() { return { std::abs(x), std::abs(y), std::abs(z), std::abs(w) }; }
 
     inline Vec2<T> xy() { return { x, y }; }
-    inline Vec2<T> xy(Vec2<T> v) { x = v.x; y = v.y; return v; }
+    inline Vec2<T> xy(Vec2<T> v)
+    {
+        x = v.x;
+        y = v.y;
+        return v;
+    }
     inline Vec2<T> yz() { return { y, z }; }
-    inline Vec2<T> yz(Vec2<T> v) { y = v.x; z = v.y; return v; }
+    inline Vec2<T> yz(Vec2<T> v)
+    {
+        y = v.x;
+        z = v.y;
+        return v;
+    }
     inline Vec2<T> zw() { return { z, w }; }
-    inline Vec2<T> zw(Vec2<T> v) { z = v.x; w = v.y; return v; }
+    inline Vec2<T> zw(Vec2<T> v)
+    {
+        z = v.x;
+        w = v.y;
+        return v;
+    }
 };
 
 } // namespace rgk

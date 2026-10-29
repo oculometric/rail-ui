@@ -41,8 +41,8 @@
 # milestone 1
 - [x] move primitive generators out of graphics_t - they don't need to know about the graphics context at all!
 - [x] input
-- [ ] license
-- [ ] line primitive
+- [x] license
+- [x] line primitive
 - [ ] transform system
     - position, size mode
     - anchors, offset mode
@@ -65,8 +65,10 @@
 - [ ] documentation
 - [ ] sensible shutdown (window closes, destroy application resources)
 - [ ] clipboard read-write support
+- [ ] 3D uv coordinates for 3D textures?
 
 # milestone 3
+- [ ] README.md
 - [ ] front-to-back rendering
     - primtives could be rendered in reverse order with a rasteriser config which clips all pixels already written to
     - would not work for transparency though....
@@ -98,4 +100,8 @@
     - [ ] grid box
     - [ ] table
 - [ ] style system
+    - [ ] atlas descriptor system
+    - [ ] texture bindings
+    - [ ] named value queries (textures, floats, atlas entries)
+    - [ ] style asset descriptor system (what did she mean by this?? atlassing and fonts i think)
 - [ ] audio

@@ -250,7 +250,7 @@ void main()
     vec4 sampled_colour = texture(atlas, uv);
 
     // if flag is set, text mode
-    if (bool(flags & 2u))
+    if (!bool(flags & 1u) && bool(flags & 2u))
     {
         vec2 local_uv = quad_size;
         if (bool(flags & 8u) && (local_uv.y > 0.94) && (local_uv.y < 0.99))

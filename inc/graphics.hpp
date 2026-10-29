@@ -383,9 +383,7 @@ void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Text
 void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
     Texture atlas);
 
-// TODO: line generator
-void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour);
-void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, Texture atlas);
+void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness);
 
 void makeImage(Primitive& primitive, Texture texture);
 void makeImage(Primitive& primitive, FVec4 tint, Texture texture);

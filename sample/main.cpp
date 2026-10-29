@@ -4,6 +4,7 @@
 #include "../art/generated/icon.hpp"
 // #include "../art/generated/roboto_mono_bold.hpp"
 // #include "../art/generated/roboto_mono_regular.hpp"
+#include "../art/generated/line.hpp"
 #include "../art/generated/slice_a.hpp"
 #include "../art/generated/slice_b.hpp"
 #include "../art/generated/slice_c.hpp"
@@ -40,6 +41,8 @@ int main()
         };
         rgk::Texture bunny = c->getGraphics()->createTexture();
         bunny->upload(icon_data, 128, 128);
+        rgk::Texture line_atlas = c->getGraphics()->createTexture();
+        line_atlas->upload(line_data, 24, 24);
         // rgk::Texture adelphe_atlas_reg = c->getGraphics()->createTexture();
         // adelphe_atlas_reg->upload(adelphe_floreal_regular_data, 1024, 1024);
         // rgk::Texture adelphe_atlas_bol = c->getGraphics()->createTexture();
@@ -111,6 +114,11 @@ int main()
         i1->size     = { 128, 128 };
         rgk::makeImage(i1, bunny);
 
+        auto line      = c->getGraphics()->createPrimitive();
+        line->position = { 0, 0 };
+        line->size     = { 1, 1 };
+        rgk::makeLine(line, { 10, 10 }, { 100, 150 }, { 0, 1, 0, 1 }, 3.0f);
+
         float colour_scroll = 0.8f;
         c->setUpdateCallback(
             [&]()
@@ -127,6 +135,7 @@ int main()
                 colour_scroll += c->getInput()->getScrollDelta() * 0.05f;
                 colour_scroll = std::clamp(colour_scroll, 0.0f, 1.0f);
                 c->getGraphics()->setClearColour({ colour_scroll, colour_scroll, colour_scroll });
+                rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
             });
         c->start();
 
