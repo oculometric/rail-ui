@@ -20,7 +20,7 @@ struct GridAtlasDesc;
 typedef std::shared_ptr<class Graphics_t> Graphics;
 
 enum InputModifier : uint8_t;
-enum InputButton : uint16_t;
+enum InputButton : uint32_t;
 struct InputEvent;
 typedef std::shared_ptr<class Input_t> Input;
 

@@ -41,18 +41,12 @@ private:
     std::function<bool()> window_close_callback;
 
     Context_t* parent_context = nullptr;
-    bool is_modal = false;
+    bool is_modal             = false;
     std::vector<Context> child_contexts;
 
     Graphics graphics_module;
-    // Input input_module;
+    Input input_module;
     // Audio audio_module;
-
-    // TODO: parenting
-    // TODO: window control
-
-    // TODO: window state control
-    // TODO: getters for modules
 
 public:
     static Context create(bool transparent_framebuffer);
@@ -82,17 +76,17 @@ public:
     void close() { window_should_close = true; }
 
     Graphics getGraphics() const { return graphics_module; }
+    Input getInput() const { return input_module; }
 
 private:
     Context_t(bool transparent_framebuffer, Context_t* parent = nullptr);
 
     bool doWindowEvents();
+    void doInput();
     void doUpdate();
-    void doInput() {}; // TODO:
     void doAudio() {}; // TODO:
     void doGraphics();
 
-    // TODO: move into input module
     static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);
     static void charFunction(GLFWwindow* window, unsigned int codepoint);
     static void mouseFunction(GLFWwindow* window, int button, int action, int mods);

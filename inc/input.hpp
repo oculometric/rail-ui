@@ -1,6 +1,10 @@
 #pragma once
 
 #include "rgk_fwd.hpp"
+#include "vector.hpp"
+
+#include <queue>
+#include <set>
 
 namespace rgk
 {
@@ -22,7 +26,7 @@ enum InputModifier : uint8_t
 inline InputModifier operator|(InputModifier a, InputModifier b)
 { return static_cast<InputModifier>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
 
-enum InputButton : uint16_t
+enum InputButton : uint32_t
 {
     KEY_NONE = 0,
 
@@ -106,12 +110,14 @@ struct InputEvent
 {
     InputButton key         = KEY_NONE;
     InputModifier modifiers = MODIFIER_NONE;
+    bool is_unicode_point   = false;
     uint64_t time           = 0;
 
     bool isValid() const { return key != KEY_NONE; }
     bool isPressed() const { return modifiers & MODIFIER_PRESSED; }
     bool isRepeating() const { return modifiers & MODIFIER_HELD; }
     bool isTextKey() const { return key >= 33 && key <= 126; }
+    bool isUnicodeEvent() const { return is_unicode_point; }
 };
 
 class Input_t final
@@ -120,33 +126,38 @@ class Input_t final
 
 private:
     std::weak_ptr<Context_t> owner; // overall context which owns this input context
+    FVec2 mouse_position_last = FVec2{ 0, 0 };
+    FVec2 mouse_delta         = FVec2{ 0, 0 };
+    FVec2 scroll_delta        = FVec2{ 0, 0 };
+    FVec2 scroll_delta_last   = FVec2{ 0, 0 };
+    std::deque<InputEvent> pending_events;
+    std::set<InputButton> currently_held_buttons;
 
 public:
     Input_t& operator=(const Input_t&) = delete;
     Input_t(const Input_t&)            = delete;
-    ~Input_t();
+    ~Input_t()                         = default;
 
-    // TODO: make all of these functions sensible
-    glm::vec2 getMousePosition() const { return last_mouse_position; }
-    glm::vec2 getMouseDelta() const { return mouse_delta; }
-    float getScrollDelta() const { return scroll_delta_last; }
-    bool isMouseDown(InputButton button) const;
-    InputEvent wasMousePressed(InputButton button, bool consume = true);
-    InputEvent wasMouseReleased(InputButton button, bool consume = true);
+    FVec2 getMousePosition() const { return mouse_position_last; }
+    bool isButtonDown(InputButton button) const;
 
-    bool isKeyDown(uint16_t key) const;
-    InputEvent wasKeyPressed(uint16_t key, bool allow_repeat = true, bool consume = true);
-    InputEvent wasKeyReleased(uint16_t key, bool consume = true);
-    InputEvent getKeyEvent();
+    FVec2 getMouseDelta() const { return mouse_delta; }
+    float getScrollDelta() const { return scroll_delta_last.y; }
+    InputEvent wasButtonPressed(InputButton button) const;
+    InputEvent wasButtonReleased(InputButton button) const;
 
-    unsigned int getCharEvent();
+    InputEvent getNextEvent();
+
+    void clearQueue();
 
 private:
     static Input create(std::weak_ptr<Context_t> context)
     { return std::shared_ptr<Input_t>(new Input_t(context)); }
-    Input_t(std::weak_ptr<Context_t> context); // TODO:
+    Input_t(std::weak_ptr<Context_t> context);
 
-    // TODO: input reciever functions, which the context will call
+    void submitEvent(InputEvent event);
+    void submitScroll(FVec2 scroll);
+    void update(FVec2 mouse_position);
 };
 
 } // namespace rgk

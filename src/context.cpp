@@ -1,6 +1,7 @@
 #include "context.hpp"
 
 #include "graphics.hpp"
+#include "input.hpp"
 
 #include <unordered_map>
 #define GLFW_INCLUDE_NONE
@@ -16,7 +17,7 @@ Context Context_t::create(bool transparent_framebuffer)
 {
     Context context          = std::shared_ptr<Context_t>(new Context_t(transparent_framebuffer));
     context->graphics_module = Graphics_t::create(context);
-    // TODO: init input
+    context->input_module    = Input_t::create(context);
     // TODO: init audio
     return context;
 }
@@ -52,8 +53,8 @@ void Context_t::start()
     while (!window_should_close)
     {
         doWindowEvents();
-        doUpdate();
         if (!window_is_minimised) doInput();
+        doUpdate();
         doAudio();
         if (!window_is_minimised) doGraphics();
     }
@@ -64,8 +65,8 @@ Context Context_t::spawnChild(bool modal)
     Context context          = std::shared_ptr<Context_t>(new Context_t(false, this));
     context->is_modal        = modal;
     context->graphics_module = Graphics_t::create(context);
+    context->input_module    = Input_t::create(context);
 
-    // TODO: init input
     // TODO: init audio
 
     child_contexts.push_back(context);
@@ -115,11 +116,11 @@ Context_t::Context_t(bool transparent_framebuffer, Context_t* parent)
         glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
 
         // configure window input
-        // glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE);
-        // glfwSetKeyCallback(window, keyFunction);
-        // glfwSetCharCallback(window, charFunction);
-        // glfwSetMouseButtonCallback(window, mouseFunction);
-        // glfwSetScrollCallback(window, scrollFunction);
+        glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE);
+        glfwSetKeyCallback(window, keyFunction);
+        glfwSetCharCallback(window, charFunction);
+        glfwSetMouseButtonCallback(window, mouseFunction);
+        glfwSetScrollCallback(window, scrollFunction);
 
         // insert into the window map for input redirection
         windows[window] = this;
@@ -151,6 +152,7 @@ Context_t::~Context_t()
     if (window)
     {
         graphics_module.reset();
+        input_module.reset();
 
         glfwDestroyWindow(window);
 
@@ -197,6 +199,13 @@ bool Context_t::doWindowEvents()
     return has_modal_child | is_modal;
 }
 
+void Context_t::doInput()
+{
+    double x, y;
+    glfwGetCursorPos(window, &x, &y);
+    input_module->update(FVec2(x, y));
+}
+
 void Context_t::doUpdate()
 {
     if (update_callback) update_callback();
@@ -209,56 +218,52 @@ void Context_t::doGraphics()
     glfwSwapBuffers(window);
 }
 
-#pragma region FUCKYOU
-
 void Context_t::keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-    // TODO: key function
-    // ModifierKey modifiers = MODIFIER_NONE;
-    // if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
-    // if (mods & GLFW_MOD_CAPS_LOCK) modifiers = modifiers | MODIFIER_CAPS;
-    // if (mods & GLFW_MOD_CONTROL) modifiers = modifiers | MODIFIER_CTRL;
-    // if (mods & GLFW_MOD_NUM_LOCK) modifiers = modifiers | MODIFIER_NUM;
-    // if (mods & GLFW_MOD_SHIFT) modifiers = modifiers | MODIFIER_SHIFT;
-    // if (mods & GLFW_MOD_SUPER) modifiers = modifiers | MODIFIER_SUPER;
-    // if (action == GLFW_PRESS) modifiers = modifiers | MODIFIER_PRESSED;
-    // if (action == GLFW_REPEAT) modifiers = modifiers | MODIFIER_HELD;
-    // InputEvent result = { static_cast<InputButton>(key), modifiers, time(nullptr) };
-    // windows[window]->key_events.insert({ result.key, result });
+    InputModifier modifiers = MODIFIER_NONE;
+    if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
+    if (mods & GLFW_MOD_CAPS_LOCK) modifiers = modifiers | MODIFIER_CAPS;
+    if (mods & GLFW_MOD_CONTROL) modifiers = modifiers | MODIFIER_CTRL;
+    if (mods & GLFW_MOD_NUM_LOCK) modifiers = modifiers | MODIFIER_NUM;
+    if (mods & GLFW_MOD_SHIFT) modifiers = modifiers | MODIFIER_SHIFT;
+    if (mods & GLFW_MOD_SUPER) modifiers = modifiers | MODIFIER_SUPER;
+    if (action == GLFW_PRESS) modifiers = modifiers | MODIFIER_PRESSED;
+    if (action == GLFW_REPEAT) modifiers = modifiers | MODIFIER_HELD;
+
+    InputEvent event = { static_cast<InputButton>(key), modifiers, false,
+        static_cast<uint64_t>(time(nullptr)) };
+    windows[window]->input_module->submitEvent(event);
 }
 
 void Context_t::charFunction(GLFWwindow* window, unsigned int codepoint)
 {
-    // TODO: char function
-    // windows[window]->char_events.push(codepoint);
+    InputEvent event = { static_cast<InputButton>(codepoint), MODIFIER_PRESSED, true,
+        static_cast<uint64_t>(time(nullptr)) };
+    windows[window]->input_module->submitEvent(event);
 }
 
 void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mods)
 {
-    // TODO: mouse function
-    // ModifierKey modifiers = MODIFIER_NONE;
-    // if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
-    // if (mods & GLFW_MOD_CAPS_LOCK) modifiers = modifiers | MODIFIER_CAPS;
-    // if (mods & GLFW_MOD_CONTROL) modifiers = modifiers | MODIFIER_CTRL;
-    // if (mods & GLFW_MOD_NUM_LOCK) modifiers = modifiers | MODIFIER_NUM;
-    // if (mods & GLFW_MOD_SHIFT) modifiers = modifiers | MODIFIER_SHIFT;
-    // if (mods & GLFW_MOD_SUPER) modifiers = modifiers | MODIFIER_SUPER;
-    // InputButton but;
-    // switch (button)
-    // {
-    // case GLFW_MOUSE_BUTTON_LEFT:   but = MOUSE_LEFT; break;
-    // case GLFW_MOUSE_BUTTON_RIGHT:  but = MOUSE_RIGHT; break;
-    // case GLFW_MOUSE_BUTTON_MIDDLE: but = MOUSE_MIDDLE; break;
-    // }
+    InputModifier modifiers = MODIFIER_NONE;
+    if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
+    if (mods & GLFW_MOD_CAPS_LOCK) modifiers = modifiers | MODIFIER_CAPS;
+    if (mods & GLFW_MOD_CONTROL) modifiers = modifiers | MODIFIER_CTRL;
+    if (mods & GLFW_MOD_NUM_LOCK) modifiers = modifiers | MODIFIER_NUM;
+    if (mods & GLFW_MOD_SHIFT) modifiers = modifiers | MODIFIER_SHIFT;
+    if (mods & GLFW_MOD_SUPER) modifiers = modifiers | MODIFIER_SUPER;
+    if (action == GLFW_PRESS) modifiers = modifiers | MODIFIER_PRESSED;
+    if (action == GLFW_REPEAT) modifiers = modifiers | MODIFIER_HELD;
+    InputButton but;
+    switch (button)
+    {
+    case GLFW_MOUSE_BUTTON_LEFT:   but = MOUSE_LEFT; break;
+    case GLFW_MOUSE_BUTTON_RIGHT:  but = MOUSE_RIGHT; break;
+    case GLFW_MOUSE_BUTTON_MIDDLE: but = MOUSE_MIDDLE; break;
+    }
 
-    // InputEvent result = { static_cast<InputButton>(but), action == GLFW_PRESS, action == GLFW_REPEAT,
-    //     modifiers };
-    // windows[window]->mouse_events.insert({ result.key, result });
+    InputEvent event = { but, modifiers, false, static_cast<uint64_t>(time(nullptr)) };
+    windows[window]->input_module->submitEvent(event);
 }
 
 void Context_t::scrollFunction(GLFWwindow* window, double xoffset, double yoffset)
-{
-    // TODO: scroll function
-    // windows[window]->scroll_delta += static_cast<float>(yoffset);
-}
-#pragma endregion
+{ windows[window]->input_module->submitScroll(FVec2(xoffset, yoffset)); }

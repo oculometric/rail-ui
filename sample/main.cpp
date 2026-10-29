@@ -9,6 +9,7 @@
 #include "../art/generated/slice_c.hpp"
 #include "../inc/context.hpp"
 #include "../inc/graphics.hpp"
+#include "../inc/input.hpp"
 
 #include <chrono>
 #include <fstream>
@@ -104,14 +105,15 @@ int main()
         p4->size     = { 640, 480 };
         c->getGraphics()->makeText(p4, "Hello, World!\n\nthis is the RGK toolkit\nmade by cassette <3",
             { 1.0f, 0.6f, 0.0f, 1.0f }, { 0.008f, 0.016f, 0.078f, 1.0f },
-            rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f },
-            ibm_atlas, ibm_atlas_desc);
+            rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f }, ibm_atlas,
+            ibm_atlas_desc);
 
         auto i1      = c->getGraphics()->createPrimitive();
         i1->position = { 200, 50 };
         i1->size     = { 128, 128 };
         c->getGraphics()->makeImage(i1, bunny);
 
+        float colour_scroll = 0.8f;
         c->setUpdateCallback(
             [&]()
             {
@@ -120,6 +122,13 @@ int main()
                           200000.0f;
                 c->getGraphics()->makeImage(i1,
                     { 0.5f * std::sin(t) + 0.5f, 0.5f * std::cos(t / 2.0f) + 0.5f, 1, 1 }, bunny);
+
+                std::cout << "is the mouse button pressed? " << c->getInput()->isButtonDown(rgk::MOUSE_LEFT)
+                          << std::endl;
+
+                colour_scroll += c->getInput()->getScrollDelta() * 0.05f;
+                colour_scroll = std::clamp(colour_scroll, 0.0f, 1.0f);
+                c->getGraphics()->setClearColour({ colour_scroll, colour_scroll, colour_scroll });
             });
         c->start();
 

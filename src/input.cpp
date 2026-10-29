@@ -1,0 +1,56 @@
+#include "input.hpp"
+
+using namespace rgk;
+
+bool Input_t::isButtonDown(InputButton button) const { return currently_held_buttons.contains(button); }
+
+InputEvent Input_t::wasButtonPressed(InputButton button) const
+{
+    for (const auto& evt : pending_events)
+    {
+        if (evt.isPressed() && evt.key == button && !evt.is_unicode_point) return evt;
+    }
+    return InputEvent{ KEY_NONE };
+}
+
+InputEvent Input_t::wasButtonReleased(InputButton button) const
+{
+    for (const auto& evt : pending_events)
+    {
+        if (!evt.isPressed() && !evt.isRepeating() && evt.key == button && !evt.is_unicode_point)
+            return evt;
+    }
+    return InputEvent{ KEY_NONE };
+}
+
+InputEvent Input_t::getNextEvent()
+{
+    if (pending_events.empty()) return InputEvent{ KEY_NONE };
+    InputEvent evt = pending_events.front();
+    pending_events.pop_front();
+    return evt;
+}
+
+void Input_t::clearQueue() { pending_events.clear(); }
+
+Input_t::Input_t(std::weak_ptr<Context_t> context) { owner = context; }
+
+void Input_t::submitEvent(InputEvent event) { pending_events.push_back(event); }
+
+void Input_t::submitScroll(FVec2 scroll) { scroll_delta += scroll; }
+
+void Input_t::update(FVec2 mouse_position)
+{
+    mouse_delta         = mouse_position - mouse_position_last;
+    mouse_position_last = mouse_position;
+    scroll_delta_last   = scroll_delta;
+    scroll_delta        = FVec2{ 0.0f, 0.0f };
+
+    for (const auto& evt : pending_events)
+    {
+        if (evt.is_unicode_point) continue;
+        if (evt.isPressed() || evt.isRepeating()) currently_held_buttons.insert(evt.key);
+        else
+            currently_held_buttons.erase(evt.key);
+    }
+}

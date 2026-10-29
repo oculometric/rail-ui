@@ -40,7 +40,7 @@
 
 # milestone 1
 - [ ] move primitive generators out of graphics_t - they don't need to know about the graphics context at all!
-- [ ] input
+- [x] input
 - [ ] license
 - [ ] line primitive
 - [ ] draw call batching
@@ -80,6 +80,7 @@
     - [ ] skip primitive generate if the primitive is unmodified?
     - [ ] skip mesh upload if everything is unmodified
     - [x] skip mesh realloc
+- [ ] more efficient primitive regen solution (frequently changing string, etc)
 
 # milestone 4
 - [ ] ui components
