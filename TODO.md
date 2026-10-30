@@ -66,6 +66,8 @@
 - [ ] sensible shutdown (window closes, destroy application resources)
 - [ ] clipboard read-write support
 - [ ] 3D uv coordinates for 3D textures?
+- [ ] shortcut bindings
+- [ ] component hierarchy
 
 # milestone 3
 - [ ] README.md
