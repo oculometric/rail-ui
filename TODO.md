@@ -76,6 +76,7 @@
     - would not work for transparency though....
     - dither option for rendering (as opposed to blending) would allow this though
 - [ ] text support for bold in shader?
+- [ ] rounded line support? more advanced line support?
 - [ ] multiple textures in the shader for fewer rebinds/draws?
 - [ ] skip rebuilding geometry where possible
     - [ ] skip primitive generate if the primitive is unmodified?
