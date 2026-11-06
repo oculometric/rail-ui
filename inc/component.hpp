@@ -45,14 +45,40 @@ struct TransformDimension
 {
     TransformUnit units;
     float value;
+
+    TransformDimension pixels(float parent_dim, float char_dim) const;
+    TransformDimension chars(float parent_dim, float char_dim) const;
+    TransformDimension percent(float parent_dim, float char_dim) const;
+    float evaluate(float parent_dim, float char_dim) const { return pixels(parent_dim, char_dim).value; }
 };
 
-// TODO: dimensions???
 typedef Vec2<TransformDimension> TVec2;
 
 constexpr TransformDimension pixels(float p) { return { UNIT_PIXELS, p }; }
 constexpr TransformDimension chars(float c) { return { UNIT_CHARS, c }; }
 constexpr TransformDimension percent(float p) { return { UNIT_PERCENT, p }; }
+
+constexpr TVec2 pixels(float x, float y)
+{
+    return {
+        { UNIT_PIXELS, x },
+        { UNIT_PIXELS, y }
+    };
+}
+constexpr TVec2 chars(float x, float y)
+{
+    return {
+        { UNIT_CHARS, x },
+        { UNIT_CHARS, y }
+    };
+}
+constexpr TVec2 percent(float x, float y)
+{
+    return {
+        { UNIT_PERCENT, x },
+        { UNIT_PERCENT, y }
+    };
+}
 
 struct Transform
 {
@@ -60,10 +86,10 @@ private:
     TransformMode transform_mode = TRANSFORM_POSITION_SIZE;
 
     // used differently if in position-size mode or anchor-offset mode
-    TransformAnchor anchor_or_tl  = ANCHOR_TOP_LEFT;
-    TransformAnchor pivot_or_br   = ANCHOR_TOP_LEFT;
-    FVec2 position_or_tl = { 0, 0 };
-    FVec2 size_or_br     = { 0, 0 };
+    TransformAnchor anchor_or_tl = ANCHOR_TOP_LEFT;
+    TransformAnchor pivot_or_br  = ANCHOR_TOP_LEFT;
+    TVec2 position_or_tl         = pixels(0, 0);
+    TVec2 size_or_br             = pixels(10, 10);
 
     // handed out when we query the 'post-arrange' values, calculated from the parent's position+size or
     // provided by the parent if using a custom arranger
@@ -78,23 +104,24 @@ public:
     const FVec2* getTransformPointer() const;
 
     TransformMode getMode() const;
-    void setMode(TransformMode mode); // TODO: convert between the two while preserving calculated position/size
+    void setMode(
+        TransformMode mode); // TODO: convert between the two while preserving calculated position/size
 
     TransformAnchor getAnchor() const;
     TransformAnchor getPivot() const;
-    FVec2 getPosition() const;
-    FVec2 getSize() const;
+    TVec2 getPosition() const;
+    TVec2 getSize() const;
 
     void setAnchor(TransformAnchor anchor);
     void setPivot(TransformAnchor pivot);
-    void setPosition(FVec2 position);
-    void setSize(FVec2 size);
+    void setPosition(TVec2 position);
+    void setSize(TVec2 size);
 
-    std::pair<TransformAnchor, FVec2> getTopLeft() const;
-    std::pair<TransformAnchor, FVec2> getBottomRight() const;
+    std::pair<TransformAnchor, TVec2> getTopLeft() const;
+    std::pair<TransformAnchor, TVec2> getBottomRight() const;
 
-    void setTopLeft(TransformAnchor anchor, FVec2 offset);
-    void setBottomRight(TransformAnchor anchor, FVec2 offset);
+    void setTopLeft(TransformAnchor anchor, TVec2 offset);
+    void setBottomRight(TransformAnchor anchor, TVec2 offset);
 
     void autoArrange(FVec2 parent_offset, FVec2 parent_size);
     void manualArrange(FVec2 calculated_offset, FVec2 calculated_size);
