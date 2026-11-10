@@ -65,6 +65,8 @@ constexpr TVec2 pixels(float x, float y)
         { UNIT_PIXELS, y }
     };
 }
+constexpr TVec2 pixels(FVec2 v) { return pixels(v.x, v.y); }
+
 constexpr TVec2 chars(float x, float y)
 {
     return {
@@ -72,6 +74,7 @@ constexpr TVec2 chars(float x, float y)
         { UNIT_CHARS, y }
     };
 }
+constexpr TVec2 chars(FVec2 v) { return chars(v.x, v.y); }
 constexpr TVec2 percent(float x, float y)
 {
     return {
@@ -79,6 +82,7 @@ constexpr TVec2 percent(float x, float y)
         { UNIT_PERCENT, y }
     };
 }
+constexpr TVec2 percent(FVec2 v) { return percent(v.x, v.y); }
 
 struct Transform
 {
@@ -127,11 +131,11 @@ public:
     void manualArrange(FVec2 calculated_offset, FVec2 calculated_size);
 
     // TODO: heirarchy parent-child?
-    // TODO: all of these methods should behave sensibly regardless of which mode you're in
-    // so getpivot should always be top-left in TLBR mode, getanchor should be anchor_or_tl, etc
-    // and setting the TL in pos-size mode should preserve the rest (i.e. calculate the bottom anchor
-    // accordingly to preserve existing size) and switch modes automatically
-    // TODO: units????
+};
+
+class Widget_t
+{
+// TODO: widget
 };
 
 } // namespace rgk
