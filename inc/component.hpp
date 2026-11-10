@@ -2,6 +2,8 @@
 
 #include "vector.hpp"
 
+#include <vector>
+
 namespace rgk
 {
 
@@ -87,6 +89,8 @@ constexpr TVec2 percent(FVec2 v) { return percent(v.x, v.y); }
 struct Transform
 {
 private:
+    std::vector<Transform*> children;
+    Transform* parent            = nullptr;
     TransformMode transform_mode = TRANSFORM_POSITION_SIZE;
 
     // used differently if in position-size mode or anchor-offset mode
@@ -108,8 +112,8 @@ public:
     const FVec2* getTransformPointer() const;
 
     TransformMode getMode() const;
-    void setMode(
-        TransformMode mode); // TODO: convert between the two while preserving calculated position/size
+    // TODO: convert between the two while preserving calculated position/size
+    void setMode(TransformMode mode, bool preserve_calculated = true);
 
     TransformAnchor getAnchor() const;
     TransformAnchor getPivot() const;
@@ -127,15 +131,20 @@ public:
     void setTopLeft(TransformAnchor anchor, TVec2 offset);
     void setBottomRight(TransformAnchor anchor, TVec2 offset);
 
-    void autoArrange(FVec2 parent_offset, FVec2 parent_size);
-    void manualArrange(FVec2 calculated_offset, FVec2 calculated_size);
+private:
+    // TODO: self-arrange (later if managed by parent owner, call parent owner arrange)
+    void arrange();
+    // TODO: dimension evaluation
+    FVec2 evaluateDimension(TVec2 dimension) const;
+    TVec2 reverseDimension(FVec2 dimension, TransformUnit unit) const;
 
-    // TODO: heirarchy parent-child?
+    // TODO: heirarchy parent-child (arrange self and children when modified)
+    // TODO: owning widget (can provide custom arrange function!)
 };
 
 class Widget_t
 {
-// TODO: widget
+    // TODO: widget
 };
 
 } // namespace rgk

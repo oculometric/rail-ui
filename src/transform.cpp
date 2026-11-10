@@ -2,6 +2,8 @@
 
 using namespace rgk;
 
+constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
+
 TransformDimension TransformDimension::pixels(float parent_dim, float char_dim) const
 {
     switch (units)
@@ -52,7 +54,7 @@ TVec2 Transform::getPosition() const
     switch (transform_mode)
     {
     case TRANSFORM_POSITION_SIZE: return position_or_tl;
-    case TRANSFORM_ANCHOR_OFFSET: return calculated_position;
+    case TRANSFORM_ANCHOR_OFFSET: return pixels(calculated_position);
     }
 }
 
@@ -69,24 +71,28 @@ void Transform::setAnchor(TransformAnchor anchor)
 {
     setMode(TRANSFORM_POSITION_SIZE);
     anchor_or_tl = anchor;
+    arrange();
 }
 
 void Transform::setPivot(TransformAnchor pivot)
 {
     setMode(TRANSFORM_POSITION_SIZE);
     pivot_or_br = pivot;
+    arrange();
 }
 
 void Transform::setPosition(TVec2 position)
 {
     setMode(TRANSFORM_POSITION_SIZE);
     position_or_tl = position;
+    arrange();
 }
 
 void Transform::setSize(TVec2 size)
 {
     setMode(TRANSFORM_POSITION_SIZE);
     size_or_br = size;
+    arrange();
 }
 
 std::pair<TransformAnchor, TVec2> Transform::getTopLeft() const { return { anchor_or_tl, position_or_tl }; }
@@ -98,6 +104,7 @@ void Transform::setTopLeft(TransformAnchor anchor, TVec2 offset)
     setMode(TRANSFORM_ANCHOR_OFFSET);
     anchor_or_tl   = anchor;
     position_or_tl = offset;
+    arrange();
 }
 
 void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
@@ -105,4 +112,5 @@ void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
     setMode(TRANSFORM_ANCHOR_OFFSET);
     pivot_or_br = anchor;
     size_or_br  = offset;
+    arrange();
 }

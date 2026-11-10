@@ -68,6 +68,8 @@
 - [ ] 3D uv coordinates for 3D textures?
 - [ ] shortcut bindings
 - [ ] component hierarchy
+- [ ] modifiable character dimension for transform
+- [ ] custom transform arrange behaviour overridden by widget
 
 # milestone 3
 - [ ] README.md
@@ -108,3 +110,6 @@
     - [ ] named value queries (textures, floats, atlas entries)
     - [ ] style asset descriptor system (what did she mean by this?? atlassing and fonts i think)
 - [ ] audio
+- [ ] C++ STL jettison! make it as standalone as possible
+- [ ] high-performance vulkan backend
+- [ ] CPU-only backend
