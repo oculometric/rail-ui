@@ -137,14 +137,14 @@ public:
 private:
     Transform(Widget_t* owner); // TODO: only initialisable by the widget?
 
-    // TODO: self-arrange (later if managed by parent owner, call parent owner arrange)
     void arrange();
     FVec2 evaluateDimension(TVec2 dimension) const;
     TVec2 reverseDimension(FVec2 dim_pixels, TransformUnit unit) const;
 
     // TODO: heirarchy parent-child (arrange self and children when modified)
+
     // TODO: owning widget (can provide custom arrange function!)
-    // TODO: copyable/overwritable (i.e. params but without the parent stuff)
+    // TODO: copyable/overwritable (i.e. params but without the parent/owner stuff)???
 };
 
 class Widget_t final

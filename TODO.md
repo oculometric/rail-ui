@@ -68,8 +68,7 @@
 - [ ] 3D uv coordinates for 3D textures?
 - [ ] shortcut bindings
 - [ ] component hierarchy
-- [ ] modifiable character dimension for transform
-- [ ] custom transform arrange behaviour overridden by widget
+- [ ] do we actually need this transform pointer thing?? since we have to update the primitive when the size changes anyway
 
 # milestone 3
 - [ ] README.md
@@ -110,6 +109,8 @@
     - [ ] texture bindings
     - [ ] named value queries (textures, floats, atlas entries)
     - [ ] style asset descriptor system (what did she mean by this?? atlassing and fonts i think)
+    - [ ] modifiable character dimension for transform
+- [ ] custom transform arrange behaviour overridden by widget
 - [ ] audio
 - [ ] C++ STL jettison! make it as standalone as possible
 - [ ] high-performance vulkan backend

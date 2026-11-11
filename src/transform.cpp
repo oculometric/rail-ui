@@ -125,33 +125,62 @@ void Transform::arrange()
 {
     if (transform_mode == TRANSFORM_POSITION_SIZE)
     {
-        calculated_size = evaluateDimension(size_or_br);
+        // basic position and size
         calculated_position = evaluateDimension(position_or_tl);
-        // TODO: offset position depending on (anchor, parent size) and (pivot, self size)
+        calculated_size     = evaluateDimension(size_or_br);
+
+        // anchor
+        const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
+        if (anchor_or_tl & 0b0011)
+            calculated_position.x += parent_size.x * ((anchor_or_tl & 0b0010) ? 1.0f : 0.5f);
+        if (anchor_or_tl & 0b1100)
+            calculated_position.y += parent_size.y * ((anchor_or_tl & 0b1000) ? 1.0f : 0.5f);
+
+        // pivot
+        if (pivot_or_br & 0b0011)
+            calculated_position.x -= calculated_size.x * ((pivot_or_br & 0b0010) ? 1.0f : 0.5f);
+        if (pivot_or_br & 0b1100)
+            calculated_position.y -= calculated_size.y * ((pivot_or_br & 0b1000) ? 1.0f : 0.5f);
     }
     else if (transform_mode == TRANSFORM_ANCHOR_OFFSET)
     {
+        // offsets into temporary variables (tl, br)
+        calculated_position = evaluateDimension(position_or_tl);
+        calculated_size     = -evaluateDimension(size_or_br);
 
+        const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
+        // top left anchor
+        if (anchor_or_tl & 0b0011)
+            calculated_position.x += parent_size.x * ((anchor_or_tl & 0b0010) ? 1.0f : 0.5f);
+        if (anchor_or_tl & 0b1100)
+            calculated_position.y += parent_size.y * ((anchor_or_tl & 0b1000) ? 1.0f : 0.5f);
+        // bottom right anchor
+        if (pivot_or_br & 0b0011)
+            calculated_size.x += parent_size.x * ((pivot_or_br & 0b0010) ? 1.0f : 0.5f);
+        if (pivot_or_br & 0b1100)
+            calculated_size.y += parent_size.y * ((pivot_or_br & 0b1000) ? 1.0f : 0.5f);
+
+        // normalise size
+        calculated_size -= calculated_position;
     }
-    // TODO: arrange!
+
+    // world-space offset
+    calculated_offset = calculated_position + (parent ? parent->calculated_offset : FVec2{ 0, 0 });
 }
 
 FVec2 Transform::evaluateDimension(TVec2 dimension) const
 {
-    FVec2 parent_size = { 100, 100 };
-    if (parent) parent_size = parent->calculated_size;
-    FVec2 char_dim = chararacter_dimension_temp;
+    const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
+    const FVec2 char_dim    = chararacter_dimension_temp;
     return { dimension.x.evaluate(parent_size.x, char_dim.x),
         dimension.y.evaluate(parent_size.y, char_dim.y) };
 }
 
 TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
 {
-    FVec2 parent_size = { 100, 100 };
-    if (parent) parent_size = parent->calculated_size;
-    FVec2 char_dim = chararacter_dimension_temp;
-
-    TVec2 dim = pixels(dim_pixels.x, dim_pixels.y);
+    const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
+    const FVec2 char_dim    = chararacter_dimension_temp;
+    TVec2 dim               = pixels(dim_pixels.x, dim_pixels.y);
     switch (unit)
     {
     default:
