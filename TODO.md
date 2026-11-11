@@ -89,7 +89,7 @@
     - consecutive primitives with the same texture get combined together into one mesh
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
 - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
-- [ ] naming cleanup/refactor
+- [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc)
 
 # milestone 4
 - [ ] ui components

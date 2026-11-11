@@ -115,6 +115,21 @@ void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
     arrange();
 }
 
+void Transform::arrange()
+{
+    if (transform_mode == TRANSFORM_POSITION_SIZE)
+    {
+        calculated_size = evaluateDimension(size_or_br);
+        calculated_position = evaluateDimension(position_or_tl);
+        // TODO: offset position depending on (anchor, parent size) and (pivot, self size)
+    }
+    else if (transform_mode == TRANSFORM_ANCHOR_OFFSET)
+    {
+
+    }
+    // TODO: arrange!
+}
+
 FVec2 Transform::evaluateDimension(TVec2 dimension) const
 {
     FVec2 parent_size = { 100, 100 };

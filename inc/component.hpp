@@ -86,6 +86,8 @@ constexpr TVec2 percent(FVec2 v) { return percent(v.x, v.y); }
 
 struct Transform final
 {
+    friend class Widget_t;
+
 private:
     TransformMode transform_mode = TRANSFORM_POSITION_SIZE;
     Widget_t* owner              = nullptr;
@@ -105,8 +107,10 @@ private:
     FVec2 calculated_size;
 
 public:
-    Transform()  = default;
-    ~Transform() = default;
+    Transform()                                  = delete;
+    Transform& operator=(const Transform& other) = delete;
+    Transform(const Transform& other)            = delete;
+    ~Transform()                                 = default;
 
     const FVec2* getTransformPointer() const;
 
@@ -131,6 +135,8 @@ public:
     void setBottomRight(TransformAnchor anchor, TVec2 offset);
 
 private:
+    Transform(Widget_t* owner); // TODO: only initialisable by the widget?
+
     // TODO: self-arrange (later if managed by parent owner, call parent owner arrange)
     void arrange();
     FVec2 evaluateDimension(TVec2 dimension) const;
@@ -138,6 +144,7 @@ private:
 
     // TODO: heirarchy parent-child (arrange self and children when modified)
     // TODO: owning widget (can provide custom arrange function!)
+    // TODO: copyable/overwritable (i.e. params but without the parent stuff)
 };
 
 class Widget_t final
