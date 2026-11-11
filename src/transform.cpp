@@ -8,6 +8,7 @@ TransformDimension TransformDimension::toPixels(float parent_dim, float char_dim
 {
     switch (units)
     {
+    default:
     case UNIT_PIXELS:  return { value, UNIT_PIXELS };
     case UNIT_CHARS:   return { value * char_dim, UNIT_PIXELS };
     case UNIT_PERCENT: return { value * (parent_dim / 100.0f), UNIT_PIXELS };
@@ -18,6 +19,7 @@ TransformDimension TransformDimension::toChars(float parent_dim, float char_dim)
 {
     switch (units)
     {
+    default:
     case UNIT_PIXELS:  return { value / char_dim, UNIT_CHARS };
     case UNIT_CHARS:   return { value, UNIT_CHARS };
     case UNIT_PERCENT: return { (value / char_dim) * (parent_dim / 100.0f), UNIT_CHARS };
@@ -28,6 +30,7 @@ TransformDimension TransformDimension::toPercent(float parent_dim, float char_di
 {
     switch (units)
     {
+    default:
     case UNIT_PIXELS:  return { value / (parent_dim / 100.0f), UNIT_PERCENT };
     case UNIT_CHARS:   return { (value * char_dim) / (parent_dim / 100.0f), UNIT_PERCENT };
     case UNIT_PERCENT: return { value, UNIT_PERCENT };
@@ -44,6 +47,7 @@ TransformAnchor Transform::getPivot() const
 {
     switch (transform_mode)
     {
+    default:
     case TRANSFORM_POSITION_SIZE: return pivot_or_br;
     case TRANSFORM_ANCHOR_OFFSET: return ANCHOR_TOP_LEFT;
     }
@@ -53,6 +57,7 @@ TVec2 Transform::getPosition() const
 {
     switch (transform_mode)
     {
+    default:
     case TRANSFORM_POSITION_SIZE: return position_or_tl;
     case TRANSFORM_ANCHOR_OFFSET: return pixels(calculated_position);
     }
@@ -62,6 +67,7 @@ TVec2 Transform::getSize() const
 {
     switch (transform_mode)
     {
+    default:
     case TRANSFORM_POSITION_SIZE: return size_or_br;
     case TRANSFORM_ANCHOR_OFFSET: return pixels(calculated_size);
     }
@@ -148,6 +154,7 @@ TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
     TVec2 dim = pixels(dim_pixels.x, dim_pixels.y);
     switch (unit)
     {
+    default:
     case UNIT_PIXELS:
         return { dim.x.toPixels(parent_size.x, char_dim.x), dim.y.toPixels(parent_size.y, char_dim.y) };
     case UNIT_CHARS:
