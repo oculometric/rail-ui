@@ -89,10 +89,11 @@ struct Transform final
     friend class Widget_t;
 
 private:
-    TransformMode transform_mode = TRANSFORM_POSITION_SIZE;
-    Widget_t* owner              = nullptr;
-    Transform* parent            = nullptr;
+    Widget_t* owner   = nullptr;
+    Transform* parent = nullptr;
     std::vector<Transform*> children;
+
+    TransformMode transform_mode = TRANSFORM_POSITION_SIZE;
 
     // used differently if in position-size mode or anchor-offset mode
     TransformAnchor anchor_or_tl = ANCHOR_TOP_LEFT;
@@ -107,15 +108,14 @@ private:
     FVec2 calculated_size;
 
 public:
-    Transform()                                  = delete;
-    Transform& operator=(const Transform& other) = delete;
-    Transform(const Transform& other)            = delete;
-    ~Transform()                                 = default;
+    Transform() = default;
+    Transform& operator=(const Transform& other);
+    Transform(const Transform& other);
+    ~Transform() = default;
 
     const FVec2* getTransformPointer() const;
 
     TransformMode getMode() const;
-    // TODO: convert between the two while preserving calculated position/size
     void setMode(TransformMode mode, bool preserve_calculated = true);
 
     TransformAnchor getAnchor() const;
@@ -135,16 +135,13 @@ public:
     void setBottomRight(TransformAnchor anchor, TVec2 offset);
 
 private:
-    Transform(Widget_t* owner); // TODO: only initialisable by the widget?
-
     void arrange();
     FVec2 evaluateDimension(TVec2 dimension) const;
     TVec2 reverseDimension(FVec2 dim_pixels, TransformUnit unit) const;
 
-    // TODO: heirarchy parent-child (arrange self and children when modified)
+    void takeOwnership(Widget_t* new_owner);
 
-    // TODO: owning widget (can provide custom arrange function!)
-    // TODO: copyable/overwritable (i.e. params but without the parent/owner stuff)???
+    // TODO: heirarchy parent-child (arrange self and children when modified)
 };
 
 class Widget_t final

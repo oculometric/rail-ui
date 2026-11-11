@@ -4,6 +4,27 @@ using namespace rgk;
 
 constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
 
+Transform& Transform::operator=(const Transform& other)
+{
+    transform_mode = other.transform_mode;
+    anchor_or_tl   = other.anchor_or_tl;
+    pivot_or_br    = other.pivot_or_br;
+    position_or_tl = other.position_or_tl;
+    size_or_br     = other.size_or_br;
+
+    if (owner) arrange();
+    else
+    {
+        calculated_offset   = other.calculated_offset;
+        calculated_position = other.calculated_position;
+        calculated_size     = other.calculated_size;
+    }
+
+    return *this;
+}
+
+Transform::Transform(const Transform& other) { *this = other; }
+
 TransformDimension TransformDimension::toPixels(float parent_dim, float char_dim) const
 {
     switch (units)
@@ -40,6 +61,37 @@ TransformDimension TransformDimension::toPercent(float parent_dim, float char_di
 const FVec2* Transform::getTransformPointer() const { return &calculated_offset; }
 
 TransformMode Transform::getMode() const { return transform_mode; }
+
+void Transform::setMode(TransformMode mode, bool preserve_calculated)
+{
+    if (mode == transform_mode) return;
+
+    if (!preserve_calculated)
+    {
+        transform_mode = mode;
+        return;
+    }
+
+    if (transform_mode == TRANSFORM_POSITION_SIZE)
+    {
+        // calculate anchor/offset params based on calculated position and size
+        const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
+        anchor_or_tl            = ANCHOR_TOP_LEFT;
+        position_or_tl          = pixels(calculated_position);
+        pivot_or_br             = ANCHOR_BOTTOM_RIGHT;
+        size_or_br              = pixels(parent_size - (calculated_position + calculated_size));
+    }
+    else if (transform_mode == TRANSFORM_ANCHOR_OFFSET)
+    {
+        // calculate position/size params based on calculated position and size
+        anchor_or_tl   = ANCHOR_TOP_LEFT;
+        position_or_tl = pixels(calculated_position);
+        pivot_or_br    = ANCHOR_TOP_LEFT;
+        size_or_br     = pixels(calculated_size);
+    }
+
+    transform_mode = mode;
+}
 
 TransformAnchor Transform::getAnchor() const { return anchor_or_tl; }
 
@@ -191,4 +243,10 @@ TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
     case UNIT_PERCENT:
         return { dim.x.toPercent(parent_size.x, char_dim.x), dim.y.toPercent(parent_size.y, char_dim.y) };
     }
+}
+
+void Transform::takeOwnership(Widget_t* new_owner)
+{
+    if (owner) return;
+    owner = new_owner;
 }
