@@ -21,7 +21,7 @@ int main()
         auto c = rgk::Context_t::create(false);
         c->setTitle("RGK Test Window");
         c->setSize({ 640, 480 });
-        c->getGraphics()->setClearColour({ 0.8, 0.8, 0.8 });
+        c->getGraphics()->setClearColour({ 0.8f, 0.8f, 0.8f });
         c->setCursor(rgk::CURSOR_HAND);
         c->setAspectRatioLock(4, 3);
         c->setIcon(icon_data, 128, 128);
@@ -68,14 +68,14 @@ int main()
         auto t2      = c->getGraphics()->createPrimitive();
         s1->position = { 200, 20 };
         s1->size     = { 100, 24 };
-        rgk::makeSlicebox(s1, rgk::BORDERS_ALL, { 1.0, 1.0, 1.0, 1.0 }, slice_a);
+        rgk::makeSlicebox(s1, rgk::BORDERS_ALL, { 1.0f, 1.0f, 1.0f, 1.0f }, slice_a);
         t1->position = { 204, 24 };
         t1->size     = { 92, 16 };
         rgk::makeText(t1, "unpressed", { 0, 0, 0, 1 }, rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER },
             ibm_atlas, ibm_atlas_desc);
         s2->position = { 300, 20 };
         s2->size     = { 100, 24 };
-        rgk::makeSlicebox(s2, rgk::BORDERS_ALL, { 1.0, 1.0, 1.0, 1.0 }, slice_b);
+        rgk::makeSlicebox(s2, rgk::BORDERS_ALL, { 1.0f, 1.0f, 1.0f, 1.0f }, slice_b);
         t2->position = { 304, 24 };
         t2->size     = { 92, 16 };
         rgk::makeText(t2, "pressed", { 0, 0, 0, 1 }, rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER }, ibm_atlas,
@@ -123,9 +123,10 @@ int main()
         c->setUpdateCallback(
             [&]()
             {
-                float t = (float)((std::chrono::system_clock::now().time_since_epoch().count() / 1000) &
-                                  0xFFFFFFFF) /
-                          200000.0f;
+                float t =
+                    static_cast<float>(
+                        (std::chrono::system_clock::now().time_since_epoch().count() / 1000) & 0xFFFFFFFF) /
+                    200000.0f;
                 rgk::makeImage(i1, { 0.5f * std::sin(t) + 0.5f, 0.5f * std::cos(t / 2.0f) + 0.5f, 1, 1 },
                     bunny);
 

@@ -28,6 +28,11 @@ template<typename T> struct Vec2
         x = static_cast<T>(other.x);
         y = static_cast<T>(other.y);
     }
+    inline constexpr Vec2(const Vec2& other)
+    {
+        x = other.x;
+        y = other.y;
+    }
 
     inline Vec2& operator=(const Vec2& other)
     {
@@ -115,6 +120,12 @@ template<typename T> struct Vec3
         x = static_cast<T>(other.x);
         y = static_cast<T>(other.y);
         z = static_cast<T>(other.z);
+    }
+    inline constexpr Vec3(const Vec3& other)
+    {
+        x = other.x;
+        y = other.y;
+        z = other.z;
     }
 
     inline Vec3& operator=(const Vec3& other)
@@ -218,6 +229,13 @@ template<typename T> struct Vec4
         y = static_cast<T>(other.y);
         z = static_cast<T>(other.z);
         w = static_cast<T>(other.w);
+    }
+    inline constexpr Vec4(const Vec4& other)
+    {
+        x = other.x;
+        y = other.y;
+        z = other.z;
+        w = other.w;
     }
 
     inline Vec4& operator=(const Vec4& other)

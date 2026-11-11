@@ -6,6 +6,14 @@
 namespace rgk
 {
 
+template<typename T> struct Vec2;
+template<typename T> struct Vec3;
+template<typename T> struct Vec4;
+typedef Vec2<int> IVec2;
+typedef Vec2<float> FVec2;
+typedef Vec3<float> FVec3;
+typedef Vec4<float> FVec4;
+
 typedef uint32_t APIObject;
 
 typedef std::shared_ptr<class Primitive_t> Primitive;
@@ -27,12 +35,12 @@ typedef std::shared_ptr<class Input_t> Input;
 enum Cursor : uint8_t;
 typedef std::shared_ptr<class Context_t> Context;
 
-template<typename T> struct Vec2;
-template<typename T> struct Vec3;
-template<typename T> struct Vec4;
-typedef Vec2<int> IVec2;
-typedef Vec2<float> FVec2;
-typedef Vec3<float> FVec3;
-typedef Vec4<float> FVec4;
+enum TransformAnchor : uint8_t;
+enum TransformMode : uint8_t;
+enum TransformUnit : uint8_t;
+struct TransformDimension;
+typedef Vec2<struct TransformDimension> TVec2;
+struct Transform;
+typedef std::shared_ptr<class Widget_t> Widget;
 
 } // namespace rgk

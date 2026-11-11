@@ -23,7 +23,7 @@ def exportImage(name):
             result += str(int(a[y][x][3])) + ", ";
         result += "\n"
 
-    result += "};"
+    result += "};\n"
 
     output = "generated/" + name + ".hpp";
     print("writing " + output)

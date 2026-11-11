@@ -26,7 +26,7 @@ enum Cursor : uint8_t
     CURSOR_MAX_ENUM   // invalid cursor type used for iterating the enum
 };
 
-class Context_t
+class Context_t final
 {
 private:
     GLFWwindow* window = nullptr;
@@ -84,7 +84,7 @@ private:
     bool doWindowEvents();
     void doInput();
     void doUpdate();
-    void doAudio() {}; // TODO:
+    void doAudio() {} // TODO:
     void doGraphics();
 
     static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);
@@ -93,4 +93,4 @@ private:
     static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset);
 };
 
-}; // namespace rgk
+} // namespace rgk

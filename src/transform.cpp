@@ -4,33 +4,33 @@ using namespace rgk;
 
 constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
 
-TransformDimension TransformDimension::pixels(float parent_dim, float char_dim) const
+TransformDimension TransformDimension::toPixels(float parent_dim, float char_dim) const
 {
     switch (units)
     {
-    case UNIT_PIXELS:  return { UNIT_PIXELS, value };
-    case UNIT_CHARS:   return { UNIT_PIXELS, value * char_dim };
-    case UNIT_PERCENT: return { UNIT_PIXELS, value * (parent_dim / 100.0f) };
+    case UNIT_PIXELS:  return { value, UNIT_PIXELS };
+    case UNIT_CHARS:   return { value * char_dim, UNIT_PIXELS };
+    case UNIT_PERCENT: return { value * (parent_dim / 100.0f), UNIT_PIXELS };
     }
 }
 
-TransformDimension TransformDimension::chars(float parent_dim, float char_dim) const
+TransformDimension TransformDimension::toChars(float parent_dim, float char_dim) const
 {
     switch (units)
     {
-    case UNIT_PIXELS:  return { UNIT_CHARS, value / char_dim };
-    case UNIT_CHARS:   return { UNIT_CHARS, value };
-    case UNIT_PERCENT: return { UNIT_CHARS, (value / char_dim) * (parent_dim / 100.0f) };
+    case UNIT_PIXELS:  return { value / char_dim, UNIT_CHARS };
+    case UNIT_CHARS:   return { value, UNIT_CHARS };
+    case UNIT_PERCENT: return { (value / char_dim) * (parent_dim / 100.0f), UNIT_CHARS };
     }
 }
 
-TransformDimension TransformDimension::percent(float parent_dim, float char_dim) const
+TransformDimension TransformDimension::toPercent(float parent_dim, float char_dim) const
 {
     switch (units)
     {
-    case UNIT_PIXELS:  return { UNIT_PERCENT, value / (parent_dim / 100.0f) };
-    case UNIT_CHARS:   return { UNIT_PERCENT, (value * char_dim) / (parent_dim / 100.0f) };
-    case UNIT_PERCENT: return { UNIT_PERCENT, value };
+    case UNIT_PIXELS:  return { value / (parent_dim / 100.0f), UNIT_PERCENT };
+    case UNIT_CHARS:   return { (value * char_dim) / (parent_dim / 100.0f), UNIT_PERCENT };
+    case UNIT_PERCENT: return { value, UNIT_PERCENT };
     }
 }
 
@@ -113,4 +113,31 @@ void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
     pivot_or_br = anchor;
     size_or_br  = offset;
     arrange();
+}
+
+FVec2 Transform::evaluateDimension(TVec2 dimension) const
+{
+    FVec2 parent_size = { 100, 100 };
+    if (parent) parent_size = parent->calculated_size;
+    FVec2 char_dim = chararacter_dimension_temp;
+    return { dimension.x.evaluate(parent_size.x, char_dim.x),
+        dimension.y.evaluate(parent_size.y, char_dim.y) };
+}
+
+TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
+{
+    FVec2 parent_size = { 100, 100 };
+    if (parent) parent_size = parent->calculated_size;
+    FVec2 char_dim = chararacter_dimension_temp;
+
+    TVec2 dim = pixels(dim_pixels.x, dim_pixels.y);
+    switch (unit)
+    {
+    case UNIT_PIXELS:
+        return { dim.x.toPixels(parent_size.x, char_dim.x), dim.y.toPixels(parent_size.y, char_dim.y) };
+    case UNIT_CHARS:
+        return { dim.x.toChars(parent_size.x, char_dim.x), dim.y.toChars(parent_size.y, char_dim.y) };
+    case UNIT_PERCENT:
+        return { dim.x.toPercent(parent_size.x, char_dim.x), dim.y.toPercent(parent_size.y, char_dim.y) };
+    }
 }

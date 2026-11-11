@@ -106,7 +106,7 @@ enum InputButton : uint32_t
     MOUSE_MIDDLE = 1002
 };
 
-struct InputEvent
+struct InputEvent final
 {
     InputButton key         = KEY_NONE;
     InputModifier modifiers = MODIFIER_NONE;

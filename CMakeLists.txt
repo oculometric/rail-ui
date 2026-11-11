@@ -39,6 +39,12 @@ else()
     add_link_options("-g")
     add_compile_options("-O3")
     add_compile_options("-Wall")
+    add_compile_options("-Wextra")
+    add_compile_options("-Weverything")
+    add_compile_options("-Wno-c++98-compat")
+    add_compile_options("-Wno-c++98-c++11-compat-binary-literal")
+    add_compile_options("-Wno-c++98-compat-pedantic")
+    add_compile_options("-Wno-padded")
     add_compile_options(
         -fno-delete-null-pointer-checks
         -Wno-tautological-undefined-compare

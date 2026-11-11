@@ -43,28 +43,26 @@ enum TransformUnit : uint8_t
     UNIT_PERCENT
 };
 
-struct TransformDimension
+struct TransformDimension final
 {
-    TransformUnit units;
     float value;
+    TransformUnit units;
 
-    TransformDimension pixels(float parent_dim, float char_dim) const;
-    TransformDimension chars(float parent_dim, float char_dim) const;
-    TransformDimension percent(float parent_dim, float char_dim) const;
-    float evaluate(float parent_dim, float char_dim) const { return pixels(parent_dim, char_dim).value; }
+    TransformDimension toPixels(float parent_dim, float char_dim) const;
+    TransformDimension toChars(float parent_dim, float char_dim) const;
+    TransformDimension toPercent(float parent_dim, float char_dim) const;
+    float evaluate(float parent_dim, float char_dim) const { return toPixels(parent_dim, char_dim).value; }
 };
 
-typedef Vec2<TransformDimension> TVec2;
-
-constexpr TransformDimension pixels(float p) { return { UNIT_PIXELS, p }; }
-constexpr TransformDimension chars(float c) { return { UNIT_CHARS, c }; }
-constexpr TransformDimension percent(float p) { return { UNIT_PERCENT, p }; }
+constexpr TransformDimension pixels(float p) { return { p, UNIT_PIXELS }; }
+constexpr TransformDimension chars(float c) { return { c, UNIT_CHARS }; }
+constexpr TransformDimension percent(float p) { return { p, UNIT_PERCENT }; }
 
 constexpr TVec2 pixels(float x, float y)
 {
     return {
-        { UNIT_PIXELS, x },
-        { UNIT_PIXELS, y }
+        { x, UNIT_PIXELS },
+        { y, UNIT_PIXELS }
     };
 }
 constexpr TVec2 pixels(FVec2 v) { return pixels(v.x, v.y); }
@@ -72,26 +70,27 @@ constexpr TVec2 pixels(FVec2 v) { return pixels(v.x, v.y); }
 constexpr TVec2 chars(float x, float y)
 {
     return {
-        { UNIT_CHARS, x },
-        { UNIT_CHARS, y }
+        { x, UNIT_CHARS },
+        { y, UNIT_CHARS }
     };
 }
 constexpr TVec2 chars(FVec2 v) { return chars(v.x, v.y); }
 constexpr TVec2 percent(float x, float y)
 {
     return {
-        { UNIT_PERCENT, x },
-        { UNIT_PERCENT, y }
+        { x, UNIT_PERCENT },
+        { y, UNIT_PERCENT }
     };
 }
 constexpr TVec2 percent(FVec2 v) { return percent(v.x, v.y); }
 
-struct Transform
+struct Transform final
 {
 private:
-    std::vector<Transform*> children;
-    Transform* parent            = nullptr;
     TransformMode transform_mode = TRANSFORM_POSITION_SIZE;
+    Widget_t* owner              = nullptr;
+    Transform* parent            = nullptr;
+    std::vector<Transform*> children;
 
     // used differently if in position-size mode or anchor-offset mode
     TransformAnchor anchor_or_tl = ANCHOR_TOP_LEFT;
@@ -134,15 +133,14 @@ public:
 private:
     // TODO: self-arrange (later if managed by parent owner, call parent owner arrange)
     void arrange();
-    // TODO: dimension evaluation
     FVec2 evaluateDimension(TVec2 dimension) const;
-    TVec2 reverseDimension(FVec2 dimension, TransformUnit unit) const;
+    TVec2 reverseDimension(FVec2 dim_pixels, TransformUnit unit) const;
 
     // TODO: heirarchy parent-child (arrange self and children when modified)
     // TODO: owning widget (can provide custom arrange function!)
 };
 
-class Widget_t
+class Widget_t final
 {
     // TODO: widget
 };
