@@ -130,8 +130,8 @@ int main()
                 rgk::makeImage(i1, { 0.5f * std::sin(t) + 0.5f, 0.5f * std::cos(t / 2.0f) + 0.5f, 1, 1 },
                     bunny);
 
-                std::cout << "is the mouse button pressed? " << c->getInput()->isButtonDown(rgk::MOUSE_LEFT)
-                          << std::endl;
+                if (c->getInput()->isButtonDown(rgk::MOUSE_LEFT))
+                    c->writeClipboard("big balls test string");
 
                 colour_scroll += c->getInput()->getScrollDelta() * 0.05f;
                 colour_scroll = std::clamp(colour_scroll, 0.0f, 1.0f);

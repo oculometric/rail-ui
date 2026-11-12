@@ -67,6 +67,9 @@ public:
     bool isMinimised() const;
     bool hasTransparentFramebuffer() const;
 
+    void writeClipboard(const std::string& value);
+    std::string readClipboard();
+
     void setUpdateCallback(std::function<void()> callback);
     void setCloseCallback(std::function<bool()> callback);
 

@@ -52,6 +52,15 @@ bool Context_t::isMinimised() const { return window_is_minimised; }
 
 bool Context_t::hasTransparentFramebuffer() const { return has_transparent_framebuffer; }
 
+void Context_t::writeClipboard(const std::string& value) { glfwSetClipboardString(nullptr, value.c_str()); }
+
+std::string Context_t::readClipboard()
+{
+    const char* str = glfwGetClipboardString(nullptr);
+    if (str) return str;
+    return "";
+}
+
 void Context_t::setUpdateCallback(std::function<void()> callback) { update_callback = callback; }
 
 void Context_t::setCloseCallback(std::function<bool()> callback) { window_close_callback = callback; }

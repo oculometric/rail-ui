@@ -51,7 +51,7 @@
     - primitives get a pointer to the internal matrix
 
 # milestone 2
-- [ ] clipboard read-write support
+- [x] clipboard read-write support
 - [ ] 3D uv coordinates for 3D textures?
 - [ ] provide default textures (font, slice, icons)
 - [ ] shortcut bindings
@@ -89,7 +89,7 @@
     - consecutive primitives with the same texture get combined together into one mesh
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
 - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
-- [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc)
+- [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!!)
 
 # milestone 4
 - [ ] ui components
