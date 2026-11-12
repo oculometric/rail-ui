@@ -268,6 +268,8 @@ void Transform::arrange()
 
     // world-space offset
     calculated_offset = calculated_position + (parent ? parent->calculated_offset : FVec2{ 0, 0 });
+
+    for (auto child : children) child->arrange();
 }
 
 FVec2 Transform::evaluateDimension(TVec2 dimension) const
