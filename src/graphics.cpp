@@ -11,13 +11,12 @@ using namespace rgk;
 extern const char* default_vertex_shader;
 extern const char* unified_fragment_shader;
 
-Graphics_t::~Graphics_t()
-{
-    glDeleteProgram(unified_shader);
-    glDeleteFramebuffers(1, &framebuffer_object);
-}
+Graphics_t::~Graphics_t() { glDeleteProgram(unified_shader); }
 
 void Graphics_t::setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
+
+void Graphics_t::setShowComplexityView(bool show_complexity_view)
+{ debug_complexity = show_complexity_view; }
 
 Primitive Graphics_t::createPrimitive()
 {
@@ -37,27 +36,30 @@ void Graphics_t::render()
 
     // viewport and clear
     glViewport(0, 0, window_size.x, window_size.y);
-    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_object);
-    glBindTexture(GL_TEXTURE_2D, colour_buffer);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_size.x, window_size.y, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-    glBindTexture(GL_TEXTURE_2D, complexity_buffer);
-    glTexImage2D(complexity_buffer, 0, GL_R16, window_size.x, window_size.y, 0, GL_R16, GL_UNSIGNED_BYTE, 0);
-    // TODO: resize framebuffer if needed
 
-    glClearBufferfv(GL_COLOR)
-    glClearColor(clear_colour.x, clear_colour.y, clear_colour.z, transparent ? 0.0f : 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
+    if (debug_complexity)
+    {
+        float clear2[4] = { 0, 0, 0, 0 };
+        glClearBufferfv(GL_COLOR, 0, clear2);
+        glBlendFunc(GL_ONE, GL_ONE);
+        glUniform1i(glGetUniformLocation(unified_shader, "debug_mode"), 1);
+    }
+    else
+    {
+        float clear[4] = { clear_colour.x, clear_colour.y, clear_colour.z, transparent ? 0.0f : 1.0f };
+        glClearBufferfv(GL_COLOR, 0, clear);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glUniform1i(glGetUniformLocation(unified_shader, "debug_mode"), 0);
+    }
 
-    // TODO: per-buffer blending (additive for the second one)
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_MULTISAMPLE);
     glDisable(GL_DEPTH_TEST);
 
     // bind shader and uniforms
     glUseProgram(unified_shader);
-    const float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0, 0, -2.0f / window_size.y, 0, 0, 0, 0,
-        -2.0f, 0, -1, 1, -1, 1 };
+    float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0, 0, -2.0f / window_size.y, 0, 0, 0, 0, -2.0f,
+        0, -1, 1, -1, 1 };
     glUniformMatrix4fv(glGetUniformLocation(unified_shader, "world_to_clip"), 1, GL_FALSE,
         (float*)&world_to_clip);
     glUniform1i(glGetUniformLocation(unified_shader, "atlas"), 0);
@@ -159,21 +161,6 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         glDeleteShader(f_shader);
     }
 
-    {
-        glGenFramebuffers(1, &framebuffer_object);
-        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_object);
-
-        glGenTextures(1, &colour_buffer);
-        glBindTexture(GL_TEXTURE_2D, colour_buffer);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, colour_buffer, 0);
-
-        glGenTextures(1, &complexity_buffer);
-        glBindTexture(GL_TEXTURE_2D, complexity_buffer);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, 1, 1, 0, GL_R, GL_UNSIGNED_INT, 0);
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, complexity_buffer, 0);
-    }
-
     colour_test_texture                            = createTexture();
     static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,
         255, 0, 255 };
@@ -220,9 +207,9 @@ in vec2 uv_coordinate;
 in vec2 quad_size;
 
 out vec4 frag_colour;
-out vec4 frag_count;
 
 uniform sampler2D atlas;
+uniform int debug_mode;
 
 vec2 nineSliceUV(vec2 uv, vec2 atlas_size, bool top_border, bool bottom_border, bool left_border, bool right_border)
 {
@@ -300,7 +287,13 @@ void main()
     if (final_colour.a < 0.1f)
         discard;
     
-    frag_colour = final_colour;
-    frag_count = vec4(1.0f,0.0f,0.0f,0.0f);
+    if (debug_mode == 1)
+    {
+        frag_colour = vec4(0.1f, 0.02f, 0.004f, 1.0f);
+    }
+    else
+    {
+        frag_colour = final_colour;
+    }
 }
 )";

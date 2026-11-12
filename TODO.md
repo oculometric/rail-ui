@@ -52,6 +52,7 @@
 
 # milestone 2
 - [x] clipboard read-write support
+- [ ] complexity debug buffer, timing and debug counters
 - [ ] 3D uv coordinates for 3D textures?
 - [ ] provide default textures (font, slice, icons)
 - [ ] shortcut bindings
@@ -89,7 +90,6 @@
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
 - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!!)
-- [ ] complexity debug buffer, timing and debug counters
 - [ ] dirty flagging system for widgets/transforms/primitives
 
 # milestone 4

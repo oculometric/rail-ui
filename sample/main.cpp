@@ -136,7 +136,12 @@ int main()
                 colour_scroll += c->getInput()->getScrollDelta() * 0.05f;
                 colour_scroll = std::clamp(colour_scroll, 0.0f, 1.0f);
                 c->getGraphics()->setClearColour({ colour_scroll, colour_scroll, colour_scroll });
+
+                static bool complexity_view = false;
+                if (c->getInput()->wasButtonReleased(static_cast<rgk::InputButton>('D')).isValid())
+                        c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
                 rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
+                c->getInput()->clearQueue();
             });
         c->start();
 
