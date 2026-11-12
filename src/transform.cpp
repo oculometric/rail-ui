@@ -173,6 +173,56 @@ void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
     arrange();
 }
 
+Transform* Transform::getParent() const
+{
+    if (!owner) return nullptr;
+    return parent;
+}
+
+size_t Transform::countChildren() const
+{
+    if (!owner) return 0;
+    return children.size();
+}
+
+Transform* Transform::getChild(size_t index) const
+{
+    if (!owner) return nullptr;
+    return children[index];
+}
+
+void Transform::setParent(Transform* other)
+{
+    if (!owner || (other && !other->owner) || (other != parent)) return;
+
+    if (parent)
+    {
+        // remove from current parent (clear var, remove from parent children)
+        for (auto it = parent->children.begin(); it != parent->children.end(); ++it)
+        {
+            if (*it == this)
+            {
+                parent->children.erase(it);
+                break;
+            }
+        }
+        parent = nullptr;
+    }
+
+    if (other)
+    {
+        // add to new parent (set var, add to parent children)
+        parent = other;
+        parent->children.push_back(this);
+    }
+}
+
+void Transform::addChild(Transform* other)
+{
+    if (!owner || !other || (other && !other->owner) || (other && (other->parent == this))) return;
+    other->setParent(this);
+}
+
 void Transform::arrange()
 {
     if (transform_mode == TRANSFORM_POSITION_SIZE)

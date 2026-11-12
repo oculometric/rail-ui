@@ -43,7 +43,7 @@
 - [x] input
 - [x] license
 - [x] line primitive
-- [ ] transform system
+- [x] transform system
     - position, size mode
     - anchors, offset mode
     - units px, chars, percent

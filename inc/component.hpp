@@ -134,14 +134,19 @@ public:
     void setTopLeft(TransformAnchor anchor, TVec2 offset);
     void setBottomRight(TransformAnchor anchor, TVec2 offset);
 
+    Transform* getParent() const;
+    size_t countChildren() const;
+    Transform* getChild(size_t index) const;
+
+    void setParent(Transform* other);
+    void addChild(Transform* other);
+
 private:
     void arrange();
     FVec2 evaluateDimension(TVec2 dimension) const;
     TVec2 reverseDimension(FVec2 dim_pixels, TransformUnit unit) const;
 
     void takeOwnership(Widget_t* new_owner);
-
-    // TODO: heirarchy parent-child (arrange self and children when modified)
 };
 
 class Widget_t final
