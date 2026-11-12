@@ -57,19 +57,18 @@
 - [ ] shortcut bindings
 - [ ] do we actually need this transform pointer thing?? since we have to update the primitive when the size changes anyway
 
-- [ ] component system
+- [ ] widget system
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
     - key down, up, repeat
     - draw
-    - [ ] primitives are only re-ordered during the redraw function on components, only called when the UI tree itself changes (or when new primitives are added/removed)
+    - [ ] primitives are only re-ordered during the redraw function on widgets, only called when the UI tree itself changes (or when new primitives are added/removed)
     - arrange
     - set active, visible
     - child add, remove, list
     - get desired cursor
 - [ ] documentation
 - [ ] sensible shutdown (window closes, destroy application resources)
-- [ ] component hierarchy
 
 # milestone 3
 - [ ] README.md
@@ -90,9 +89,11 @@
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
 - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!!)
+- [ ] complexity debug buffer
+- [ ] dirty flagging system for widgets/transforms/primitives
 
 # milestone 4
-- [ ] ui components
+- [ ] ui widgets
     - [ ] label
     - [ ] button
     - [ ] slider
@@ -117,3 +118,4 @@
 - [ ] high-performance vulkan backend
 - [ ] CPU-only backend
 - [ ] layoutscript mark 2!
+- [ ] widget heirarchy builder tool (kind of immediate mode ish)

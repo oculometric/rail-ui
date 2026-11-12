@@ -215,6 +215,8 @@ void Transform::setParent(Transform* other)
         parent = other;
         parent->children.push_back(this);
     }
+
+    arrange();
 }
 
 void Transform::addChild(Transform* other)
