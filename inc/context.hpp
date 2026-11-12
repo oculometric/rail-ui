@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <string>
+#include <array>
 
 struct GLFWwindow;
 struct GLFWcursor;

@@ -310,11 +310,14 @@ class Graphics_t final
 private:
     std::weak_ptr<Context_t> owner;            // overall context which owns this graphical context
     FVec3 clear_colour = { 0.8f, 0.8f, 0.8f }; // colour used to fill the background when rendering a frame
-    APIObject unified_shader = 0;              // API object for the everything-shader
-    Texture colour_test_texture;               // a simple texture used when nothing is bound
-    Mesh mesh;                                 // primitive geometry is uploaded to and drawn from here
-    std::vector<Vertex> geometry;              // backing array of primitive geometry
-    size_t primitive_index_marker = 0;         // order tracker used for `Primitive_t::commitOrdering`
+    APIObject unified_shader         = 0;      // API object for the everything-shader
+    APIObject framebuffer_object     = 0;
+    APIObject colour_buffer     = 0;
+    APIObject complexity_buffer = 0;
+    Texture colour_test_texture;       // a simple texture used when nothing is bound
+    Mesh mesh;                         // primitive geometry is uploaded to and drawn from here
+    std::vector<Vertex> geometry;      // backing array of primitive geometry
+    size_t primitive_index_marker = 0; // order tracker used for `Primitive_t::commitOrdering`
     // array of all primitives owned by this graphics context; primitives remove themselves when deallocated
     std::vector<Primitive_t*> allocated_primitives;
 
