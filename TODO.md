@@ -51,6 +51,12 @@
     - primitives get a pointer to the internal matrix
 
 # milestone 2
+- [ ] clipboard read-write support
+- [ ] 3D uv coordinates for 3D textures?
+- [ ] provide default textures (font, slice, icons)
+- [ ] shortcut bindings
+- [ ] do we actually need this transform pointer thing?? since we have to update the primitive when the size changes anyway
+
 - [ ] component system
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
@@ -61,14 +67,9 @@
     - set active, visible
     - child add, remove, list
     - get desired cursor
-- [ ] provide default textures (font, slice, icons)
 - [ ] documentation
 - [ ] sensible shutdown (window closes, destroy application resources)
-- [ ] clipboard read-write support
-- [ ] 3D uv coordinates for 3D textures?
-- [ ] shortcut bindings
 - [ ] component hierarchy
-- [ ] do we actually need this transform pointer thing?? since we have to update the primitive when the size changes anyway
 
 # milestone 3
 - [ ] README.md
