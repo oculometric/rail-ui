@@ -89,7 +89,7 @@
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
 - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!!)
-- [ ] complexity debug buffer
+- [ ] complexity debug buffer, timing and debug counters
 - [ ] dirty flagging system for widgets/transforms/primitives
 
 # milestone 4
