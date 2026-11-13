@@ -36,7 +36,7 @@ public:
     uint32_t getLayers() const;
     /**
      * upload new texture data to the GPU resource. size of the new data does not need to match the size of
-     * the existing resource. if layers is non-zero, a 2D texture array will be created.
+     * the existing resource.
      *
      * @param pixels pointer to pixel data to be loaded, in 0-255 RGBA format
      * @param width width of the pixel data in pixels
@@ -366,12 +366,12 @@ private:
     Graphics_t(std::weak_ptr<Context_t> context);
 };
 
-void makeSlicebox(Primitive& primitive, Texture atlas);
-void makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas);
-void makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas);
-void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas);
+void makeSlicebox(Primitive& primitive, Texture atlas, uint32_t layer);
+void makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas, uint32_t layer);
+void makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas, uint32_t layer);
+void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas, uint32_t layer);
 void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
-    Texture atlas);
+    Texture atlas, uint32_t layer);
 
 void makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
     GridAtlasDesc atlas_desc);

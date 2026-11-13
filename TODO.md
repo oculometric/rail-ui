@@ -38,7 +38,7 @@
     - top level window handles update for all children (cannot call start)
     - if the top level closes, all children do
 
-# milestone 1
+# milestone 1 (complete)
 - [x] move primitive generators out of graphics_t - they don't need to know about the graphics context at all!
 - [x] input
 - [x] license
@@ -53,8 +53,10 @@
 # milestone 2
 - [x] clipboard read-write support
 - [x] complexity debug buffer, timing and debug counters
-- [ ] 3D uv coordinates for 3D textures?
+- [x] 3D uv coordinates for 3D textures?
+- [ ] text support for bold in shader?
 - [ ] provide default textures (font, slice, icons)
+
 - [ ] shortcut bindings
 - [ ] do we actually need this transform pointer thing?? since we have to update the primitive when the size changes anyway
 
@@ -77,7 +79,6 @@
     - primtives could be rendered in reverse order with a rasteriser config which clips all pixels already written to
     - would not work for transparency though....
     - dither option for rendering (as opposed to blending) would allow this though
-- [ ] text support for bold in shader?
 - [ ] rounded line support? more advanced line support?
 - [ ] multiple textures in the shader for fewer rebinds/draws?
 - [ ] skip rebuilding geometry where possible

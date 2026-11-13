@@ -26,12 +26,14 @@ int main()
         c->setAspectRatioLock(4, 3);
         c->setIcon(icon_data, 128, 128);
 
-        rgk::Texture slice_a = c->getGraphics()->createTexture();
-        slice_a->upload(slice_a_data, 24, 24);
-        rgk::Texture slice_b = c->getGraphics()->createTexture();
-        slice_b->upload(slice_b_data, 24, 24);
-        rgk::Texture slice_c = c->getGraphics()->createTexture();
-        slice_c->upload(slice_c_data, 24, 24);
+        std::vector<unsigned char> combined_slice_atlas;
+        combined_slice_atlas.resize(24 * 24 * 4 * 3);
+        memcpy(combined_slice_atlas.data(), slice_a_data, 24 * 24 * 4);
+        memcpy(combined_slice_atlas.data() + (24 * 24 * 4 * 1), slice_b_data, 24 * 24 * 4);
+        memcpy(combined_slice_atlas.data() + (24 * 24 * 4 * 2), slice_c_data, 24 * 24 * 4);
+
+        rgk::Texture slice_atlas = c->getGraphics()->createTexture();
+        slice_atlas->upload(combined_slice_atlas.data(), 24, 24, 3);
         rgk::Texture ibm_atlas = c->getGraphics()->createTexture();
         ibm_atlas->upload(font_IBM_VGA_data, 320, 144);
         rgk::GridAtlasDesc ibm_atlas_desc = {
@@ -68,14 +70,14 @@ int main()
         auto t2      = c->getGraphics()->createPrimitive();
         s1->position = { 200, 20 };
         s1->size     = { 100, 24 };
-        rgk::makeSlicebox(s1, rgk::BORDERS_ALL, { 1.0f, 1.0f, 1.0f, 1.0f }, slice_a);
+        rgk::makeSlicebox(s1, rgk::BORDERS_ALL, { 1.0f, 1.0f, 1.0f, 1.0f }, slice_atlas, 0);
         t1->position = { 204, 24 };
         t1->size     = { 92, 16 };
         rgk::makeText(t1, "unpressed", { 0, 0, 0, 1 }, rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER },
             ibm_atlas, ibm_atlas_desc);
         s2->position = { 300, 20 };
         s2->size     = { 100, 24 };
-        rgk::makeSlicebox(s2, rgk::BORDERS_ALL, { 1.0f, 1.0f, 1.0f, 1.0f }, slice_b);
+        rgk::makeSlicebox(s2, rgk::BORDERS_ALL, { 1.0f, 1.0f, 1.0f, 1.0f }, slice_atlas, 1);
         t2->position = { 304, 24 };
         t2->size     = { 92, 16 };
         rgk::makeText(t2, "pressed", { 0, 0, 0, 1 }, rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER }, ibm_atlas,
@@ -84,7 +86,7 @@ int main()
         auto b1      = c->getGraphics()->createPrimitive();
         b1->position = { 190, 10 };
         b1->size     = { 220, 44 };
-        rgk::makeSlicebox(b1, slice_c);
+        rgk::makeSlicebox(b1, slice_atlas, 2);
 
         b1->commitOrdering();
         s1->commitOrdering();
@@ -139,7 +141,7 @@ int main()
 
                 static bool complexity_view = false;
                 if (c->getInput()->wasButtonReleased(static_cast<rgk::InputButton>('D')).isValid())
-                        c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
+                    c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
                 rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
                 c->getInput()->clearQueue();
 
@@ -147,7 +149,7 @@ int main()
             });
         c->start();
 
-        slice_a.reset();
+        slice_atlas.reset();
         ibm_atlas.reset();
         s1.reset();
         t1.reset();

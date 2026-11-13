@@ -227,7 +227,7 @@ in vec2 quad_size;
 
 out vec4 frag_colour;
 
-uniform sampler2D atlas;
+uniform sampler2DArray atlas;
 uniform int debug_mode;
 
 vec2 nineSliceUV(vec2 uv, vec2 atlas_size, bool top_border, bool bottom_border, bool left_border, bool right_border)
@@ -275,10 +275,11 @@ vec2 nineSliceUV(vec2 uv, vec2 atlas_size, bool top_border, bool bottom_border, 
 void main()
 {
     // if flag is set, nine-slice
-    vec2 uv = uv_coordinate;
+    vec3 uv = vec3(uv_coordinate, 0.0f);
     if (bool(flags & 1u))
     {
-        uv = nineSliceUV(uv, textureSize(atlas, 0), bool(flags & 2u), bool(flags & 4u), bool(flags & 8u), bool(flags & 16u));
+        uv.xy = nineSliceUV(uv.xy, vec2(textureSize(atlas, 0).xy), bool(flags & 2u), bool(flags & 4u), bool(flags & 8u), bool(flags & 16u));
+        uv.z = float(flags >> 5);
     }
 
     // sample the colour from the texture or atlas

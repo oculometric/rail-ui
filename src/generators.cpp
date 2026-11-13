@@ -2,30 +2,30 @@
 
 using namespace rgk;
 
-void rgk::makeSlicebox(Primitive& primitive, Texture atlas)
-{ makeSlicebox(primitive, BORDERS_ALL, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas); }
+void rgk::makeSlicebox(Primitive& primitive, Texture atlas, uint32_t layer)
+{ makeSlicebox(primitive, BORDERS_ALL, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, layer); }
 
-void rgk::makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas)
-{ makeSlicebox(primitive, BORDERS_ALL, tint, { 0, 0, 0, 0 }, atlas); }
+void rgk::makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas, uint32_t layer)
+{ makeSlicebox(primitive, BORDERS_ALL, tint, { 0, 0, 0, 0 }, atlas, layer); }
 
-void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas)
-{ makeSlicebox(primitive, borders, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas); }
+void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas, uint32_t layer)
+{ makeSlicebox(primitive, borders, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, layer); }
 
-void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas)
-{ makeSlicebox(primitive, borders, tint, { 0, 0, 0, 0 }, atlas); }
+void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas, uint32_t layer)
+{ makeSlicebox(primitive, borders, tint, { 0, 0, 0, 0 }, atlas, layer); }
 
 void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
-    Texture atlas)
+    Texture atlas, uint32_t layer)
 {
     primitive->setGenerator(
-        [borders, high_colour, low_colour, atlas](rgk::Texture& texture, rgk::Vertex* vbuffer,
+        [borders, high_colour, low_colour, atlas, layer](rgk::Texture& texture, rgk::Vertex* vbuffer,
             rgk::FVec2 position, rgk::FVec2 size) -> size_t
         {
             if (!vbuffer) return 1;
 
             texture = atlas;
 
-            float bits = static_cast<float>((borders << 1) | 1);
+            float bits = static_cast<float>((layer << 5) | (borders << 1) | 1);
 
             vbuffer[0] = {
                 {    position.x,    position.y,             0,          bits },
