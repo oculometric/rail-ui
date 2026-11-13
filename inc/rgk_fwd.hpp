@@ -43,4 +43,7 @@ typedef Vec2<struct TransformDimension> TVec2;
 struct Transform;
 typedef std::shared_ptr<class Widget_t> Widget;
 
+enum Metric : int8_t;
+typedef std::shared_ptr<class Metrics_t> Metrics;
+
 } // namespace rgk

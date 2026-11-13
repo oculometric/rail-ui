@@ -1,6 +1,7 @@
 #include "graphics.hpp"
 
 #include "context.hpp"
+#include "metrics.hpp"
 
 #include <algorithm>
 #include <glad.h>
@@ -11,7 +12,7 @@ using namespace rgk;
 extern const char* default_vertex_shader;
 extern const char* unified_fragment_shader;
 
-Graphics_t::~Graphics_t() { glDeleteProgram(unified_shader); }
+Graphics_t::~Graphics_t() { glDeleteProgram(unified_shader); glDeleteQueries(1, &query_id); }
 
 void Graphics_t::setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
 
@@ -35,6 +36,7 @@ void Graphics_t::render()
     bool transparent  = owner.lock()->hasTransparentFramebuffer();
 
     // viewport and clear
+    glBeginQuery(GL_TIME_ELAPSED, query_id);
     glViewport(0, 0, window_size.x, window_size.y);
 
     if (debug_complexity)
@@ -64,9 +66,14 @@ void Graphics_t::render()
         (float*)&world_to_clip);
     glUniform1i(glGetUniformLocation(unified_shader, "atlas"), 0);
 
+    owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, false);
+
     // sort primitives according to ordering index
     std::sort(allocated_primitives.begin(), allocated_primitives.end(),
         [](Primitive_t* a, Primitive_t* b) -> bool { return (a->ordering_index < b->ordering_index); });
+
+    owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, true);
+    owner.lock()->getMetrics()->timer(METRIC_TIME_GEOMETRY_ASSEMBLING, false);
 
     // query required geometry, ensure vertex buffer
     size_t total_quads = 0;
@@ -92,9 +99,12 @@ void Graphics_t::render()
         size_t quad_count = p->generateGeometry(texture, geometry.data() + (quad_start * 4));
         draws.emplace_back(texture, quad_start, quad_count);
         quad_start += quad_count;
+        owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_EVALUATED);
     }
     if (!mesh) mesh = createMesh();
     mesh->upload(geometry);
+
+    owner.lock()->getMetrics()->timer(METRIC_TIME_GEOMETRY_ASSEMBLING, true);
 
     // TODO: merge/batch neighbouring draw calls
 
@@ -104,6 +114,13 @@ void Graphics_t::render()
         draw.texture->bind(0);
         mesh->draw(draw.quad_start, draw.quad_count);
     }
+    owner.lock()->getMetrics()->counter(METRIC_COUNT_DRAWCALLS_SUBMITTED, draws.size());
+    
+    glEndQuery(GL_TIME_ELAPSED);
+    GLint query_result;
+    glQueryCounter(query_id, GL_TIME_ELAPSED);
+    glGetQueryObjectiv(query_id, GL_QUERY_RESULT, &query_result);
+    owner.lock()->getMetrics()->submitDrawTime(static_cast<float>(query_result) / 1000000.0f);
 
     primitive_index_marker = 0;
 }
@@ -160,6 +177,8 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         glDeleteShader(v_shader);
         glDeleteShader(f_shader);
     }
+
+    glGenQueries(1, &query_id);
 
     colour_test_texture                            = createTexture();
     static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,

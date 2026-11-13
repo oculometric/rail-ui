@@ -2,6 +2,7 @@
 
 #include "graphics.hpp"
 #include "input.hpp"
+#include "metrics.hpp"
 
 #include <unordered_map>
 #define GLFW_INCLUDE_NONE
@@ -18,6 +19,7 @@ Context Context_t::create(bool transparent_framebuffer)
     Context context          = std::shared_ptr<Context_t>(new Context_t(transparent_framebuffer));
     context->graphics_module = Graphics_t::create(context);
     context->input_module    = Input_t::create(context);
+    context->metrics_manager = Metrics_t::create();
     // TODO: init audio
     return context;
 }
@@ -71,11 +73,14 @@ void Context_t::start()
 
     while (!window_should_close)
     {
+        metrics_manager->tickFrame();
+        metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, false);
         doWindowEvents();
         if (!window_is_minimised) doInput();
         doUpdate();
         doAudio();
         if (!window_is_minimised) doGraphics();
+        metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, true);
     }
 }
 
@@ -85,12 +90,15 @@ Graphics Context_t::getGraphics() const { return graphics_module; }
 
 Input Context_t::getInput() const { return input_module; }
 
+Metrics rgk::Context_t::getMetrics() const { return metrics_manager; }
+
 Context Context_t::spawnChild(bool modal)
 {
     Context context          = std::shared_ptr<Context_t>(new Context_t(false, this));
     context->is_modal        = modal;
     context->graphics_module = Graphics_t::create(context);
     context->input_module    = Input_t::create(context);
+    context->metrics_manager = Metrics_t::create();
 
     // TODO: init audio
 
@@ -178,6 +186,7 @@ Context_t::~Context_t()
     {
         graphics_module.reset();
         input_module.reset();
+        metrics_manager.reset();
 
         glfwDestroyWindow(window);
 
@@ -226,20 +235,33 @@ bool Context_t::doWindowEvents()
 
 void Context_t::doInput()
 {
+    metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, false);
     double x, y;
     glfwGetCursorPos(window, &x, &y);
     input_module->update(FVec2(x, y));
+    metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, true);
 }
 
 void Context_t::doUpdate()
 {
+    metrics_manager->timer(METRIC_TIME_UPDATE_EXECUTION, false);
     if (update_callback) update_callback();
+    metrics_manager->timer(METRIC_TIME_UPDATE_EXECUTION, true);
+}
+
+void Context_t::doAudio()
+{
+    metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, false);
+    // TODO: audio
+    metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, true);
 }
 
 void Context_t::doGraphics()
 {
+    metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, false);
     glfwMakeContextCurrent(window);
     graphics_module->render();
+    metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, true);
     glfwSwapBuffers(window);
 }
 

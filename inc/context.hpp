@@ -48,6 +48,7 @@ private:
     Graphics graphics_module;
     Input input_module;
     // Audio audio_module;
+    Metrics metrics_manager;
 
 public:
     static Context create(bool transparent_framebuffer);
@@ -81,6 +82,7 @@ public:
 
     Graphics getGraphics() const;
     Input getInput() const;
+    Metrics getMetrics() const;
 
 private:
     Context_t(bool transparent_framebuffer, Context_t* parent = nullptr);
@@ -88,7 +90,7 @@ private:
     bool doWindowEvents();
     void doInput();
     void doUpdate();
-    void doAudio() {} // TODO:
+    void doAudio();
     void doGraphics();
 
     static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);

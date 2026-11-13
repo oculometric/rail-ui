@@ -1,5 +1,8 @@
 #include "input.hpp"
 
+#include "context.hpp"
+#include "metrics.hpp"
+
 using namespace rgk;
 
 FVec2 Input_t::getMousePosition() const { return mouse_position_last; }
@@ -62,4 +65,6 @@ void Input_t::update(FVec2 mouse_position)
         else
             currently_held_buttons.erase(evt.key);
     }
+
+    owner.lock()->getMetrics()->counter(METRIC_COUNT_INPUTS_HANDLED, pending_events.size());
 }

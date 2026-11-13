@@ -52,7 +52,7 @@
 
 # milestone 2
 - [x] clipboard read-write support
-- [ ] complexity debug buffer, timing and debug counters
+- [x] complexity debug buffer, timing and debug counters
 - [ ] 3D uv coordinates for 3D textures?
 - [ ] provide default textures (font, slice, icons)
 - [ ] shortcut bindings

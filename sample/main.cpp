@@ -142,6 +142,8 @@ int main()
                         c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
                 rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
                 c->getInput()->clearQueue();
+
+                std::cout << c->getMetrics()->getSummary() << std::endl;
             });
         c->start();
 

@@ -1,0 +1,112 @@
+#include "metrics.hpp"
+
+#include <cstring>
+#include <format>
+
+using namespace rgk;
+
+float Metrics_t::queryTimerMetric(Metric metric) const
+{
+    if (metric == METRIC_FRAMETIME) return frame_delta;
+    else if (metric >= METRIC_TIME_INPUT_PROCESSING && metric <= METRIC_TIME_INPUT_TO_SCREEN)
+        return timer_results[metric - METRIC_TIME_INPUT_PROCESSING];
+    else
+        return 0.0f;
+}
+
+size_t Metrics_t::queryCounterMetric(Metric metric) const
+{
+    if (metric >= METRIC_COUNT_INPUTS_HANDLED && metric <= METRIC_COUNT_WIDGETS_UPDATED)
+        return counter_results[metric - METRIC_COUNT_INPUTS_HANDLED];
+    else
+        return 0;
+}
+
+std::string Metrics_t::getSummary() const
+{
+    const float metric_frametime   = queryTimerMetric(METRIC_FRAMETIME);
+    const float metric_input       = queryTimerMetric(METRIC_TIME_INPUT_PROCESSING);
+    const float metric_update      = queryTimerMetric(METRIC_TIME_UPDATE_EXECUTION);
+    const float metric_audio       = queryTimerMetric(METRIC_TIME_AUDIO_PROCESSING);
+    const float metric_graphics    = queryTimerMetric(METRIC_TIME_GRAPHICS_PROCESSING);
+    const size_t metric_primitives = queryCounterMetric(METRIC_COUNT_PRIMITIVES_EVALUATED);
+    const size_t metric_draws      = queryCounterMetric(METRIC_COUNT_DRAWCALLS_SUBMITTED);
+    const float metric_prims_saved =
+        (static_cast<float>(metric_primitives) - static_cast<float>(metric_draws)) * 100.0f /
+        static_cast<float>(metric_primitives);
+    return std::format(R"(|================ rgk perf report ================|
+| frametime:               {:6.3f}ms               |
+| latency:                 {:6.3f}ms               |
+|                                                 |
+| input processing:        {:6.3f}ms ({:5.2f}%)      |
+| update execution:        {:6.3f}ms ({:5.2f}%)      |
+| audio processing:        {:6.3f}ms ({:5.2f}%)      |
+| graphics processing:     {:6.3f}ms ({:5.2f}%)      |
+|     primitive sorting:   {:6.3f}ms               |
+|     geometry assembling: {:6.3f}ms               |
+| rendering:               {:6.3f}ms               |
+|                                                 |
+| input events:            {:8d}               |
+| audio updates:           {:8d}               |
+| primitives evaluated:    {:8d}               |
+| draw calls:              {:8d} ({:4.1f}% saved) |
+| widgets updated:         {:8d}               |
+|_________________________________________________|
+)",
+        metric_frametime, queryTimerMetric(METRIC_TIME_INPUT_TO_SCREEN), metric_input,
+        metric_input * 100.0f / metric_frametime, metric_update, metric_update * 100.0f / metric_frametime,
+        metric_audio, metric_audio * 100.0f / metric_frametime, metric_graphics,
+        metric_graphics * 100.0f / metric_frametime, queryTimerMetric(METRIC_TIME_PRIMITIVE_SORTING),
+        queryTimerMetric(METRIC_TIME_GEOMETRY_ASSEMBLING), queryTimerMetric(METRIC_TIME_RENDERING),
+        queryCounterMetric(METRIC_COUNT_INPUTS_HANDLED), queryCounterMetric(METRIC_COUNT_AUDIOS_TICKED),
+        metric_primitives, metric_draws, metric_prims_saved, queryCounterMetric(METRIC_COUNT_WIDGETS_UPDATED));
+}
+
+Metrics Metrics_t::create() { return std::shared_ptr<Metrics_t>(new Metrics_t()); }
+
+void Metrics_t::tickFrame()
+{
+    // frame delta into history
+    memcpy(frame_delta_history, frame_delta_history + 1,
+        sizeof(frame_delta_history) - sizeof(frame_delta_history[0]));
+    frame_delta_history[(sizeof(frame_delta_history) / sizeof(frame_delta_history[0])) - 1] = frame_delta;
+
+    // move the last frame's accumulated data into the results, and reset
+    for (size_t i = 0; i < sizeof(timers) / sizeof(timers[0]); ++i)
+    {
+        timer_results[i] = timers[i];
+        timers[i]        = 0.0f;
+    }
+    memcpy(counter_results, counters, sizeof(counters));
+    memset(counters, 0, sizeof(counters));
+
+    // query current delta frame
+    const std::chrono::high_resolution_clock::time_point now = std::chrono::high_resolution_clock::now();
+    const std::chrono::duration<float, std::milli> diff      = now - last_frame_tick;
+    frame_delta                                              = diff.count();
+    last_frame_tick                                          = now;
+}
+
+void Metrics_t::timer(Metric metric, bool stop)
+{
+    if (metric >= METRIC_TIME_INPUT_PROCESSING && metric <= METRIC_TIME_INPUT_TO_SCREEN)
+    {
+        if (stop)
+        {
+            const std::chrono::duration<float, std::milli> diff =
+                std::chrono::high_resolution_clock::now() -
+                time_points[metric - METRIC_TIME_INPUT_PROCESSING];
+            timers[metric - METRIC_TIME_INPUT_PROCESSING] += diff.count();
+        }
+        else
+            time_points[metric - METRIC_TIME_INPUT_PROCESSING] = std::chrono::high_resolution_clock::now();
+    }
+}
+
+void Metrics_t::submitDrawTime(float duration) { timers[METRIC_TIME_RENDERING] = duration; }
+
+void Metrics_t::counter(Metric metric, size_t count)
+{
+    if (metric >= METRIC_COUNT_INPUTS_HANDLED && metric <= METRIC_COUNT_WIDGETS_UPDATED)
+        counters[metric - METRIC_COUNT_INPUTS_HANDLED] += count;
+}
