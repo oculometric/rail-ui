@@ -18,8 +18,9 @@ class Texture_t final
     friend class Graphics_t;
 
 private:
-    APIObject texture; // actual API-specific texture object
-    IVec2 size;        // size of the texture in pixels
+    APIObject texture    = 0;        // actual API-specific texture object
+    IVec2 size           = { 0, 0 }; // size of the texture in pixels
+    uint32_t layer_count = 0;        // number of layers
 
 public:
     Texture_t& operator=(const Texture_t&) = delete;
@@ -32,15 +33,17 @@ public:
      * @returns int vector containing the current allocated texture size in pixels
      */
     IVec2 getSize() const;
+    uint32_t getLayers() const;
     /**
      * upload new texture data to the GPU resource. size of the new data does not need to match the size of
-     * the existing resource.
+     * the existing resource. if layers is non-zero, a 2D texture array will be created.
      *
      * @param pixels pointer to pixel data to be loaded, in 0-255 RGBA format
      * @param width width of the pixel data in pixels
      * @param height height of the pixel data in pixels
+     * @param layers number of layers in the pixel data
      */
-    void upload(const uint8_t* pixels, uint32_t width, uint32_t height);
+    void upload(const uint8_t* pixels, uint32_t width, uint32_t height, uint32_t layers = 0);
     /**
      * bind this texture resource in a given slot to be used by a shader.
      *
@@ -311,11 +314,11 @@ private:
     std::weak_ptr<Context_t> owner;            // overall context which owns this graphical context
     FVec3 clear_colour = { 0.8f, 0.8f, 0.8f }; // colour used to fill the background when rendering a frame
     APIObject unified_shader = 0;              // API object for the everything-shader
-    APIObject query_id = 0;
-    Texture colour_test_texture;               // a simple texture used when nothing is bound
-    Mesh mesh;                                 // primitive geometry is uploaded to and drawn from here
-    std::vector<Vertex> geometry;              // backing array of primitive geometry
-    size_t primitive_index_marker = 0;         // order tracker used for `Primitive_t::commitOrdering`
+    APIObject query_id       = 0;
+    Texture colour_test_texture;       // a simple texture used when nothing is bound
+    Mesh mesh;                         // primitive geometry is uploaded to and drawn from here
+    std::vector<Vertex> geometry;      // backing array of primitive geometry
+    size_t primitive_index_marker = 0; // order tracker used for `Primitive_t::commitOrdering`
     // array of all primitives owned by this graphics context; primitives remove themselves when deallocated
     std::vector<Primitive_t*> allocated_primitives;
     bool debug_complexity = false;
