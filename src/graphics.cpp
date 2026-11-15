@@ -12,7 +12,11 @@ using namespace rgk;
 extern const char* default_vertex_shader;
 extern const char* unified_fragment_shader;
 
-Graphics_t::~Graphics_t() { glDeleteProgram(unified_shader); glDeleteQueries(1, &query_id); }
+Graphics_t::~Graphics_t()
+{
+    glDeleteProgram(unified_shader);
+    glDeleteQueries(1, &query_id);
+}
 
 void Graphics_t::setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
 
@@ -29,6 +33,12 @@ Primitive Graphics_t::createPrimitive()
 Texture Graphics_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
 
 Mesh Graphics_t::createMesh() { return std::shared_ptr<Mesh_t>(new Mesh_t()); }
+
+Texture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
+
+Texture Graphics_t::getDefaultFontAtlas() const { return default_font_atlas; }
+
+Texture Graphics_t::getDefaultIconAtlas() const { return default_icon_atlas; }
 
 void Graphics_t::render()
 {
@@ -115,7 +125,7 @@ void Graphics_t::render()
         mesh->draw(draw.quad_start, draw.quad_count);
     }
     owner.lock()->getMetrics()->counter(METRIC_COUNT_DRAWCALLS_SUBMITTED, draws.size());
-    
+
     glEndQuery(GL_TIME_ELAPSED);
     GLint query_result;
     glQueryCounter(query_id, GL_TIME_ELAPSED);
@@ -127,6 +137,11 @@ void Graphics_t::render()
 
 Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
 { return std::shared_ptr<Graphics_t>(new Graphics_t(context)); }
+
+extern size_t atlas95_font_size;
+extern uint32_t atlas95_font_data[];
+extern size_t atlas95_slices_size;
+extern uint32_t atlas95_slices_data[];
 
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
@@ -184,6 +199,13 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,
         255, 0, 255 };
     colour_test_texture->upload(test_texture_data, 2, 2);
+
+    {
+        default_slice_atlas = createTexture();
+        default_slice_atlas->upload(reinterpret_cast<uint8_t*>(atlas95_slices_data), 48, 48, 4);
+        default_font_atlas = createTexture();
+        default_font_atlas->upload(reinterpret_cast<uint8_t*>(atlas95_font_data), 320, 144, 1);
+    }
 }
 
 const char* default_vertex_shader = R"(

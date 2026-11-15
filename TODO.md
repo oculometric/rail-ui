@@ -56,8 +56,10 @@
 - [x] 3D uv coordinates for 3D textures?
 - [x] text support for bold in shader?
 - [x] array extension for all shader modes
-- [ ] provide default textures (font, slice, icons)
+- [x] provide default textures (font, slice, icons)
+- [ ] extend slice selection to icon generator
 - [ ] shortcut bindings
+- [ ] merge atlasdesc and texture into 'atlas'
 
 - [ ] widget system
     - create, destroy
@@ -91,6 +93,8 @@
 - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!!)
 - [ ] dirty flagging system for widgets/transforms/primitives
+- [ ] default icon pack
+- [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
 
 # milestone 4
 - [ ] ui widgets

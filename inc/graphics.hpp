@@ -323,6 +323,10 @@ private:
     std::vector<Primitive_t*> allocated_primitives;
     bool debug_complexity = false;
 
+    Texture default_slice_atlas;
+    Texture default_font_atlas;
+    Texture default_icon_atlas;
+
 public:
     Graphics_t& operator=(const Graphics_t&) = delete;
     Graphics_t(const Graphics_t&)            = delete;
@@ -355,6 +359,10 @@ public:
      * @returns newly created empty mesh
      */
     Mesh createMesh();
+
+    Texture getDefaultSliceAtlas() const;
+    Texture getDefaultFontAtlas() const;
+    Texture getDefaultIconAtlas() const;
 
     /**
      * clears framebuffer then sorts, updates, and draws all primitives.
