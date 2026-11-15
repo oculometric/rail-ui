@@ -55,6 +55,8 @@
 - [x] complexity debug buffer, timing and debug counters
 - [x] 3D uv coordinates for 3D textures?
 - [ ] text support for bold in shader?
+- [ ] array extension for all shader modes
+- [ ] move graphics generation stuff to a different header?
 - [ ] provide default textures (font, slice, icons)
 
 - [ ] shortcut bindings
