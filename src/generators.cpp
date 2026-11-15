@@ -153,9 +153,10 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
                         0.0f };
 
                     uint32_t flags = 0b10; // bottom bit reserved for indicating slicebox mode
-                    if (format.flags & TEXT_FLAGS_BOLD) flags |= 0b00100;
-                    if (format.flags & TEXT_FLAGS_UNDERLINE) flags |= 0b01000;
-                    if (format.flags & TEXT_FLAGS_STRIKETHROUGH) flags |= 0b10000;
+                    if (format.flags & TEXT_FLAGS_UNDERLINE) flags |= 0b00100;
+                    if (format.flags & TEXT_FLAGS_STRIKETHROUGH) flags |= 0b01000;
+                    // use a higher layer value for bold atlas
+                    if (format.flags & TEXT_FLAGS_BOLD) flags += (1 << 5);
                     float fflags = static_cast<float>(flags);
 
                     const FVec2 tl = char_top_left + skew;

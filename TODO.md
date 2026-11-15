@@ -54,13 +54,10 @@
 - [x] clipboard read-write support
 - [x] complexity debug buffer, timing and debug counters
 - [x] 3D uv coordinates for 3D textures?
-- [ ] text support for bold in shader?
-- [ ] array extension for all shader modes
-- [ ] move graphics generation stuff to a different header?
+- [x] text support for bold in shader?
+- [x] array extension for all shader modes
 - [ ] provide default textures (font, slice, icons)
-
 - [ ] shortcut bindings
-- [ ] do we actually need this transform pointer thing?? since we have to update the primitive when the size changes anyway
 
 - [ ] widget system
     - create, destroy

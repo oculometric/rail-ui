@@ -275,11 +275,10 @@ vec2 nineSliceUV(vec2 uv, vec2 atlas_size, bool top_border, bool bottom_border, 
 void main()
 {
     // if flag is set, nine-slice
-    vec3 uv = vec3(uv_coordinate, 0.0f);
+    vec3 uv = vec3(uv_coordinate, float(flags >> 5));
     if (bool(flags & 1u))
     {
         uv.xy = nineSliceUV(uv.xy, vec2(textureSize(atlas, 0).xy), bool(flags & 2u), bool(flags & 4u), bool(flags & 8u), bool(flags & 16u));
-        uv.z = float(flags >> 5);
     }
 
     // sample the colour from the texture or atlas
@@ -289,11 +288,11 @@ void main()
     if (!bool(flags & 1u) && bool(flags & 2u))
     {
         vec2 local_uv = quad_size;
-        if (bool(flags & 8u) && (local_uv.y > 0.94) && (local_uv.y < 0.99))
+        if (bool(flags & 4u) && (local_uv.y > 0.94) && (local_uv.y < 0.99))
         {
             sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
         }
-        if (bool(flags & 16u) && (local_uv.y > 0.48) && (local_uv.y < 0.52))
+        if (bool(flags & 8u) && (local_uv.y > 0.48) && (local_uv.y < 0.52))
         {
             sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
         }
