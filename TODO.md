@@ -58,9 +58,10 @@
 - [x] array extension for all shader modes
 - [x] provide default textures (font, slice, icons)
 - [x] extend slice selection to icon generator
-- [ ] shortcut bindings
 - [x] merge atlasdesc and texture into 'atlas'
 
+- [ ] sensible shutdown (window closes, destroy application resources)
+- [ ] shortcut bindings
 - [ ] widget system
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
@@ -71,8 +72,8 @@
     - set active, visible
     - child add, remove, list
     - get desired cursor
+    
 - [ ] documentation
-- [ ] sensible shutdown (window closes, destroy application resources)
 
 # milestone 3
 - [ ] README.md
@@ -95,6 +96,7 @@
 - [ ] dirty flagging system for widgets/transforms/primitives
 - [ ] default icon pack
 - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
+- [ ] can we generate the atlases dynamically at runtime to save on exe size?
 
 # milestone 4
 - [ ] ui widgets
