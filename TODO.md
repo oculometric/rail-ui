@@ -87,6 +87,7 @@
     - get desired cursor
     
 - [ ] documentation
+- [ ] clean up use of weak/raw ptrs
 
 # milestone 3
 - [ ] README.md
