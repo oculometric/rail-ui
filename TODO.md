@@ -61,13 +61,26 @@
 - [x] merge atlasdesc and texture into 'atlas'
 
 - [ ] sensible shutdown (window closes, destroy application resources)
+    - initialiser
+    - destructor
+    - update
+    - context can alternatively be created by calling a templated create with your application class. is this sensible? does this even make sense? who would do that? what the fuck?
+    - if context has an application, callbacks are fired on that specific class! context fire-callback system i think (used by input for shortcuts and buttons etc)
 - [ ] shortcut bindings
+    - global, handled by input
+    - specify a trigger key + modifiers (maybe support chorded commands!)
+    - can be specified with a predicate (only execute when true)
+    - fires a specified callback/lambda
 - [ ] widget system
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
     - key down, up, repeat
     - draw
     - [ ] primitives are only re-ordered during the redraw function on widgets, only called when the UI tree itself changes (or when new primitives are added/removed)
+        - okay but actually reordering is super cheap (i think), so maybe we just do this every time?
+        - since we still need to redraw if any transforms or params have changed
+        - maybe we need a flagging system with a degree of severity, should that be per-widget? per-primitive? doesn't that introduce a lot of overhead?
+        - maybe keep this one in the drafts for M3 for now...
     - arrange
     - set active, visible
     - child add, remove, list
