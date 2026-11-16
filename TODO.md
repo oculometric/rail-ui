@@ -57,7 +57,7 @@
 - [x] text support for bold in shader?
 - [x] array extension for all shader modes
 - [x] provide default textures (font, slice, icons)
-- [ ] extend slice selection to icon generator
+- [x] extend slice selection to icon generator
 - [ ] shortcut bindings
 - [ ] merge atlasdesc and texture into 'atlas'
 

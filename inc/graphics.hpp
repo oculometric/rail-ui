@@ -390,13 +390,13 @@ void makeText(Primitive& primitive, const std::string& text, FVec4 foreground, F
 void makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background, TextFormat format,
     Texture atlas, GridAtlasDesc atlas_desc);
 
-void makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc);
-void makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas, GridAtlasDesc atlas_desc);
+void makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc, uint32_t layer);
+void makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas, GridAtlasDesc atlas_desc, uint32_t layer);
 void makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour, Texture atlas,
-    GridAtlasDesc atlas_desc);
-void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas);
+    GridAtlasDesc atlas_desc, uint32_t layer);
+void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas, uint32_t layer);
 void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
-    Texture atlas);
+    Texture atlas, uint32_t layer);
 
 void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness);
 

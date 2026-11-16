@@ -128,6 +128,13 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
                         std::min(line_start + line_length, chars.size()) - line_start);
             }
 
+            uint32_t flags = 0b10; // bottom bit reserved for indicating slicebox mode
+            if (format.flags & TEXT_FLAGS_UNDERLINE) flags |= 0b00100;
+            if (format.flags & TEXT_FLAGS_STRIKETHROUGH) flags |= 0b01000;
+            // use a higher layer value for bold atlas
+            if (format.flags & TEXT_FLAGS_BOLD) flags += (1 << 5);
+            float fflags = static_cast<float>(flags);
+
             size_t vert_index   = 0;
             FVec2 char_top_left = position;
             for (const auto& line : lines_indices)
@@ -151,13 +158,6 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
                     const FVec2 skew = { (format.flags & TEXT_FLAGS_ITALIC) ? std::round(char_size.x / 2.0f)
                                                                             : 0.0f,
                         0.0f };
-
-                    uint32_t flags = 0b10; // bottom bit reserved for indicating slicebox mode
-                    if (format.flags & TEXT_FLAGS_UNDERLINE) flags |= 0b00100;
-                    if (format.flags & TEXT_FLAGS_STRIKETHROUGH) flags |= 0b01000;
-                    // use a higher layer value for bold atlas
-                    if (format.flags & TEXT_FLAGS_BOLD) flags += (1 << 5);
-                    float fflags = static_cast<float>(flags);
 
                     const FVec2 tl = char_top_left + skew;
                     const FVec2 tr = char_top_left + FVec2{ char_size.x, 0 } + skew;
@@ -203,15 +203,16 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
         });
 }
 
-void rgk::makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc)
-{ makeIcon(primitive, icon_index, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, atlas_desc); }
+void rgk::makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc,
+    uint32_t layer)
+{ makeIcon(primitive, icon_index, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, atlas_desc, layer); }
 
 void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas,
-    GridAtlasDesc atlas_desc)
-{ makeIcon(primitive, icon_index, tint, { 0, 0, 0, 0 }, atlas, atlas_desc); }
+    GridAtlasDesc atlas_desc, uint32_t layer)
+{ makeIcon(primitive, icon_index, tint, { 0, 0, 0, 0 }, atlas, atlas_desc, layer); }
 
 void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour,
-    Texture atlas, GridAtlasDesc atlas_desc)
+    Texture atlas, GridAtlasDesc atlas_desc, uint32_t layer)
 {
     const FVec2 grid_frac = FVec2(atlas_desc.grid_pitch) / FVec2(atlas->getSize());
     const int width       = atlas->getSize().x / atlas_desc.grid_pitch.x;
@@ -220,46 +221,49 @@ void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, F
     uv_min += FVec2(atlas_desc.element_offset) / FVec2(atlas->getSize());
     const FVec2 uv_max = uv_min + (FVec2(atlas_desc.element_size) / FVec2(atlas->getSize()));
 
-    makeIcon(primitive, uv_min, uv_max, high_colour, low_colour, atlas);
+    makeIcon(primitive, uv_min, uv_max, high_colour, low_colour, atlas, layer);
 }
 
-void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas)
-{ makeIcon(primitive, uv_min, uv_max, tint, { 0, 0, 0, 0 }, atlas); }
+void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas,
+    uint32_t layer)
+{ makeIcon(primitive, uv_min, uv_max, tint, { 0, 0, 0, 0 }, atlas, layer); }
 
 void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
-    Texture atlas)
+    Texture atlas, uint32_t layer)
 {
     primitive->setGenerator(
-        [uv_min, uv_max, high_colour, low_colour, atlas](rgk::Texture& texture, rgk::Vertex* vbuffer,
+        [uv_min, uv_max, high_colour, low_colour, atlas, layer](rgk::Texture& texture, rgk::Vertex* vbuffer,
             rgk::FVec2 position, rgk::FVec2 size) -> size_t
         {
             if (!vbuffer) return 1;
 
             texture = atlas;
 
+            const float fflags = static_cast<float>(layer << 5);
+
             vbuffer[0] = {
-                {    position.x,    position.y,             0,             0 },
+                {    position.x,    position.y,             0,        fflags },
                 { high_colour.x, high_colour.y, high_colour.z, high_colour.w },
                 {  low_colour.x,  low_colour.y,  low_colour.z,  low_colour.w },
                 {      uv_min.x,      uv_min.y,        size.x,        size.y }
             };
 
             vbuffer[1] = {
-                { position.x + size.x,    position.y,             0,             0 },
+                { position.x + size.x,    position.y,             0,        fflags },
                 {       high_colour.x, high_colour.y, high_colour.z, high_colour.w },
                 {        low_colour.x,  low_colour.y,  low_colour.z,  low_colour.w },
                 {            uv_max.x,      uv_min.y,        size.x,        size.y }
             };
 
             vbuffer[2] = {
-                {    position.x, position.y + size.y,             0,             0 },
+                {    position.x, position.y + size.y,             0,        fflags },
                 { high_colour.x,       high_colour.y, high_colour.z, high_colour.w },
                 {  low_colour.x,        low_colour.y,  low_colour.z,  low_colour.w },
                 {      uv_min.x,            uv_max.y,        size.x,        size.y }
             };
 
             vbuffer[3] = {
-                { position.x + size.x, position.y + size.y,             0,             0 },
+                { position.x + size.x, position.y + size.y,             0,        fflags },
                 {       high_colour.x,       high_colour.y, high_colour.z, high_colour.w },
                 {        low_colour.x,        low_colour.y,  low_colour.z,  low_colour.w },
                 {            uv_max.x,            uv_max.y,        size.x,        size.y }
