@@ -59,34 +59,33 @@ void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_col
         });
 }
 
-void rgk::makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
-    GridAtlasDesc atlas_desc)
-{ makeText(primitive, text.data(), colour, { 0, 0, 0, 0 }, TextFormat(), atlas, atlas_desc); }
+void rgk::makeText(Primitive& primitive, const std::string& text, FVec4 colour, Atlas atlas)
+{ makeText(primitive, text.data(), colour, { 0, 0, 0, 0 }, TextFormat(), atlas); }
 
 void rgk::makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format,
-    Texture atlas, GridAtlasDesc atlas_desc)
-{ makeText(primitive, text.data(), colour, { 0, 0, 0, 0 }, format, atlas, atlas_desc); }
+    Atlas atlas)
+{ makeText(primitive, text.data(), colour, { 0, 0, 0, 0 }, format, atlas); }
 
 void rgk::makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
-    TextFormat format, Texture atlas, GridAtlasDesc atlas_desc)
-{ makeText(primitive, text.data(), foreground, background, format, atlas, atlas_desc); }
+    TextFormat format, Atlas atlas)
+{ makeText(primitive, text.data(), foreground, background, format, atlas); }
 
 void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background,
-    TextFormat format, Texture atlas, GridAtlasDesc atlas_desc)
+    TextFormat format, Atlas atlas)
 {
     primitive->setGenerator(
-        [chars = std::string(text), foreground, background, format, atlas, atlas_desc](Texture& texture,
+        [chars = std::string(text), foreground, background, format, atlas](Texture& texture,
             Vertex* vbuffer, FVec2 position, FVec2 size) -> size_t
         {
             if (!vbuffer) return chars.size();
 
-            texture = atlas;
+            texture = atlas.texture;
 
-            const FVec2 glyph_size      = FVec2(atlas_desc.element_size);
-            const FVec2 grid_frac       = FVec2(atlas_desc.grid_pitch) / FVec2(texture->getSize());
+            const FVec2 glyph_size      = FVec2(atlas.element_size);
+            const FVec2 grid_frac       = FVec2(atlas.grid_pitch) / FVec2(texture->getSize());
             const FVec2 glyph_frac      = glyph_size / FVec2(texture->getSize());
-            const FVec2 glyph_off       = FVec2(atlas_desc.element_offset) / FVec2(texture->getSize());
-            const int atlas_tiles_wide  = atlas->getSize().x / atlas_desc.grid_pitch.x;
+            const FVec2 glyph_off       = FVec2(atlas.element_offset) / FVec2(texture->getSize());
+            const int atlas_tiles_wide  = atlas.texture->getSize().x / atlas.grid_pitch.x;
             const FVec2 char_size       = glyph_size * (format.font_size / glyph_size.y);
             const size_t chars_per_line = static_cast<size_t>(
                 std::max(std::floor((size.x - char_size.x) / (char_size.x + format.char_spacing)), 0.0f) +
@@ -203,25 +202,23 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
         });
 }
 
-void rgk::makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc,
-    uint32_t layer)
-{ makeIcon(primitive, icon_index, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, atlas_desc, layer); }
+void rgk::makeIcon(Primitive& primitive, size_t icon_index, Atlas atlas, uint32_t layer)
+{ makeIcon(primitive, icon_index, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, layer); }
 
-void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas,
-    GridAtlasDesc atlas_desc, uint32_t layer)
-{ makeIcon(primitive, icon_index, tint, { 0, 0, 0, 0 }, atlas, atlas_desc, layer); }
+void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Atlas atlas, uint32_t layer)
+{ makeIcon(primitive, icon_index, tint, { 0, 0, 0, 0 }, atlas, layer); }
 
 void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour,
-    Texture atlas, GridAtlasDesc atlas_desc, uint32_t layer)
+    Atlas atlas, uint32_t layer)
 {
-    const FVec2 grid_frac = FVec2(atlas_desc.grid_pitch) / FVec2(atlas->getSize());
-    const int width       = atlas->getSize().x / atlas_desc.grid_pitch.x;
+    const FVec2 grid_frac = FVec2(atlas.grid_pitch) / FVec2(atlas.texture->getSize());
+    const int width       = atlas.texture->getSize().x / atlas.grid_pitch.x;
     FVec2 uv_min =
         grid_frac * FVec2{ static_cast<float>(icon_index % width), static_cast<float>(icon_index / width) };
-    uv_min += FVec2(atlas_desc.element_offset) / FVec2(atlas->getSize());
-    const FVec2 uv_max = uv_min + (FVec2(atlas_desc.element_size) / FVec2(atlas->getSize()));
+    uv_min += FVec2(atlas.element_offset) / FVec2(atlas.texture->getSize());
+    const FVec2 uv_max = uv_min + (FVec2(atlas.element_size) / FVec2(atlas.texture->getSize()));
 
-    makeIcon(primitive, uv_min, uv_max, high_colour, low_colour, atlas, layer);
+    makeIcon(primitive, uv_min, uv_max, high_colour, low_colour, atlas.texture, layer);
 }
 
 void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas,

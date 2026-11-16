@@ -294,8 +294,9 @@ struct TextFormat final
  * - element size of 8x16
  * - element offset of 1x1
  */
-struct GridAtlasDesc final
+struct Atlas final
 {
+    Texture texture;
     IVec2 grid_pitch;     // offset from the top-left of one element to the next
     IVec2 element_size;   // size of an element within a gridcell (excluding padding pixels)
     IVec2 element_offset; // offset of an element within a gridcell
@@ -361,7 +362,7 @@ public:
     Mesh createMesh();
 
     Texture getDefaultSliceAtlas() const;
-    Texture getDefaultFontAtlas() const;
+    Atlas getDefaultFontAtlas() const;
     Texture getDefaultIconAtlas() const;
 
     /**
@@ -381,19 +382,17 @@ void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture
 void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
     Texture atlas, uint32_t layer);
 
-void makeText(Primitive& primitive, const std::string& text, FVec4 colour, Texture atlas,
-    GridAtlasDesc atlas_desc);
-void makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format, Texture atlas,
-    GridAtlasDesc atlas_desc);
+void makeText(Primitive& primitive, const std::string& text, FVec4 colour, Atlas atlas);
+void makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format, Atlas atlas);
 void makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
-    TextFormat format, Texture atlas, GridAtlasDesc atlas_desc);
+    TextFormat format, Atlas atlas);
 void makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background, TextFormat format,
-    Texture atlas, GridAtlasDesc atlas_desc);
+    Atlas atlas);
 
-void makeIcon(Primitive& primitive, size_t icon_index, Texture atlas, GridAtlasDesc atlas_desc, uint32_t layer);
-void makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Texture atlas, GridAtlasDesc atlas_desc, uint32_t layer);
-void makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour, Texture atlas,
-    GridAtlasDesc atlas_desc, uint32_t layer);
+void makeIcon(Primitive& primitive, size_t icon_index, Atlas atlas, uint32_t layer);
+void makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Atlas atlas, uint32_t layer);
+void makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour, Atlas atlas,
+    uint32_t layer);
 void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas, uint32_t layer);
 void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
     Texture atlas, uint32_t layer);

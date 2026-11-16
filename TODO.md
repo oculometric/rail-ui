@@ -59,7 +59,7 @@
 - [x] provide default textures (font, slice, icons)
 - [x] extend slice selection to icon generator
 - [ ] shortcut bindings
-- [ ] merge atlasdesc and texture into 'atlas'
+- [x] merge atlasdesc and texture into 'atlas'
 
 - [ ] widget system
     - create, destroy

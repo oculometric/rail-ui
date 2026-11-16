@@ -36,7 +36,14 @@ Mesh Graphics_t::createMesh() { return std::shared_ptr<Mesh_t>(new Mesh_t()); }
 
 Texture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
 
-Texture Graphics_t::getDefaultFontAtlas() const { return default_font_atlas; }
+Atlas Graphics_t::getDefaultFontAtlas() const
+{
+    return {
+        default_font_atlas, { 10, 18 },
+         {  8, 16 },
+         {  1,  1 }
+    };
+}
 
 Texture Graphics_t::getDefaultIconAtlas() const { return default_icon_atlas; }
 

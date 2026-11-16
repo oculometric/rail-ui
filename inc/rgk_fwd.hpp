@@ -24,7 +24,7 @@ enum BorderFlags : uint8_t;
 enum Align : uint8_t;
 enum TextFlags : uint8_t;
 struct TextFormat;
-struct GridAtlasDesc;
+struct Atlas;
 typedef std::shared_ptr<class Graphics_t> Graphics;
 
 enum InputModifier : uint8_t;

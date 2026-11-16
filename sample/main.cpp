@@ -1,6 +1,6 @@
 // #include "../art/generated/adelphe_floreal_bold.hpp"
 // #include "../art/generated/adelphe_floreal_regular.hpp"
-#include "../art/generated/font_IBM_VGA.hpp"
+// #include "../art/generated/font_IBM_VGA.hpp"
 #include "../art/generated/icon.hpp"
 // // #include "../art/generated/roboto_mono_bold.hpp"
 // // #include "../art/generated/roboto_mono_regular.hpp"
@@ -27,27 +27,6 @@ int main()
         c->setAspectRatioLock(4, 3);
         c->setIcon(icon_data, 128, 128);
 
-        // std::vector<unsigned char> combined_slice_atlas;
-        // combined_slice_atlas.resize(24 * 24 * 4 * 3);
-        // memcpy(combined_slice_atlas.data(), slice_a_data, 24 * 24 * 4);
-        // memcpy(combined_slice_atlas.data() + (24 * 24 * 4 * 1), slice_b_data, 24 * 24 * 4);
-        // memcpy(combined_slice_atlas.data() + (24 * 24 * 4 * 2), slice_c_data, 24 * 24 * 4);
-
-        // rgk::Texture slice_atlas = c->getGraphics()->createTexture();
-        // slice_atlas->upload(combined_slice_atlas.data(), 24, 24, 3);
-        // rgk::Texture ibm_atlas = c->getGraphics()->createTexture();
-        // ibm_atlas->upload(font_IBM_VGA_data, 320, 144);
-        rgk::GridAtlasDesc default_atlas_desc = {
-            { 10, 18 },
-            {  8, 16 },
-            {  1,  1 }
-        };
-
-        // rgk::GridAtlasDesc default_atlas_desc = {
-        //     { 16, 28 },
-        //     { 14, 24 },
-        //     {  1,  2 }
-        // };
         rgk::Texture bunny = c->getGraphics()->createTexture();
         bunny->upload(icon_data, 128, 128);
         // rgk::Texture line_atlas = c->getGraphics()->createTexture();
@@ -82,7 +61,7 @@ int main()
         t1->position = { 204, 24 };
         t1->size     = { 92, 16 };
         rgk::makeText(t1, "unpressed", { 0, 0, 0, 1 }, rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER },
-            c->getGraphics()->getDefaultFontAtlas(), default_atlas_desc);
+            c->getGraphics()->getDefaultFontAtlas());
         s2->position = { 300, 20 };
         s2->size     = { 100, 24 };
         rgk::makeSlicebox(s2, rgk::BORDERS_ALL, { 1.0f, 1.0f, 1.0f, 1.0f },
@@ -90,7 +69,7 @@ int main()
         t2->position = { 304, 24 };
         t2->size     = { 92, 16 };
         rgk::makeText(t2, "pressed", { 0, 0, 0, 1 }, rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER },
-            c->getGraphics()->getDefaultFontAtlas(), default_atlas_desc);
+            c->getGraphics()->getDefaultFontAtlas());
 
         auto b1      = c->getGraphics()->createPrimitive();
         b1->position = { 190, 10 };
@@ -110,7 +89,7 @@ int main()
             "The quick brown fox jumps over the lazy dog!?@#$%^&*()-=_+[];:'\",.<>/?\\|~`1234567890",
             { 0, 0, 0, 1 },
             rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_WRAP | rgk::TEXT_FLAGS_ITALIC },
-            c->getGraphics()->getDefaultFontAtlas(), default_atlas_desc);
+            c->getGraphics()->getDefaultFontAtlas());
 
         auto p4      = c->getGraphics()->createPrimitive();
         p4->position = { 0, 232 };
@@ -118,7 +97,7 @@ int main()
         rgk::makeText(p4, "Hello, World!\n\nthis is the RGK toolkit\nmade by cassette <3",
             { 1.0f, 0.6f, 0.0f, 1.0f }, { 0.008f, 0.016f, 0.078f, 1.0f },
             rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f },
-            c->getGraphics()->getDefaultFontAtlas(), default_atlas_desc);
+            c->getGraphics()->getDefaultFontAtlas());
 
         auto i1      = c->getGraphics()->createPrimitive();
         i1->position = { 200, 50 };
