@@ -27,24 +27,6 @@ enum Cursor : uint8_t
     CURSOR_MAX_ENUM   // invalid cursor type used for iterating the enum
 };
 
-class Application_t
-{
-private:
-    std::weak_ptr<Context_t> context;
-
-public:
-    Application_t() = default;
-    Application_t& operator=(const Application_t&) = delete;
-    Application_t(const Application_t&) = delete;
-    virtual ~Application_t() = default;
-
-    virtual void update();
-    virtual bool windowClosing() { return true; }
-    virtual static bool wantsTransparentFramebuffer() { return false; }
-
-    Context getContext() const;
-};
-
 class Context_t final
 {
 private:
@@ -55,6 +37,9 @@ private:
 
     bool window_should_close = false;
     bool window_is_minimised = false;
+    
+    std::function<void()> update_callback;
+    std::function<bool()> window_close_callback;
 
     Context_t* parent_context = nullptr;
     bool is_modal             = false;
@@ -65,12 +50,8 @@ private:
     // Audio audio_module;
     Metrics metrics_manager;
 
-    // TODO: context needs to create application (after its own initialisation?) and point them to one another. create probably shouldnt accept an already initialised app, but maybe it should accept command line params
-    Application application;
-
 public:
-    template<typename T>
-    static Context create();
+    static Context create(bool transparent_framebuffer);
     Context_t& operator=(const Context_t&) = delete;
     Context_t(const Context_t&)            = delete;
     ~Context_t();
@@ -91,6 +72,9 @@ public:
     void writeClipboard(const std::string& value);
     std::string readClipboard();
 
+    void setUpdateCallback(std::function<void()> callback);
+    void setCloseCallback(std::function<bool()> callback);
+
     Context spawnChild(bool modal);
 
     void start();
@@ -101,7 +85,7 @@ public:
     Metrics getMetrics() const;
 
 private:
-    Context_t(Application app, Context_t* parent = nullptr);
+    Context_t(bool transparent_framebuffer, Context_t* parent = nullptr);
 
     bool doWindowEvents();
     void doInput();
