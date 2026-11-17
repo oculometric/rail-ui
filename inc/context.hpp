@@ -34,6 +34,7 @@ private:
     IVec2 window_size  = { 0, 0 };
     std::array<GLFWcursor*, CURSOR_MAX_ENUM> cursors;
     bool has_transparent_framebuffer = false;
+    float refresh_rate_limit = 0.0f;
 
     bool window_should_close = false;
     bool window_is_minimised = false;
@@ -65,6 +66,7 @@ public:
     void setAspectRatioLock(int width, int height);
     void clearAspectRatioLock();
     void setCursor(Cursor type);
+    void setRefreshRateLimit(float milliseconds);
 
     IVec2 getSize() const;
     bool isMinimised() const;
