@@ -7,8 +7,10 @@
 #include <unordered_map>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+#include <chrono>
 #include <glad.h>
 #include <stdexcept>
+#include <thread>
 
 using namespace rgk;
 
@@ -85,11 +87,11 @@ void Context_t::start()
         if (!window_is_minimised) doGraphics();
         metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, true);
         metrics_manager->tickFrame();
-        
+
         float active_duration = metrics_manager->queryTimerMetric(METRIC_TIME_INPUT_TO_SCREEN);
-        float underflow = refresh_rate_limit - active_duration;
+        float underflow       = refresh_rate_limit - active_duration;
         if (underflow > 0.0f)
-            std::this_thread::sleep_for(std::chrono::milliseconds(underflow));
+            std::this_thread::sleep_for(std::chrono::duration<float, std::milli>(underflow));
     }
 }
 

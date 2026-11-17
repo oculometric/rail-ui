@@ -26,6 +26,7 @@ int main()
         c->setCursor(rgk::CURSOR_HAND);
         c->setAspectRatioLock(4, 3);
         c->setIcon(icon_data, 128, 128);
+        c->setRefreshRateLimit(0.0f);
 
         rgk::Texture bunny = c->getGraphics()->createTexture();
         bunny->upload(icon_data, 128, 128);
