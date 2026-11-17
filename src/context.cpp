@@ -48,6 +48,8 @@ void Context_t::clearAspectRatioLock() { glfwSetWindowAspectRatio(window, GLFW_D
 
 void Context_t::setCursor(Cursor type) { glfwSetCursor(window, cursors[type]); }
 
+void Context_t::setRefreshRateLimit(float milliseconds) { refresh_rate_limit = milliseconds; }
+
 IVec2 Context_t::getSize() const { return window_size; }
 
 bool Context_t::isMinimised() const { return window_is_minimised; }
@@ -75,7 +77,6 @@ void Context_t::start()
 
     while (!window_should_close)
     {
-        metrics_manager->tickFrame();
         metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, false);
         doWindowEvents();
         if (!window_is_minimised) doInput();
@@ -83,6 +84,9 @@ void Context_t::start()
         doAudio();
         if (!window_is_minimised) doGraphics();
         metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, true);
+        metrics_manager->tickFrame();
+        
+        // TODO: wait until at least refresh_rate_limit milliseconds have passed since the last frame (metrics manager input-to-screen)
     }
 }
 
