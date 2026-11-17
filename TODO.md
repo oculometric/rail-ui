@@ -61,7 +61,7 @@
 - [x] merge atlasdesc and texture into 'atlas'
 
 - [ ] rearrange update loop so that the owner of the context handles it (rather than being an integrated loop)
-- [ ] framerate limiting functionality
+- [x] framerate limiting functionality
 - [ ] shortcut bindings
     - global, handled by input
     - specify a trigger key + modifiers (maybe support chorded commands!)
