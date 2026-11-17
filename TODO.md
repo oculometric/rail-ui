@@ -60,7 +60,7 @@
 - [x] extend slice selection to icon generator
 - [x] merge atlasdesc and texture into 'atlas'
 
-- [ ] rearrange update loop so that the owner of the context handles it (rather than being an integrated loop)
+- [x] rearrange update loop so that the owner of the context handles it (rather than being an integrated loop)
 - [x] framerate limiting functionality
 - [ ] shortcut bindings
     - global, handled by input
@@ -107,6 +107,7 @@
 - [ ] default icon pack
 - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
 - [ ] can we generate the atlases dynamically at runtime to save on exe size?
+- [ ] that framerate limiter sucks.
 
 # milestone 4
 - [ ] ui widgets

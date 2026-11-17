@@ -40,9 +40,6 @@ private:
     bool window_is_minimised = false;
     bool already_running     = false;
 
-    std::function<void()> update_callback;
-    std::function<bool()> window_close_callback;
-
     Context_t* parent_context = nullptr;
     bool is_modal             = false;
     std::vector<Context> child_contexts;
@@ -71,17 +68,16 @@ public:
     IVec2 getSize() const;
     bool isMinimised() const;
     bool hasTransparentFramebuffer() const;
+    bool isClosing() const;
 
     void writeClipboard(const std::string& value);
     std::string readClipboard();
 
-    void setUpdateCallback(std::function<void()> callback);
-    void setCloseCallback(std::function<bool()> callback);
-
     Context spawnChild(bool modal);
 
-    void start();
-    void close();
+    void update();
+    void requestClose();
+    void rejectClose();
 
     Graphics getGraphics() const;
     Input getInput() const;
@@ -92,7 +88,6 @@ private:
 
     bool doWindowEvents();
     void doInput();
-    void doUpdate();
     void doAudio();
     void doGraphics();
 

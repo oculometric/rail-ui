@@ -110,33 +110,33 @@ int main()
         line->size     = { 1, 1 };
         rgk::makeLine(line, { 10, 10 }, { 100, 150 }, { 0, 1, 0, 1 }, 3.0f);
 
-        float colour_scroll = 0.8f;
-        c->setUpdateCallback(
-            [&]()
-            {
-                float t =
-                    static_cast<float>(
-                        (std::chrono::system_clock::now().time_since_epoch().count() / 1000) & 0xFFFFFFFF) /
-                    200000.0f;
-                rgk::makeImage(i1, { 0.5f * std::sin(t) + 0.5f, 0.5f * std::cos(t / 2.0f) + 0.5f, 1, 1 },
-                    bunny);
+        float colour_scroll  = 0.8f;
+        bool complexity_view = false;
 
-                if (c->getInput()->isButtonDown(rgk::MOUSE_LEFT))
-                    c->writeClipboard("big balls test string");
+        while (!c->isClosing())
+        {
+            c->update();
 
-                colour_scroll += c->getInput()->getScrollDelta() * 0.05f;
-                colour_scroll = std::clamp(colour_scroll, 0.0f, 1.0f);
-                c->getGraphics()->setClearColour({ colour_scroll, colour_scroll, colour_scroll });
+            float t =
+                static_cast<float>(
+                    (std::chrono::system_clock::now().time_since_epoch().count() / 1000) & 0xFFFFFFFF) /
+                200000.0f;
+            rgk::makeImage(i1, { 0.5f * std::sin(t) + 0.5f, 0.5f * std::cos(t / 2.0f) + 0.5f, 1, 1 },
+                bunny);
 
-                static bool complexity_view = false;
-                if (c->getInput()->wasButtonReleased(static_cast<rgk::InputButton>('D')).isValid())
-                    c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
-                rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
-                c->getInput()->clearQueue();
+            if (c->getInput()->isButtonDown(rgk::MOUSE_LEFT)) c->writeClipboard("big balls test string");
 
-                std::cout << c->getMetrics()->getSummary() << std::endl;
-            });
-        c->start();
+            colour_scroll += c->getInput()->getScrollDelta() * 0.05f;
+            colour_scroll = std::clamp(colour_scroll, 0.0f, 1.0f);
+            c->getGraphics()->setClearColour({ colour_scroll, colour_scroll, colour_scroll });
+
+            if (c->getInput()->wasButtonReleased(static_cast<rgk::InputButton>('D')).isValid())
+                c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
+            rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
+            c->getInput()->clearQueue();
+
+            std::cout << c->getMetrics()->getSummary() << std::endl;
+        }
 
         s1.reset();
         t1.reset();

@@ -58,6 +58,8 @@ bool Context_t::isMinimised() const { return window_is_minimised; }
 
 bool Context_t::hasTransparentFramebuffer() const { return has_transparent_framebuffer; }
 
+bool Context_t::isClosing() const { return window_should_close; }
+
 void Context_t::writeClipboard(const std::string& value) { glfwSetClipboardString(nullptr, value.c_str()); }
 
 std::string Context_t::readClipboard()
@@ -67,35 +69,26 @@ std::string Context_t::readClipboard()
     return "";
 }
 
-void Context_t::setUpdateCallback(std::function<void()> callback) { update_callback = callback; }
-
-void Context_t::setCloseCallback(std::function<bool()> callback) { window_close_callback = callback; }
-
-void Context_t::start()
+void Context_t::update()
 {
-    if (already_running) return;
-    already_running = true;
     if (parent_context != nullptr) return;
 
-    while (!window_should_close)
-    {
-        metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, false);
-        doWindowEvents();
-        if (!window_is_minimised) doInput();
-        doUpdate();
-        doAudio();
-        if (!window_is_minimised) doGraphics();
-        metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, true);
-        metrics_manager->tickFrame();
+    metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, false);
+    doWindowEvents();
+    if (!window_is_minimised) doInput();
+    doAudio();
+    if (!window_is_minimised) doGraphics();
+    metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, true);
+    metrics_manager->tickFrame();
 
-        float active_duration = metrics_manager->queryTimerMetric(METRIC_TIME_INPUT_TO_SCREEN);
-        float underflow       = refresh_rate_limit - active_duration;
-        if (underflow > 0.0f)
-            std::this_thread::sleep_for(std::chrono::duration<float, std::milli>(underflow));
-    }
+    float active_duration = metrics_manager->queryTimerMetric(METRIC_TIME_INPUT_TO_SCREEN);
+    float underflow       = refresh_rate_limit - active_duration;
+    if (underflow > 0.0f) std::this_thread::sleep_for(std::chrono::duration<float, std::milli>(underflow));
 }
 
-void Context_t::close() { window_should_close = true; }
+void Context_t::requestClose() { window_should_close = true; }
+
+void Context_t::rejectClose() { window_should_close = false; }
 
 Graphics Context_t::getGraphics() const { return graphics_module; }
 
@@ -224,7 +217,6 @@ bool Context_t::doWindowEvents()
             it            = child_contexts.erase(it);
             continue;
         }
-        child->doUpdate();
         if (!child->window_is_minimised) child->doInput();
         child->doAudio();
         if (!child->window_is_minimised) child->doGraphics();
@@ -232,11 +224,7 @@ bool Context_t::doWindowEvents()
     }
 
     if ((glfwWindowShouldClose(window) || window_should_close) && !has_modal_child)
-    {
-        if (window_close_callback) window_should_close = window_close_callback();
-        else
-            window_should_close = true;
-    }
+        window_should_close = true;
     glfwSetWindowShouldClose(window, window_should_close);
 
     glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
@@ -251,13 +239,6 @@ void Context_t::doInput()
     glfwGetCursorPos(window, &x, &y);
     input_module->update(FVec2(x, y));
     metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, true);
-}
-
-void Context_t::doUpdate()
-{
-    metrics_manager->timer(METRIC_TIME_UPDATE_EXECUTION, false);
-    if (update_callback) update_callback();
-    metrics_manager->timer(METRIC_TIME_UPDATE_EXECUTION, true);
 }
 
 void Context_t::doAudio()
