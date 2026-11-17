@@ -69,6 +69,8 @@ void Context_t::setCloseCallback(std::function<bool()> callback) { window_close_
 
 void Context_t::start()
 {
+    if (already_running) return;
+    already_running = true;
     if (parent_context != nullptr) return;
 
     while (!window_should_close)

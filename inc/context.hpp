@@ -3,9 +3,9 @@
 #include "rgk_fwd.hpp"
 #include "vector.hpp"
 
+#include <array>
 #include <functional>
 #include <string>
-#include <array>
 
 struct GLFWwindow;
 struct GLFWcursor;
@@ -37,7 +37,8 @@ private:
 
     bool window_should_close = false;
     bool window_is_minimised = false;
-    
+    bool already_running     = false;
+
     std::function<void()> update_callback;
     std::function<bool()> window_close_callback;
 

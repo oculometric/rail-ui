@@ -60,12 +60,8 @@
 - [x] extend slice selection to icon generator
 - [x] merge atlasdesc and texture into 'atlas'
 
-- [ ] sensible shutdown (window closes, destroy application resources)
-    - initialiser
-    - destructor
-    - update
-    - context can alternatively be created by calling a templated create with your application class. is this sensible? does this even make sense? who would do that? what the fuck?
-    - if context has an application, callbacks are fired on that specific class! context fire-callback system i think (used by input for shortcuts and buttons etc)
+- [ ] rearrange update loop so that the owner of the context handles it (rather than being an integrated loop)
+- [ ] framerate limiting functionality
 - [ ] shortcut bindings
     - global, handled by input
     - specify a trigger key + modifiers (maybe support chorded commands!)
