@@ -30,6 +30,7 @@ typedef std::shared_ptr<class Graphics_t> Graphics;
 enum InputModifier : uint8_t;
 enum InputButton : uint32_t;
 struct InputEvent;
+typedef std::shared_ptr<class Shortcut_t> Shortcut;
 typedef std::shared_ptr<class Input_t> Input;
 
 enum Cursor : uint8_t;

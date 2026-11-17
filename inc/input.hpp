@@ -5,6 +5,7 @@
 
 #include <queue>
 #include <set>
+#include <functional>
 
 namespace rgk
 {
@@ -120,6 +121,38 @@ struct InputEvent final
     bool isUnicodeEvent() const { return is_unicode_point; }
 };
 
+class Shortcut_t final
+{
+    friend class Input_t;
+
+private:
+    Input_t* owner = nullptr;
+
+    InputButton trigger_key    = KEY_NONE;
+    InputModifier trigger_mods = MODIFIER_NONE;
+    std::function<bool()> trigger_condition;
+
+    std::function<void()> callback;
+
+public:
+    Shortcut_t& operator=(const Shortcut_t&) = delete;
+    Shortcut_t(const Shortcut_t&)            = delete;
+    ~Shortcut_t();// TODO: release on destruct
+
+    void configure(InputButton trigger, InputModifier mods, std::function<void()> callback_func, std::function<bool()> condition = nullptr);
+    void setTrigger(InputButton trigger, InputModifier mods);// TODO: trigger
+    void setCallback(std::function<void()> callback_func); // TODO: callback
+    void setCondition(std::function<bool()> condition); // TODO: condition
+
+    void fire(bool override_condition = true);// TODO: manual fire
+    // TODO: chorded/sequenced inputs
+
+private:
+    Shortcut_t(Input_t* context);// TODO: register with input context
+
+    void check(); // TODO: check for trigger, call fire if met, consume
+};
+
 class Input_t final
 {
     friend class Context_t;
@@ -145,6 +178,8 @@ public:
     float getScrollDelta() const;
     InputEvent wasButtonPressed(InputButton button) const;
     InputEvent wasButtonReleased(InputButton button) const;
+
+    Shortcut createShortcut();
 
     InputEvent getNextEvent();
 

@@ -142,8 +142,8 @@ public:
     FVec2 size     = { 32, 32 }; // intended size of the primitive
 
 private:
-    Graphics_t* owner;     // graphics context which owns this primitive
-    size_t ordering_index; // index used for ordering primitives during draw call generation
+    Graphics_t* owner     = nullptr; // graphics context which owns this primitive
+    size_t ordering_index = 0;       // index used for ordering primitives during draw call generation
 
     bool visible     = true;              // if false, dummy geometry will be generated instead
     FVec2 clip_start = { -1e10, -1e10 };  // clipping box top-left specified in local (pre-transform) space
