@@ -1,4 +1,4 @@
-#include "component.hpp"
+#include "widget.hpp"
 
 using namespace rgk;
 

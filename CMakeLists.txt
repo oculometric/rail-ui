@@ -100,9 +100,9 @@ set(HDR_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/inc/input.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/inc/graphics.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/inc/audio.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/context.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/component.hpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/inc/style.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/inc/context.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/inc/widget.hpp"
 )
 foreach(file IN LISTS HDR_FILES)
     get_file_content(${file} COMBINED_FILE)

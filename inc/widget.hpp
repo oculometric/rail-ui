@@ -149,9 +149,52 @@ private:
     void takeOwnership(Widget_t* new_owner);
 };
 
-class Widget_t final
+class Widget_t
 {
-    // TODO: widget
+private:
+    Transform transform;
+    std::weak_ptr<Context_t> context;
+
+public:
+    Widget create(std::weak_ptr<Context_t> context);
+    Widget_t()                                 = delete;
+    Widget_t& operator=(const Widget_t& other) = delete;
+    Widget_t(const Widget_t& other)            = delete;
+    virtual ~Widget_t()                        = default;
+
+    // TODO: external functions which make the widget behave like a canvas
+    void update(); // TODO: runs update, does input checking, runs redraw (in what order?) for the whole
+                   // hierarchy
+
+    Context getContext() const;
+    Transform& getTransform() const;
+    Transform& getTransform();
+
+protected:
+    // TODO: basic stuff
+    Widget_t(std::weak_ptr<Context_t> context);
+
+    virtual void doUpdate() {}
+    virtual void doRedraw() {}
+
+    virtual void mousePressed(InputButton button, FVec2 local_position) {}
+    virtual void mouseReleased(InputButton button, FVec2 local_position) {}
+    virtual void mouseClicked(InputButton button, FVec2 local_position) {}
+
+    virtual void mouseEntered() {}
+    virtual void mouseExited() {}
+    virtual void mouseMoved(FVec2 delta) {}
+    virtual void mouseDragged(FVec2 delta, InputButton button) {}
+
+    virtual void keyPressed(InputButton key) {}
+    virtual void keyReleased(InputButton key) {}
+    virtual void keyRepeated(InputButton key) {}
+
+    virtual void charInput(unsigned int character) {}
+
+    // TODO: focus - isFocusable, capturesFocusAdvance
+    // TODO: cursors - wantsCursorChange, desiredCursor
+    // TODO: arrange - preferred size, custom arrange
 };
 
 } // namespace rgk
