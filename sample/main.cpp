@@ -113,6 +113,14 @@ int main()
         float colour_scroll  = 0.8f;
         bool complexity_view = false;
 
+        rgk::Shortcut s = c->getInput()->createShortcut();
+        s->configure(rgk::InputButton('Q'), rgk::MODIFIER_CTRL | rgk::MODIFIER_SHIFT,
+            [&]()
+            {
+                std::cout << "goodbye!" << std::endl;
+                c->requestClose();
+            });
+
         while (!c->isClosing())
         {
             c->update();
@@ -138,6 +146,7 @@ int main()
             std::cout << c->getMetrics()->getSummary() << std::endl;
         }
 
+        s.reset();
         s1.reset();
         t1.reset();
         s2.reset();

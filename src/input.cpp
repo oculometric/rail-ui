@@ -32,6 +32,13 @@ InputEvent Input_t::wasButtonReleased(InputButton button) const
     return InputEvent{ KEY_NONE };
 }
 
+Shortcut Input_t::createShortcut()
+{
+    Shortcut_t* ptr = new Shortcut_t(this);
+    allocated_shortcuts.push_back(ptr);
+    return std::shared_ptr<Shortcut_t>(ptr);
+}
+
 InputEvent Input_t::getNextEvent()
 {
     if (pending_events.empty()) return InputEvent{ KEY_NONE };
@@ -64,6 +71,22 @@ void Input_t::update(FVec2 mouse_position)
         if (evt.isPressed() || evt.isRepeating()) currently_held_buttons.insert(evt.key);
         else
             currently_held_buttons.erase(evt.key);
+    }
+
+    for (auto it = pending_events.begin(); it != pending_events.end();)
+    {
+        bool consume = false;
+        for (const auto& shortcut : allocated_shortcuts)
+        {
+            if (shortcut->check(*it))
+            {
+                consume = true;
+                break;
+            }
+        }
+        if (consume) it = pending_events.erase(it);
+        else
+            ++it;
     }
 
     owner.lock()->getMetrics()->counter(METRIC_COUNT_INPUTS_HANDLED, pending_events.size());

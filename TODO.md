@@ -62,7 +62,7 @@
 
 - [x] rearrange update loop so that the owner of the context handles it (rather than being an integrated loop)
 - [x] framerate limiting functionality
-- [ ] shortcut bindings
+- [x] shortcut bindings
     - global, handled by input
     - specify a trigger key + modifiers (maybe support chorded commands!)
     - can be specified with a predicate (only execute when true)
@@ -102,7 +102,7 @@
     - consecutive primitives with the same texture get combined together into one mesh
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
 - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
-- [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!!)
+- [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 - [ ] dirty flagging system for widgets/transforms/primitives
 - [ ] default icon pack
 - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators

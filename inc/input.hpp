@@ -3,9 +3,9 @@
 #include "rgk_fwd.hpp"
 #include "vector.hpp"
 
+#include <functional>
 #include <queue>
 #include <set>
-#include <functional>
 
 namespace rgk
 {
@@ -26,6 +26,12 @@ enum InputModifier : uint8_t
 
 inline InputModifier operator|(InputModifier a, InputModifier b)
 { return static_cast<InputModifier>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+
+inline InputModifier operator&(InputModifier a, InputModifier b)
+{ return static_cast<InputModifier>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
+
+inline InputModifier operator~(InputModifier a)
+{ return static_cast<InputModifier>(~static_cast<uint8_t>(a)); }
 
 enum InputButton : uint32_t
 {
@@ -137,25 +143,26 @@ private:
 public:
     Shortcut_t& operator=(const Shortcut_t&) = delete;
     Shortcut_t(const Shortcut_t&)            = delete;
-    ~Shortcut_t();// TODO: release on destruct
+    ~Shortcut_t();
 
-    void configure(InputButton trigger, InputModifier mods, std::function<void()> callback_func, std::function<bool()> condition = nullptr);
-    void setTrigger(InputButton trigger, InputModifier mods);// TODO: trigger
-    void setCallback(std::function<void()> callback_func); // TODO: callback
-    void setCondition(std::function<bool()> condition); // TODO: condition
+    void configure(InputButton trigger, InputModifier mods, std::function<void()> callback_func,
+        std::function<bool()> condition = nullptr);
+    void setTrigger(InputButton trigger, InputModifier mods);
+    void setCallback(std::function<void()> callback_func);
+    void setCondition(std::function<bool()> condition);
 
-    void fire(bool override_condition = true);// TODO: manual fire
-    // TODO: chorded/sequenced inputs
+    void fire(bool override_condition = true);
 
 private:
-    Shortcut_t(Input_t* context);// TODO: register with input context
+    Shortcut_t(Input_t* context);
 
-    void check(); // TODO: check for trigger, call fire if met, consume
+    bool check(const InputEvent& event);
 };
 
 class Input_t final
 {
     friend class Context_t;
+    friend class Shortcut_t;
 
 private:
     std::weak_ptr<Context_t> owner; // overall context which owns this input context
@@ -165,6 +172,7 @@ private:
     FVec2 scroll_delta_last   = FVec2{ 0, 0 };
     std::deque<InputEvent> pending_events;
     std::set<InputButton> currently_held_buttons;
+    std::vector<Shortcut_t*> allocated_shortcuts;
 
 public:
     Input_t& operator=(const Input_t&) = delete;
