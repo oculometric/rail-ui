@@ -3,3 +3,4 @@ export
 art/generated
 *.kra~
 *.png~
+perf.data*

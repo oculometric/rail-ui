@@ -95,6 +95,7 @@
 - [x] multiple textures in the shader for fewer rebinds/draws?
 - [ ] skip rebuilding geometry where possible
     - [ ] skip primitive generate if the primitive is unmodified?
+    - [ ] is it worth it to keep geometry around on the CPU? higher memory cost, lower compute cost when regenerating
     - [ ] skip primitive sort if possible
     - [ ] skip mesh upload if everything is unmodified
     - [x] skip mesh realloc
