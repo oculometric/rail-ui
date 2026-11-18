@@ -26,7 +26,6 @@ std::string Metrics_t::getSummary() const
 {
     const float metric_frametime   = queryTimerMetric(METRIC_FRAMETIME);
     const float metric_input       = queryTimerMetric(METRIC_TIME_INPUT_PROCESSING);
-    const float metric_update      = queryTimerMetric(METRIC_TIME_UPDATE_EXECUTION);
     const float metric_audio       = queryTimerMetric(METRIC_TIME_AUDIO_PROCESSING);
     const float metric_graphics    = queryTimerMetric(METRIC_TIME_GRAPHICS_PROCESSING);
     const size_t metric_primitives = queryCounterMetric(METRIC_COUNT_PRIMITIVES_EVALUATED);
@@ -39,11 +38,11 @@ std::string Metrics_t::getSummary() const
 | latency:                 {:6.3f}ms               |
 |                                                 |
 | input processing:        {:6.3f}ms ({:5.2f}%)      |
-| update execution:        {:6.3f}ms ({:5.2f}%)      |
 | audio processing:        {:6.3f}ms ({:5.2f}%)      |
 | graphics processing:     {:6.3f}ms ({:5.2f}%)      |
 |     primitive sorting:   {:6.3f}ms               |
 |     geometry assembling: {:6.3f}ms               |
+|     draw call batching:  {:6.3f}ms               |
 | rendering:               {:6.3f}ms               |
 |                                                 |
 | input events:            {:8d}               |
@@ -54,10 +53,10 @@ std::string Metrics_t::getSummary() const
 |_________________________________________________|
 )",
         metric_frametime, queryTimerMetric(METRIC_TIME_INPUT_TO_SCREEN), metric_input,
-        metric_input * 100.0f / metric_frametime, metric_update, metric_update * 100.0f / metric_frametime,
+        metric_input * 100.0f / metric_frametime,
         metric_audio, metric_audio * 100.0f / metric_frametime, metric_graphics,
         metric_graphics * 100.0f / metric_frametime, queryTimerMetric(METRIC_TIME_PRIMITIVE_SORTING),
-        queryTimerMetric(METRIC_TIME_GEOMETRY_ASSEMBLING), queryTimerMetric(METRIC_TIME_RENDERING),
+        queryTimerMetric(METRIC_TIME_GEOMETRY_ASSEMBLING), queryTimerMetric(METRIC_TIME_DRAW_BATCHING), queryTimerMetric(METRIC_TIME_RENDERING),
         queryCounterMetric(METRIC_COUNT_INPUTS_HANDLED), queryCounterMetric(METRIC_COUNT_AUDIOS_TICKED),
         metric_primitives, metric_draws, metric_prims_saved, queryCounterMetric(METRIC_COUNT_WIDGETS_UPDATED));
 }

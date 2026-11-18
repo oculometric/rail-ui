@@ -92,13 +92,13 @@
     - would not work for transparency though....
     - dither option for rendering (as opposed to blending) would allow this though
 - [ ] rounded line support? more advanced line support?
-- [ ] multiple textures in the shader for fewer rebinds/draws?
+- [x] multiple textures in the shader for fewer rebinds/draws?
 - [ ] skip rebuilding geometry where possible
     - [ ] skip primitive generate if the primitive is unmodified?
     - [ ] skip primitive sort if possible
     - [ ] skip mesh upload if everything is unmodified
     - [x] skip mesh realloc
-- [ ] draw call batching
+- [x] draw call batching
     - consecutive primitives with the same texture get combined together into one mesh
     - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
 - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas

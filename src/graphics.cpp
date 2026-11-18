@@ -123,7 +123,21 @@ void Graphics_t::render()
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_GEOMETRY_ASSEMBLING, true);
 
-    // TODO: merge/batch neighbouring draw calls
+    owner.lock()->getMetrics()->timer(METRIC_TIME_DRAW_BATCHING, false);
+
+    // merge/batch neighbouring draw calls
+    for (auto it = draws.begin(); it != draws.end() - 1;)
+    {
+        if ((it->texture == (it + 1)->texture) && (it->quad_start + it->quad_count == (it + 1)->quad_start))
+        {
+            it->quad_count += (it + 1)->quad_count;
+            it = draws.erase(it + 1);
+        }
+        else
+            ++it;
+    }
+
+    owner.lock()->getMetrics()->timer(METRIC_TIME_DRAW_BATCHING, true);
 
     // execute draw calls
     for (const auto& draw : draws)
