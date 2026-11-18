@@ -49,6 +49,8 @@ private:
     // Audio audio_module;
     Metrics metrics_manager;
 
+    Widget root_widget;
+
 public:
     static Context create(bool transparent_framebuffer);
     Context_t& operator=(const Context_t&) = delete;

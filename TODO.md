@@ -67,6 +67,11 @@
     - specify a trigger key + modifiers (maybe support chorded commands!)
     - can be specified with a predicate (only execute when true)
     - fires a specified callback/lambda
+
+- [ ] can we generate the atlases dynamically at runtime to save on exe size?
+- [ ] clean up use of weak/raw ptrs
+- [ ] documentation
+
 - [ ] widget system
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
@@ -81,9 +86,7 @@
     - set active, visible
     - child add, remove, list
     - get desired cursor
-    
-- [ ] documentation
-- [ ] clean up use of weak/raw ptrs
+    - [ ] documentation
 
 # milestone 3
 - [ ] README.md
@@ -107,8 +110,8 @@
 - [ ] dirty flagging system for widgets/transforms/primitives
 - [ ] default icon pack
 - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
-- [ ] can we generate the atlases dynamically at runtime to save on exe size?
 - [ ] that framerate limiter sucks.
+- [ ] easy transform construction
 
 # milestone 4
 - [ ] ui widgets

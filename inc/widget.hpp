@@ -138,8 +138,9 @@ public:
     size_t countChildren() const;
     Transform* getChild(size_t index) const;
 
-    void setParent(Transform* other);
+    void setParent(Transform* other); // TODO: you CANNOT parent to a widget in a different context! 
     void addChild(Transform* other);
+    Widget getOwner() const; // TODO: switch from raw to weak ptr
 
 private:
     void arrange();
@@ -151,50 +152,58 @@ private:
 
 class Widget_t
 {
+    friend class Context_t;
+
 private:
     Transform transform;
-    std::weak_ptr<Context_t> context;
+    std::weak_ptr<Context_t> owner; // TODO: initialised by context
 
 public:
-    Widget create(std::weak_ptr<Context_t> context);
-    Widget_t()                                 = delete;
     Widget_t& operator=(const Widget_t& other) = delete;
     Widget_t(const Widget_t& other)            = delete;
     virtual ~Widget_t()                        = default;
-
-    // TODO: external functions which make the widget behave like a canvas
-    void update(); // TODO: runs update, does input checking, runs redraw (in what order?) for the whole
-                   // hierarchy
 
     Context getContext() const;
     Transform& getTransform() const;
     Transform& getTransform();
 
 protected:
-    // TODO: basic stuff
-    Widget_t(std::weak_ptr<Context_t> context);
+    virtual void construct() {} // child classes use this to set up their primitives, etc
+    // TODO: void fromParams(...) {} // child classes construct from a bunch of arguments
+    // TODO: virtual void fromNamedParams(std::map<std:string, type>) // used to mirror fromParams, but with
+    // string names instead (for deserisation)
 
-    virtual void doUpdate() {}
-    virtual void doRedraw() {}
+    virtual void doUpdate() {} // basic update code runs here
+    virtual void doRedraw() {} // update primitives and ordering
 
-    virtual void mousePressed(InputButton button, FVec2 local_position) {}
-    virtual void mouseReleased(InputButton button, FVec2 local_position) {}
-    virtual void mouseClicked(InputButton button, FVec2 local_position) {}
+    virtual void mousePressed(InputButton button, FVec2 local_position) {
+    } // mouse button started being pressed down inside this widget
+    virtual void mouseReleased(InputButton button, FVec2 local_position) {
+    } // mouse button released inside this widget
+    virtual void mouseClicked(InputButton button, FVec2 local_position) {
+    } // mouse button pressed and released inside the widget (may have moved in between)
 
-    virtual void mouseEntered() {}
-    virtual void mouseExited() {}
-    virtual void mouseMoved(FVec2 delta) {}
-    virtual void mouseDragged(FVec2 delta, InputButton button) {}
+    virtual void mouseEntered() {}          // mouse cursor moved into the widget this frame
+    virtual void mouseExited() {}           // mouse cursor moved out of the widget this frame
+    virtual void mouseMoved(FVec2 delta) {} // mouse cursor moved this frame
+    virtual void mouseDragged(FVec2 delta, InputButton button) {
+    } // mouse cursor moved while a button was down this frame
 
-    virtual void keyPressed(InputButton key) {}
-    virtual void keyReleased(InputButton key) {}
-    virtual void keyRepeated(InputButton key) {}
+    virtual void keyPressed(InputButton key) {}  // key started being pressed down with the widget focused
+    virtual void keyReleased(InputButton key) {} // key stopped being pressed down with the widget focused
+    virtual void keyRepeated(InputButton key) {} // key held/repeated with the widget focused
 
-    virtual void charInput(unsigned int character) {}
+    virtual void charInput(unsigned int character) {} // character input fired (use for typing/text entry)
 
-    // TODO: focus - isFocusable, capturesFocusAdvance
+    // TODO: focus - isFocusable, capturesFocusAdvance, focus tree? receive inputs regardless of focus?
+    // canvas focus depending on mouse position OR interaction OR tab?
     // TODO: cursors - wantsCursorChange, desiredCursor
     // TODO: arrange - preferred size, custom arrange
+
+private:
+    // TODO: heirarchy stuff, transform initialisation
+    Widget_t(); // child classes are not allowed to use this for initialisation, the context will
+                          // not have been specified yet!
 };
 
 } // namespace rgk
