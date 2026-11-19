@@ -33,7 +33,7 @@ inline InputModifier operator&(InputModifier a, InputModifier b)
 inline InputModifier operator~(InputModifier a)
 { return static_cast<InputModifier>(~static_cast<uint8_t>(a)); }
 
-enum InputButton : uint32_t
+enum InputButtonValue : uint32_t
 {
     KEY_NONE = 0,
 
@@ -113,6 +113,19 @@ enum InputButton : uint32_t
     MOUSE_MIDDLE = 1002
 };
 
+struct InputButton
+{
+    InputButtonValue value = KEY_NONE;
+
+    InputButton() : value(KEY_NONE) {}
+    InputButton(InputButtonValue v) : value(v) {}
+    InputButton(char c) : value(static_cast<InputButtonValue>(c)) {}
+
+    bool operator==(const InputButton& other) const { return other.value == value; }
+    bool operator<(const InputButton& other) const { return other.value < value; }
+    bool isTextKey() const { return value >= 33 && value <= 126; }
+};
+
 struct InputEvent final
 {
     InputButton key         = KEY_NONE;
@@ -123,7 +136,6 @@ struct InputEvent final
     bool isValid() const { return key != KEY_NONE; }
     bool isPressed() const { return modifiers & MODIFIER_PRESSED; }
     bool isRepeating() const { return modifiers & MODIFIER_HELD; }
-    bool isTextKey() const { return key >= 33 && key <= 126; }
     bool isUnicodeEvent() const { return is_unicode_point; }
 };
 

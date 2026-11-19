@@ -1,6 +1,7 @@
 #include "context.hpp"
 #include "graphics.hpp"
 #include "widget.hpp"
+#include "input.hpp"
 
 #include <iostream>
 

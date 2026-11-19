@@ -114,7 +114,7 @@ int main()
         bool complexity_view = false;
 
         rgk::Shortcut s = c->getInput()->createShortcut();
-        s->configure(rgk::InputButton('Q'), rgk::MODIFIER_CTRL | rgk::MODIFIER_SHIFT,
+        s->configure('Q', rgk::MODIFIER_CTRL | rgk::MODIFIER_SHIFT,
             [&]()
             {
                 std::cout << "goodbye!" << std::endl;
@@ -152,7 +152,7 @@ int main()
             colour_scroll = std::clamp(colour_scroll, 0.0f, 1.0f);
             c->getGraphics()->setClearColour({ colour_scroll, colour_scroll, colour_scroll });
 
-            if (c->getInput()->wasButtonReleased(static_cast<rgk::InputButton>('D')).isValid())
+            if (c->getInput()->wasButtonReleased('D').isValid())
                 c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
             rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
             c->getInput()->clearQueue();
@@ -164,16 +164,6 @@ int main()
             printf("\033[%i;%iH", 0, 0);
             std::cout << c->getMetrics()->getSummary() << std::endl;
         }
-
-        s.reset();
-        s1.reset();
-        t1.reset();
-        s2.reset();
-        t2.reset();
-        b1.reset();
-        i1.reset();
-        p3.reset();
-        p4.reset();
     }
     catch (const std::exception& e)
     {

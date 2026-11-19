@@ -1,4 +1,5 @@
 #include "widget.hpp"
+#include "input.hpp"
 
 using namespace rgk;
 

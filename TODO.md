@@ -86,7 +86,8 @@
     - [x] fix crash when destructing
     - [ ] context needs to handle running input checks, draw re-ordering, etc
 
-- [ ] converter from char to InputButton
+- [ ] minor rendering issues (nine slices) when primitives are not pixel-aligned
+- [x] converter from char to InputButton
 
 # milestone 3
 - [ ] README.md
