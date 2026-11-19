@@ -2,6 +2,8 @@
 #include "graphics.hpp"
 #include "widget.hpp"
 
+#include <iostream>
+
 using namespace rgk;
 
 void Button_t::construct()
@@ -16,7 +18,8 @@ void Button_t::construct()
     text->setTransform(getTransform().getTransformPointer());
     text->position = { 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f };
     text->size     = getTransform().getEvaluatedSize();
-    makeText(text, "Button", { 0, 0, 0, 1 }, TextFormat{ .font_size = 16.0f, .align = ALIGN_CENTER, .flags = TEXT_FLAGS_BOLD },
+    makeText(text, "Button", { 0, 0, 0, 1 },
+        TextFormat{ .font_size = 16.0f, .align = ALIGN_CENTER, .flags = TEXT_FLAGS_BOLD },
         getContext()->getGraphics()->getDefaultFontAtlas());
 }
 
@@ -34,7 +37,7 @@ void Button_t::doRedraw()
 
 void Button_t::sizeChanged()
 {
-    box->size  = getTransform().getEvaluatedSize();
+    box->size      = getTransform().getEvaluatedSize();
     text->position = { 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f };
-    text->size = getTransform().getEvaluatedSize();
+    text->size     = getTransform().getEvaluatedSize();
 }

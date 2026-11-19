@@ -88,6 +88,10 @@
     - child add, remove, list
     - get desired cursor
     - [ ] documentation
+    - [x] fix crash when destructing
+    - [ ] context needs to handle running input checks, draw re-ordering, etc
+
+- [ ] converter from char to InputButton
 
 # milestone 3
 - [ ] README.md
@@ -114,6 +118,7 @@
 - [ ] that framerate limiter sucks.
 - [ ] easy transform construction
 - [ ] transform transformation functions (translate, etc)
+- [ ] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
 
 # milestone 4
 - [ ] ui widgets

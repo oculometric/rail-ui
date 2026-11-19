@@ -51,7 +51,7 @@ Primitive_t::~Primitive_t()
     for (auto it = owner.lock()->allocated_primitives.begin();
         it != owner.lock()->allocated_primitives.end(); ++it)
     {
-        if ((*it).lock().get() == this)
+        if (it->expired())
         {
             owner.lock()->allocated_primitives.erase(it);
             return;

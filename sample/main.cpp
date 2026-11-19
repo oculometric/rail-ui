@@ -128,6 +128,10 @@ int main()
         b->getTransform().setSize(rgk::chars(20, 2));
         b->getTransform().setPosition(rgk::pixels(50, 50));
 
+        b->getTransform().setParent(nullptr);
+        b.reset();
+        
+
         while (!c->isClosing())
         {
             c->update();

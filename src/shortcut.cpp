@@ -8,7 +8,7 @@ Shortcut_t::~Shortcut_t()
     for (auto it = owner.lock()->allocated_shortcuts.begin(); it != owner.lock()->allocated_shortcuts.end();
         ++it)
     {
-        if ((*it).lock().get() == this)
+        if (it->expired())
         {
             owner.lock()->allocated_shortcuts.erase(it);
             return;

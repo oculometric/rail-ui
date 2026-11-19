@@ -176,34 +176,34 @@ public:
 
 protected:
     // child classes use this to set up their primitives, etc
-    virtual void construct() {}
+    virtual void construct();
     // TODO: void fromParams(...) {} // child classes construct from a bunch of arguments
     // TODO: virtual void fromNamedParams(std::map<std:string, type>) // used to mirror fromParams, but with
     // string names instead (for deserisation)
 
-    virtual void doUpdate() {} // basic update code runs here
-    virtual void doRedraw() {} // update primitives and ordering
+    virtual void doUpdate(); // basic update code runs here
+    virtual void doRedraw(); // update primitives and ordering
 
     // mouse button started being pressed down inside this widget
-    virtual void mousePressed(InputButton button, FVec2 local_position) {}
+    virtual void mousePressed(InputButton button, FVec2 local_position);
     // mouse button released inside this widget
-    virtual void mouseReleased(InputButton button, FVec2 local_position) {}
+    virtual void mouseReleased(InputButton button, FVec2 local_position);
     // mouse button pressed and released inside the widget (may have moved in between)
-    virtual void mouseClicked(InputButton button, FVec2 local_position) {}
+    virtual void mouseClicked(InputButton button, FVec2 local_position);
 
-    virtual void mouseEntered() {}          // mouse cursor moved into the widget this frame
-    virtual void mouseExited() {}           // mouse cursor moved out of the widget this frame
-    virtual void mouseMoved(FVec2 delta) {} // mouse cursor moved this frame
+    virtual void mouseEntered();          // mouse cursor moved into the widget this frame
+    virtual void mouseExited();           // mouse cursor moved out of the widget this frame
+    virtual void mouseMoved(FVec2 delta); // mouse cursor moved this frame
     // mouse cursor moved while a button was down this frame
-    virtual void mouseDragged(FVec2 delta, InputButton button) {}
+    virtual void mouseDragged(FVec2 delta, InputButton button);
 
-    virtual void keyPressed(InputButton key) {}  // key started being pressed down with the widget focused
-    virtual void keyReleased(InputButton key) {} // key stopped being pressed down with the widget focused
-    virtual void keyRepeated(InputButton key) {} // key held/repeated with the widget focused
+    virtual void keyPressed(InputButton key);  // key started being pressed down with the widget focused
+    virtual void keyReleased(InputButton key); // key stopped being pressed down with the widget focused
+    virtual void keyRepeated(InputButton key); // key held/repeated with the widget focused
 
-    virtual void charInput(unsigned int character) {} // character input fired (use for typing/text entry)
+    virtual void charInput(unsigned int character); // character input fired (use for typing/text entry)
 
-    virtual void sizeChanged() {} // called when the transform's size changes
+    virtual void sizeChanged(); // called when the transform's size changes
 
     // TODO: focus - isFocusable, capturesFocusAdvance, focus tree? receive inputs regardless of focus?
     // canvas focus depending on mouse position OR interaction OR tab?
