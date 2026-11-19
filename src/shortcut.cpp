@@ -4,12 +4,13 @@ using namespace rgk;
 
 Shortcut_t::~Shortcut_t()
 {
-    if (!owner) return;
-    for (auto it = owner->allocated_shortcuts.begin(); it != owner->allocated_shortcuts.end(); ++it)
+    if (!owner.lock()) return;
+    for (auto it = owner.lock()->allocated_shortcuts.begin(); it != owner.lock()->allocated_shortcuts.end();
+        ++it)
     {
-        if (*it == this)
+        if ((*it).lock().get() == this)
         {
-            owner->allocated_shortcuts.erase(it);
+            owner.lock()->allocated_shortcuts.erase(it);
             return;
         }
     }
@@ -39,7 +40,7 @@ void Shortcut_t::fire(bool override_condition)
     if (callback && (override_condition || !trigger_condition || trigger_condition())) callback();
 }
 
-Shortcut_t::Shortcut_t(Input_t* context) { owner = context; }
+Shortcut_t::Shortcut_t(std::weak_ptr<Input_t> context) { owner = context; }
 
 bool Shortcut_t::check(const InputEvent& event)
 {

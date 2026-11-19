@@ -142,7 +142,7 @@ public:
     FVec2 size     = { 32, 32 }; // intended size of the primitive
 
 private:
-    Graphics_t* owner     = nullptr; // graphics context which owns this primitive
+    std::weak_ptr<Graphics_t> owner; // graphics context which owns this primitive
     size_t ordering_index = 0;       // index used for ordering primitives during draw call generation
 
     bool visible     = true;              // if false, dummy geometry will be generated instead
@@ -213,7 +213,7 @@ public:
     void commitOrdering();
 
 private:
-    Primitive_t(Graphics_t* context);
+    Primitive_t(std::weak_ptr<Graphics_t> context);
 
     /**
      * called to query quad count, or to fill out a vertex buffer. calls the generator function internally
@@ -312,6 +312,7 @@ class Graphics_t final
     friend class Primitive_t;
 
 private:
+    std::weak_ptr<Graphics_t> weak_self;
     std::weak_ptr<Context_t> owner;            // overall context which owns this graphical context
     FVec3 clear_colour = { 0.8f, 0.8f, 0.8f }; // colour used to fill the background when rendering a frame
     APIObject unified_shader = 0;              // API object for the everything-shader
@@ -321,7 +322,7 @@ private:
     std::vector<Vertex> geometry;      // backing array of primitive geometry
     size_t primitive_index_marker = 0; // order tracker used for `Primitive_t::commitOrdering`
     // array of all primitives owned by this graphics context; primitives remove themselves when deallocated
-    std::vector<Primitive_t*> allocated_primitives;
+    std::vector<std::weak_ptr<Primitive_t>> allocated_primitives;
     bool debug_complexity = false;
 
     Texture default_slice_atlas;

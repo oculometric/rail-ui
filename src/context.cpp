@@ -19,6 +19,7 @@ static std::unordered_map<GLFWwindow*, Context_t*> windows;
 Context Context_t::create(bool transparent_framebuffer)
 {
     Context context          = std::shared_ptr<Context_t>(new Context_t(transparent_framebuffer));
+    context->weak_self       = context;
     context->graphics_module = Graphics_t::create(context);
     context->input_module    = Input_t::create(context);
     context->metrics_manager = Metrics_t::create();
@@ -71,7 +72,7 @@ std::string Context_t::readClipboard()
 
 void Context_t::update()
 {
-    if (parent_context != nullptr) return;
+    if (parent_context.lock()) return;
 
     metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, false);
     doWindowEvents();
@@ -98,7 +99,8 @@ Metrics rgk::Context_t::getMetrics() const { return metrics_manager; }
 
 Context Context_t::spawnChild(bool modal)
 {
-    Context context          = std::shared_ptr<Context_t>(new Context_t(false, this));
+    Context context          = std::shared_ptr<Context_t>(new Context_t(false, weak_self));
+    context->weak_self       = context;
     context->is_modal        = modal;
     context->graphics_module = Graphics_t::create(context);
     context->input_module    = Input_t::create(context);
@@ -110,7 +112,7 @@ Context Context_t::spawnChild(bool modal)
     return context;
 }
 
-Context_t::Context_t(bool transparent_framebuffer, Context_t* parent)
+Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent)
 {
     parent_context = parent;
     if (windows.empty())
@@ -143,7 +145,7 @@ Context_t::Context_t(bool transparent_framebuffer, Context_t* parent)
         }
         glfwWindowHint(GLFW_SAMPLES, 4);
         window = glfwCreateWindow(1024, 1024, "unknown RGK context", nullptr,
-            parent_context ? parent_context->window : nullptr);
+            parent_context.lock() ? parent_context.lock()->window : nullptr);
         glfwFocusWindow(window);
         glfwShowWindow(window);
         glfwMakeContextCurrent(window);

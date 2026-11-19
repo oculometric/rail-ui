@@ -4,7 +4,7 @@
 
 using namespace rgk;
 
-Primitive_t::Primitive_t(Graphics_t* context)
+Primitive_t::Primitive_t(std::weak_ptr<Graphics_t> context)
 {
     owner = context;
     commitOrdering();
@@ -47,12 +47,13 @@ Primitive_t::Primitive_t(Graphics_t* context)
 
 Primitive_t::~Primitive_t()
 {
-    if (!owner) return;
-    for (auto it = owner->allocated_primitives.begin(); it != owner->allocated_primitives.end(); ++it)
+    if (!owner.lock()) return;
+    for (auto it = owner.lock()->allocated_primitives.begin();
+        it != owner.lock()->allocated_primitives.end(); ++it)
     {
-        if (*it == this)
+        if ((*it).lock().get() == this)
         {
-            owner->allocated_primitives.erase(it);
+            owner.lock()->allocated_primitives.erase(it);
             return;
         }
     }
@@ -76,7 +77,7 @@ void Primitive_t::setTransform(FVec2* transform_ptr) { transform_pointer = trans
 
 void Primitive_t::setGenerator(GeometryGenerator generator) { geometry_generator = generator; }
 
-void Primitive_t::commitOrdering() { ordering_index = owner->primitive_index_marker++; }
+void Primitive_t::commitOrdering() { ordering_index = owner.lock()->primitive_index_marker++; }
 
 size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer) const
 {

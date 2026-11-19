@@ -25,9 +25,9 @@ void Graphics_t::setShowComplexityView(bool show_complexity_view)
 
 Primitive Graphics_t::createPrimitive()
 {
-    Primitive_t* ptr = new Primitive_t(this);
-    allocated_primitives.push_back(ptr);
-    return std::shared_ptr<Primitive_t>(ptr);
+    Primitive prim = std::shared_ptr<Primitive_t>(new Primitive_t(weak_self));
+    allocated_primitives.push_back(prim);
+    return prim;
 }
 
 Texture Graphics_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
@@ -87,17 +87,18 @@ void Graphics_t::render()
 
     // sort primitives according to ordering index
     std::sort(allocated_primitives.begin(), allocated_primitives.end(),
-        [](Primitive_t* a, Primitive_t* b) -> bool { return (a->ordering_index < b->ordering_index); });
+        [](std::weak_ptr<Primitive_t> a, std::weak_ptr<Primitive_t> b) -> bool
+        { return (a.lock()->ordering_index < b.lock()->ordering_index); });
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, true);
     owner.lock()->getMetrics()->timer(METRIC_TIME_GEOMETRY_ASSEMBLING, false);
 
     // query required geometry, ensure vertex buffer
     size_t total_quads = 0;
-    for (Primitive_t* p : allocated_primitives)
+    for (std::weak_ptr<Primitive_t> p : allocated_primitives)
     {
         Texture t;
-        total_quads += p->generateGeometry(t, nullptr);
+        total_quads += p.lock()->generateGeometry(t, nullptr);
     }
     geometry.resize((((total_quads * 4) / 64) + 1) * 64);
 
@@ -110,10 +111,10 @@ void Graphics_t::render()
     };
     std::vector<DrawInstruction> draws;
     size_t quad_start = 0;
-    for (Primitive_t* p : allocated_primitives)
+    for (std::weak_ptr<Primitive_t> p : allocated_primitives)
     {
         Texture texture   = colour_test_texture;
-        size_t quad_count = p->generateGeometry(texture, geometry.data() + (quad_start * 4));
+        size_t quad_count = p.lock()->generateGeometry(texture, geometry.data() + (quad_start * 4));
         draws.emplace_back(texture, quad_start, quad_count);
         quad_start += quad_count;
         owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_EVALUATED);
@@ -157,7 +158,11 @@ void Graphics_t::render()
 }
 
 Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
-{ return std::shared_ptr<Graphics_t>(new Graphics_t(context)); }
+{
+    Graphics g   = std::shared_ptr<Graphics_t>(new Graphics_t(context));
+    g->weak_self = g;
+    return g;
+}
 
 extern size_t atlas95_font_bitstream_length;
 extern size_t atlas95_font_unpacked_size;
@@ -166,7 +171,7 @@ extern uint32_t atlas95_font_bitstream[];
 extern size_t atlas95_slices_grey_length;
 extern size_t atlas95_slices_alpha_length;
 extern size_t atlas95_slices_unpacked_size;
-extern uint32_t atlas95_slices_bitstream[]; 
+extern uint32_t atlas95_slices_bitstream[];
 
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
@@ -226,14 +231,15 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     colour_test_texture->upload(test_texture_data, 2, 2);
 
     {
-        default_slice_atlas = createTexture();
+        default_slice_atlas  = createTexture();
         uint8_t* temp_buffer = new uint8_t[atlas95_slices_unpacked_size];
-        greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length, atlas95_slices_alpha_length, temp_buffer);
+        greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length,
+            atlas95_slices_alpha_length, temp_buffer);
         default_slice_atlas->upload(temp_buffer, 48, 48, 4);
         delete[] temp_buffer;
 
         default_font_atlas = createTexture();
-        temp_buffer = new uint8_t[atlas95_font_unpacked_size];
+        temp_buffer        = new uint8_t[atlas95_font_unpacked_size];
         alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
         default_font_atlas->upload(temp_buffer, 320, 144, 1);
         delete[] temp_buffer;

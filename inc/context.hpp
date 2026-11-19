@@ -30,18 +30,19 @@ enum Cursor : uint8_t
 class Context_t final
 {
 private:
+    std::weak_ptr<Context_t> weak_self;
     GLFWwindow* window = nullptr;
     IVec2 window_size  = { 0, 0 };
     std::array<GLFWcursor*, CURSOR_MAX_ENUM> cursors;
     bool has_transparent_framebuffer = false;
-    float refresh_rate_limit = 0.0f;
+    float refresh_rate_limit         = 0.0f;
 
     bool window_should_close = false;
     bool window_is_minimised = false;
     bool already_running     = false;
 
-    Context_t* parent_context = nullptr;
-    bool is_modal             = false;
+    std::weak_ptr<Context_t> parent_context;
+    bool is_modal = false;
     std::vector<Context> child_contexts;
 
     Graphics graphics_module;
@@ -86,7 +87,7 @@ public:
     Metrics getMetrics() const;
 
 private:
-    Context_t(bool transparent_framebuffer, Context_t* parent = nullptr);
+    Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent = {});
 
     bool doWindowEvents();
     void doInput();

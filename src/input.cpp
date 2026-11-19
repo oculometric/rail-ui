@@ -34,9 +34,9 @@ InputEvent Input_t::wasButtonReleased(InputButton button) const
 
 Shortcut Input_t::createShortcut()
 {
-    Shortcut_t* ptr = new Shortcut_t(this);
-    allocated_shortcuts.push_back(ptr);
-    return std::shared_ptr<Shortcut_t>(ptr);
+    Shortcut sc = std::shared_ptr<Shortcut_t>(new Shortcut_t(weak_self));
+    allocated_shortcuts.push_back(sc);
+    return sc;
 }
 
 InputEvent Input_t::getNextEvent()
@@ -50,7 +50,11 @@ InputEvent Input_t::getNextEvent()
 void Input_t::clearQueue() { pending_events.clear(); }
 
 Input Input_t::create(std::weak_ptr<Context_t> context)
-{ return std::shared_ptr<Input_t>(new Input_t(context)); }
+{
+    Input i      = std::shared_ptr<Input_t>(new Input_t(context));
+    i->weak_self = i;
+    return i;
+}
 
 Input_t::Input_t(std::weak_ptr<Context_t> context) { owner = context; }
 
@@ -78,7 +82,7 @@ void Input_t::update(FVec2 mouse_position)
         bool consume = false;
         for (const auto& shortcut : allocated_shortcuts)
         {
-            if (shortcut->check(*it))
+            if (shortcut.lock()->check(*it))
             {
                 consume = true;
                 break;

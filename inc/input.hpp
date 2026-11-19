@@ -132,7 +132,7 @@ class Shortcut_t final
     friend class Input_t;
 
 private:
-    Input_t* owner = nullptr;
+    std::weak_ptr<Input_t> owner;
 
     InputButton trigger_key    = KEY_NONE;
     InputModifier trigger_mods = MODIFIER_NONE;
@@ -154,7 +154,7 @@ public:
     void fire(bool override_condition = true);
 
 private:
-    Shortcut_t(Input_t* context);
+    Shortcut_t(std::weak_ptr<Input_t> context);
 
     bool check(const InputEvent& event);
 };
@@ -165,6 +165,7 @@ class Input_t final
     friend class Shortcut_t;
 
 private:
+    std::weak_ptr<Input_t> weak_self;
     std::weak_ptr<Context_t> owner; // overall context which owns this input context
     FVec2 mouse_position_last = FVec2{ 0, 0 };
     FVec2 mouse_delta         = FVec2{ 0, 0 };
@@ -172,7 +173,7 @@ private:
     FVec2 scroll_delta_last   = FVec2{ 0, 0 };
     std::deque<InputEvent> pending_events;
     std::set<InputButton> currently_held_buttons;
-    std::vector<Shortcut_t*> allocated_shortcuts;
+    std::vector<std::weak_ptr<Shortcut_t>> allocated_shortcuts;
 
 public:
     Input_t& operator=(const Input_t&) = delete;
