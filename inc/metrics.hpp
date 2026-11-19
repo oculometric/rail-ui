@@ -55,6 +55,8 @@ public:
     float queryTimerMetric(Metric metric) const;
     size_t queryCounterMetric(Metric metric) const;
 
+    float getSmoothedDeltaTime() const;
+
     std::string getSummary() const;
 
 private:

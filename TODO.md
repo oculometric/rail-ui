@@ -69,10 +69,11 @@
     - fires a specified callback/lambda
 
 - [x] can we generate the atlases dynamically at runtime to save on exe size?
-- [ ] clean up use of weak/raw ptrs
+- [x] clean up use of weak/raw ptrs
 - [ ] documentation
 
 - [ ] widget system
+    - [ ] fix heirarchy system with transform (ptrs, ownership)
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
     - key down, up, repeat

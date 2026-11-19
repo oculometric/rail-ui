@@ -143,6 +143,7 @@ int main()
             rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
             c->getInput()->clearQueue();
 
+            printf("\033[%i;%iH", 0, 0);
             std::cout << c->getMetrics()->getSummary() << std::endl;
         }
 

@@ -22,6 +22,8 @@ size_t Metrics_t::queryCounterMetric(Metric metric) const
         return 0;
 }
 
+float Metrics_t::getSmoothedDeltaTime() const { return frame_delta_smoothed; }
+
 std::string Metrics_t::getSummary() const
 {
     const float metric_frametime   = queryTimerMetric(METRIC_FRAMETIME);
@@ -33,8 +35,35 @@ std::string Metrics_t::getSummary() const
     const float metric_prims_saved =
         (static_cast<float>(metric_primitives) - static_cast<float>(metric_draws)) * 100.0f /
         static_cast<float>(metric_primitives);
+
+    const size_t graph_width    = 46;
+    const size_t graph_height   = 6;
+    const size_t history_length = (sizeof(frame_delta_history) / sizeof(frame_delta_history[0]));
+    const float graph_max       = 4.0f;
+    std::string graph;
+    for (size_t y = 0; y < graph_height; ++y)
+    {
+        graph += '|';
+        graph += ' ';
+        graph += '-';
+        for (size_t x = 0; x < graph_width; ++x)
+        {
+            float sample = frame_delta_history[history_length - (2 * (graph_width - x))];
+            sample += frame_delta_history[history_length - ((2 * (graph_width - x)) + 1)];
+            sample /= 2;
+
+            float line_height =
+                graph_max * static_cast<float>(graph_height - (y + 1)) / static_cast<float>(graph_height);
+            if (sample >= line_height) graph += '*';
+            else
+                graph += ' ';
+        }
+        graph += ' ';
+        graph += "|\n";
+    }
+
     return std::format(R"(|================ rgk perf report ================|
-| frametime:               {:6.3f}ms               |
+| frametime:               {:6.3f}ms (avg {:5.2f}ms) |
 | latency:                 {:6.3f}ms               |
 |                                                 |
 | input processing:        {:6.3f}ms ({:5.2f}%)      |
@@ -50,15 +79,18 @@ std::string Metrics_t::getSummary() const
 | primitives evaluated:    {:8d}               |
 | draw calls:              {:8d} ({:4.1f}% saved) |
 | widgets updated:         {:8d}               |
-|_________________________________________________|
+|                                                 |
+| dT history:                                     |
+{:s}|_________________________________________________|
 )",
-        metric_frametime, queryTimerMetric(METRIC_TIME_INPUT_TO_SCREEN), metric_input,
-        metric_input * 100.0f / metric_frametime,
-        metric_audio, metric_audio * 100.0f / metric_frametime, metric_graphics,
+        metric_frametime, getSmoothedDeltaTime(), queryTimerMetric(METRIC_TIME_INPUT_TO_SCREEN),
+        metric_input, metric_input * 100.0f / metric_frametime, metric_audio,
+        metric_audio * 100.0f / metric_frametime, metric_graphics,
         metric_graphics * 100.0f / metric_frametime, queryTimerMetric(METRIC_TIME_PRIMITIVE_SORTING),
-        queryTimerMetric(METRIC_TIME_GEOMETRY_ASSEMBLING), queryTimerMetric(METRIC_TIME_DRAW_BATCHING), queryTimerMetric(METRIC_TIME_RENDERING),
-        queryCounterMetric(METRIC_COUNT_INPUTS_HANDLED), queryCounterMetric(METRIC_COUNT_AUDIOS_TICKED),
-        metric_primitives, metric_draws, metric_prims_saved, queryCounterMetric(METRIC_COUNT_WIDGETS_UPDATED));
+        queryTimerMetric(METRIC_TIME_GEOMETRY_ASSEMBLING), queryTimerMetric(METRIC_TIME_DRAW_BATCHING),
+        queryTimerMetric(METRIC_TIME_RENDERING), queryCounterMetric(METRIC_COUNT_INPUTS_HANDLED),
+        queryCounterMetric(METRIC_COUNT_AUDIOS_TICKED), metric_primitives, metric_draws, metric_prims_saved,
+        queryCounterMetric(METRIC_COUNT_WIDGETS_UPDATED), graph);
 }
 
 Metrics Metrics_t::create() { return std::shared_ptr<Metrics_t>(new Metrics_t()); }
@@ -84,6 +116,8 @@ void Metrics_t::tickFrame()
     const std::chrono::duration<float, std::milli> diff      = now - last_frame_tick;
     frame_delta                                              = diff.count();
     last_frame_tick                                          = now;
+
+    frame_delta_smoothed = (0.9f * frame_delta_smoothed) + (0.1f * frame_delta);
 }
 
 void Metrics_t::timer(Metric metric, bool stop)
