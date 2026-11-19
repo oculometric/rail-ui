@@ -7,8 +7,8 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
-# set this to False if you want to debug the graphics using renderdoc. set it to True if you want proper wayland support
-set(RGK_SUPPORT_TRANSPARENT_FRAMEBUFFER False)
+# set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
+set(RGK_GRAPHICS_DEBUG False)
 
 project(real-gui-kit)
 
@@ -54,8 +54,8 @@ else()
         -Wno-missing-field-initializers
     )
 endif()
-if(RGK_SUPPORT_TRANSPARENT_FRAMEBUFFER)
-    add_definitions(-D SUPPORT_TRANSPARENT_FRAMEBUFFER=1)
+if(RGK_GRAPHICS_DEBUG)
+    add_definitions(-D RGK_GRAPHICS_DEBUG=1)
 endif()
 
 macro(get_file_content filename content_var)

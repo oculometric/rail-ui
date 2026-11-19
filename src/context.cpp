@@ -120,7 +120,7 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
         // init GLFW
 #if defined(_WIN32)
 #else
-#if !defined(SUPPORT_TRANSPARENT_FRAMEBUFFER)
+#if defined(RGK_GRAPHICS_DEBUG)
         glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
 #endif
 #endif
@@ -130,13 +130,13 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
     {
         // create window
         glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
         if (transparent_framebuffer)
         {
-#if defined(SUPPORT_TRANSPARENT_FRAMEBUFFER)
+#if !defined(RGK_GRAPHICS_DEBUG)
             has_transparent_framebuffer = true;
             glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 #else
@@ -160,6 +160,8 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
         glfwSetCharCallback(window, charFunction);
         glfwSetMouseButtonCallback(window, mouseFunction);
         glfwSetScrollCallback(window, scrollFunction);
+
+        // glfwSetFramebufferSizeCallback()
 
         // insert into the window map for input redirection
         windows[window] = this;
@@ -198,6 +200,7 @@ Context_t::~Context_t()
 
         windows.erase(window);
     }
+    glfwPollEvents();
     if (windows.empty()) glfwTerminate();
 }
 

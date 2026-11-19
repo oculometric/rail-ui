@@ -78,11 +78,6 @@
     - mouse up, down, click, scroll, drag, move, enter, exit
     - key down, up, repeat
     - draw
-    - [ ] primitives are only re-ordered during the redraw function on widgets, only called when the UI tree itself changes (or when new primitives are added/removed)
-        - okay but actually reordering is super cheap (i think), so maybe we just do this every time?
-        - since we still need to redraw if any transforms or params have changed
-        - maybe we need a flagging system with a degree of severity, should that be per-widget? per-primitive? doesn't that introduce a lot of overhead?
-        - maybe keep this one in the drafts for M3 for now...
     - arrange
     - set active, visible
     - child add, remove, list
@@ -106,6 +101,11 @@
     - [ ] is it worth it to keep geometry around on the CPU? higher memory cost, lower compute cost when regenerating
     - [ ] skip primitive sort if possible
     - [ ] skip mesh upload if everything is unmodified
+    - [ ] primitives are only re-ordered during the redraw function on widgets, only called when the UI tree itself changes (or when new primitives are added/removed)
+        - okay but actually reordering is super cheap (i think), so maybe we just do this every time?
+        - since we still need to redraw if any transforms or params have changed
+        - maybe we need a flagging system with a degree of severity, should that be per-widget? per-primitive? doesn't that introduce a lot of overhead?
+        - maybe keep this one in the drafts for M3 for now...
     - [x] skip mesh realloc
 - [x] draw call batching
     - consecutive primitives with the same texture get combined together into one mesh
