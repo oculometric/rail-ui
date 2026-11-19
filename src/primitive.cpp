@@ -73,7 +73,7 @@ void Primitive_t::clearClippingRect()
     clip_end   = { 1e10, 1e10 };
 }
 
-void Primitive_t::setTransform(FVec2* transform_ptr) { transform_pointer = transform_ptr; }
+void Primitive_t::setTransform(const FVec2* transform_ptr) { transform_pointer = transform_ptr; }
 
 void Primitive_t::setGenerator(GeometryGenerator generator) { geometry_generator = generator; }
 

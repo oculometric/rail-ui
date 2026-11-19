@@ -4,27 +4,6 @@ using namespace rgk;
 
 constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
 
-Transform& Transform::operator=(const Transform& other)
-{
-    transform_mode = other.transform_mode;
-    anchor_or_tl   = other.anchor_or_tl;
-    pivot_or_br    = other.pivot_or_br;
-    position_or_tl = other.position_or_tl;
-    size_or_br     = other.size_or_br;
-
-    if (owner) arrange();
-    else
-    {
-        calculated_offset   = other.calculated_offset;
-        calculated_position = other.calculated_position;
-        calculated_size     = other.calculated_size;
-    }
-
-    return *this;
-}
-
-Transform::Transform(const Transform& other) { *this = other; }
-
 TransformDimension TransformDimension::toPixels(float parent_dim, float char_dim) const
 {
     switch (units)
@@ -58,6 +37,27 @@ TransformDimension TransformDimension::toPercent(float parent_dim, float char_di
     }
 }
 
+Transform& Transform::operator=(const Transform& other)
+{
+    transform_mode = other.transform_mode;
+    anchor_or_tl   = other.anchor_or_tl;
+    pivot_or_br    = other.pivot_or_br;
+    position_or_tl = other.position_or_tl;
+    size_or_br     = other.size_or_br;
+
+    if (getOwner()) arrange();
+    else
+    {
+        calculated_offset   = other.calculated_offset;
+        calculated_position = other.calculated_position;
+        calculated_size     = other.calculated_size;
+    }
+
+    return *this;
+}
+
+Transform::Transform(const Transform& other) { *this = other; }
+
 const FVec2* Transform::getTransformPointer() const { return &calculated_offset; }
 
 TransformMode Transform::getMode() const { return transform_mode; }
@@ -75,7 +75,7 @@ void Transform::setMode(TransformMode mode, bool preserve_calculated)
     if (transform_mode == TRANSFORM_POSITION_SIZE)
     {
         // calculate anchor/offset params based on calculated position and size
-        const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
+        const FVec2 parent_size = getParentSize();
         anchor_or_tl            = ANCHOR_TOP_LEFT;
         position_or_tl          = pixels(calculated_position);
         pivot_or_br             = ANCHOR_BOTTOM_RIGHT;
@@ -125,6 +125,10 @@ TVec2 Transform::getSize() const
     }
 }
 
+FVec2 Transform::getEvaluatedPosition() const { return evaluateDimension(getPosition()); }
+
+FVec2 Transform::getEvaluatedSize() const { return evaluateDimension(getSize()); }
+
 void Transform::setAnchor(TransformAnchor anchor)
 {
     setMode(TRANSFORM_POSITION_SIZE);
@@ -173,60 +177,78 @@ void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
     arrange();
 }
 
-Transform* Transform::getParent() const
+Widget Transform::getOwner() const { return owner.lock(); }
+
+Widget Transform::getParent() const
 {
-    if (!owner) return nullptr;
-    return parent;
+    if (!getOwner()) return nullptr;
+    return parent.lock();
 }
 
 size_t Transform::countChildren() const
 {
-    if (!owner) return 0;
+    if (!getOwner()) return 0;
     return children.size();
 }
 
-Transform* Transform::getChild(size_t index) const
+Widget Transform::getChild(size_t index) const
 {
-    if (!owner) return nullptr;
+    if (!getOwner()) return nullptr;
     return children[index];
 }
 
-void Transform::setParent(Transform* other)
+void Transform::setParent(Widget other)
 {
-    if (!owner || (other && !other->owner) || (other != parent)) return;
+    // if we have no owner (orphaned transform), we're not allowed to have a parent
+    // if other is already our parent, do nothing
+    // we cannot be our own parent
+    // if other is valid, and belongs to a different context, abort (not allowed)
+    if (!getOwner() || (other == getParent()) || (other == getOwner()) ||
+        (other && (other->getContext() != getOwner()->getContext())))
+        return;
 
-    if (parent)
+    if (getParent())
     {
         // remove from current parent (clear var, remove from parent children)
-        for (auto it = parent->children.begin(); it != parent->children.end(); ++it)
+        for (auto it = getParent()->getTransform().children.begin();
+            it != getParent()->getTransform().children.end(); ++it)
         {
-            if (*it == this)
+            if ((*it) == getOwner())
             {
-                parent->children.erase(it);
+                getParent()->getTransform().children.erase(it);
                 break;
             }
         }
-        parent = nullptr;
+        parent.reset();
     }
 
     if (other)
     {
         // add to new parent (set var, add to parent children)
         parent = other;
-        parent->children.push_back(this);
+        getParent()->getTransform().children.push_back(getOwner());
     }
 
     arrange();
 }
 
-void Transform::addChild(Transform* other)
+void Transform::addChild(Widget other)
 {
-    if (!owner || !other || (other && !other->owner) || (other && (other->parent == this))) return;
-    other->setParent(this);
+    // if we have no owner (orphaned transform), we're not allowed to have children
+    // we cannot have null children
+    // we cannot be our own parent
+    // if we are already the parent of other, do nothing
+    // if other belongs to a different context, abort
+    if (!getOwner() || !other || (other == getOwner()) ||
+        (other->getTransform().getParent() == getOwner()) ||
+        (other->getContext() != getOwner()->getContext()))
+        return;
+    other->getTransform().setParent(getOwner());
 }
 
 void Transform::arrange()
 {
+    const FVec2 parent_size = getParentSize();
     if (transform_mode == TRANSFORM_POSITION_SIZE)
     {
         // basic position and size
@@ -234,7 +256,6 @@ void Transform::arrange()
         calculated_size     = evaluateDimension(size_or_br);
 
         // anchor
-        const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
         if (anchor_or_tl & 0b0011)
             calculated_position.x += parent_size.x * ((anchor_or_tl & 0b0010) ? 1.0f : 0.5f);
         if (anchor_or_tl & 0b1100)
@@ -252,7 +273,6 @@ void Transform::arrange()
         calculated_position = evaluateDimension(position_or_tl);
         calculated_size     = -evaluateDimension(size_or_br);
 
-        const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
         // top left anchor
         if (anchor_or_tl & 0b0011)
             calculated_position.x += parent_size.x * ((anchor_or_tl & 0b0010) ? 1.0f : 0.5f);
@@ -269,14 +289,22 @@ void Transform::arrange()
     }
 
     // world-space offset
-    calculated_offset = calculated_position + (parent ? parent->calculated_offset : FVec2{ 0, 0 });
+    calculated_offset =
+        calculated_position + (getParent() ? getParent()->getTransform().calculated_offset : FVec2{ 0, 0 });
 
-    for (auto child : children) child->arrange();
+    for (auto child : children) child->getTransform().arrange();
+
+    if (((calculated_size.x != previous_size.x) || (calculated_size.y != previous_size.y)) && getOwner())
+        getOwner()->sizeChanged();
+    previous_size = calculated_size;
 }
+
+FVec2 rgk::Transform::getParentSize() const
+{ return getParent() ? getParent()->getTransform().calculated_size : FVec2{ 100, 100 }; }
 
 FVec2 Transform::evaluateDimension(TVec2 dimension) const
 {
-    const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
+    const FVec2 parent_size = getParentSize();
     const FVec2 char_dim    = chararacter_dimension_temp;
     return { dimension.x.evaluate(parent_size.x, char_dim.x),
         dimension.y.evaluate(parent_size.y, char_dim.y) };
@@ -284,7 +312,7 @@ FVec2 Transform::evaluateDimension(TVec2 dimension) const
 
 TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
 {
-    const FVec2 parent_size = parent ? parent->calculated_size : FVec2{ 100, 100 };
+    const FVec2 parent_size = getParentSize();
     const FVec2 char_dim    = chararacter_dimension_temp;
     TVec2 dim               = pixels(dim_pixels.x, dim_pixels.y);
     switch (unit)
@@ -299,8 +327,8 @@ TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
     }
 }
 
-void Transform::takeOwnership(Widget_t* new_owner)
+void Transform::takeOwnership(std::weak_ptr<Widget_t> new_owner)
 {
-    if (owner) return;
+    if (getOwner()) return;
     owner = new_owner;
 }

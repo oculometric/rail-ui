@@ -2,6 +2,7 @@
 
 #include "rgk_fwd.hpp"
 #include "vector.hpp"
+#include "widget.hpp"
 
 #include <array>
 #include <functional>
@@ -86,6 +87,8 @@ public:
     Input getInput() const;
     Metrics getMetrics() const;
 
+    template<typename T> T createWidget() const;
+
 private:
     Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent = {});
 
@@ -99,5 +102,13 @@ private:
     static void mouseFunction(GLFWwindow* window, int button, int action, int mods);
     static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset);
 };
+
+template<typename T> inline T Context_t::createWidget() const
+{
+    T widget = T(new T::element_type());
+    widget->finaliseInit(widget, weak_self);
+    static_cast<Widget>(widget)->construct();
+    return widget;
+}
 
 } // namespace rgk

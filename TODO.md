@@ -73,7 +73,7 @@
 - [ ] documentation
 
 - [ ] widget system
-    - [ ] fix heirarchy system with transform (ptrs, ownership)
+    - [x] fix heirarchy system with transform (ptrs, ownership)
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
     - key down, up, repeat
@@ -113,6 +113,7 @@
 - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
 - [ ] that framerate limiter sucks.
 - [ ] easy transform construction
+- [ ] transform transformation functions (translate, etc)
 
 # milestone 4
 - [ ] ui widgets

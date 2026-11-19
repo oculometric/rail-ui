@@ -89,9 +89,9 @@ struct Transform final
     friend class Widget_t;
 
 private:
-    Widget_t* owner   = nullptr;
-    Transform* parent = nullptr;
-    std::vector<Transform*> children;
+    std::weak_ptr<Widget_t> owner;
+    std::weak_ptr<Widget_t> parent;
+    std::vector<Widget> children;
 
     TransformMode transform_mode = TRANSFORM_POSITION_SIZE;
 
@@ -103,9 +103,10 @@ private:
 
     // handed out when we query the 'post-arrange' values, calculated from the parent's position+size or
     // provided by the parent if using a custom arranger
-    FVec2 calculated_offset;
-    FVec2 calculated_position;
-    FVec2 calculated_size;
+    FVec2 calculated_offset   = { 0, 0 };
+    FVec2 calculated_position = { 0, 0 };
+    FVec2 calculated_size     = { 0, 0 };
+    FVec2 previous_size       = { 0, 0 };
 
 public:
     Transform() = default;
@@ -123,6 +124,9 @@ public:
     TVec2 getPosition() const;
     TVec2 getSize() const;
 
+    FVec2 getEvaluatedPosition() const;
+    FVec2 getEvaluatedSize() const;
+
     void setAnchor(TransformAnchor anchor);
     void setPivot(TransformAnchor pivot);
     void setPosition(TVec2 position);
@@ -134,29 +138,32 @@ public:
     void setTopLeft(TransformAnchor anchor, TVec2 offset);
     void setBottomRight(TransformAnchor anchor, TVec2 offset);
 
-    Transform* getParent() const;
+    Widget getOwner() const;
+    Widget getParent() const;
     size_t countChildren() const;
-    Transform* getChild(size_t index) const;
+    Widget getChild(size_t index) const;
 
-    void setParent(Transform* other); // TODO: you CANNOT parent to a widget in a different context! 
-    void addChild(Transform* other);
-    Widget getOwner() const; // TODO: switch from raw to weak ptr
+    void setParent(Widget other);
+    void addChild(Widget other);
 
 private:
     void arrange();
+    FVec2 getParentSize() const;
     FVec2 evaluateDimension(TVec2 dimension) const;
     TVec2 reverseDimension(FVec2 dim_pixels, TransformUnit unit) const;
 
-    void takeOwnership(Widget_t* new_owner);
+    void takeOwnership(std::weak_ptr<Widget_t> new_owner);
 };
 
 class Widget_t
 {
     friend class Context_t;
+    friend struct Transform;
 
 private:
+    std::weak_ptr<Widget_t> weak_self;
+    std::weak_ptr<Context_t> owner;
     Transform transform;
-    std::weak_ptr<Context_t> owner; // TODO: initialised by context
 
 public:
     Widget_t& operator=(const Widget_t& other) = delete;
@@ -164,11 +171,12 @@ public:
     virtual ~Widget_t()                        = default;
 
     Context getContext() const;
-    Transform& getTransform() const;
+    const Transform& getTransform() const;
     Transform& getTransform();
 
 protected:
-    virtual void construct() {} // child classes use this to set up their primitives, etc
+    // child classes use this to set up their primitives, etc
+    virtual void construct() {}
     // TODO: void fromParams(...) {} // child classes construct from a bunch of arguments
     // TODO: virtual void fromNamedParams(std::map<std:string, type>) // used to mirror fromParams, but with
     // string names instead (for deserisation)
@@ -176,18 +184,18 @@ protected:
     virtual void doUpdate() {} // basic update code runs here
     virtual void doRedraw() {} // update primitives and ordering
 
-    virtual void mousePressed(InputButton button, FVec2 local_position) {
-    } // mouse button started being pressed down inside this widget
-    virtual void mouseReleased(InputButton button, FVec2 local_position) {
-    } // mouse button released inside this widget
-    virtual void mouseClicked(InputButton button, FVec2 local_position) {
-    } // mouse button pressed and released inside the widget (may have moved in between)
+    // mouse button started being pressed down inside this widget
+    virtual void mousePressed(InputButton button, FVec2 local_position) {}
+    // mouse button released inside this widget
+    virtual void mouseReleased(InputButton button, FVec2 local_position) {}
+    // mouse button pressed and released inside the widget (may have moved in between)
+    virtual void mouseClicked(InputButton button, FVec2 local_position) {}
 
     virtual void mouseEntered() {}          // mouse cursor moved into the widget this frame
     virtual void mouseExited() {}           // mouse cursor moved out of the widget this frame
     virtual void mouseMoved(FVec2 delta) {} // mouse cursor moved this frame
-    virtual void mouseDragged(FVec2 delta, InputButton button) {
-    } // mouse cursor moved while a button was down this frame
+    // mouse cursor moved while a button was down this frame
+    virtual void mouseDragged(FVec2 delta, InputButton button) {}
 
     virtual void keyPressed(InputButton key) {}  // key started being pressed down with the widget focused
     virtual void keyReleased(InputButton key) {} // key stopped being pressed down with the widget focused
@@ -195,15 +203,36 @@ protected:
 
     virtual void charInput(unsigned int character) {} // character input fired (use for typing/text entry)
 
+    virtual void sizeChanged() {} // called when the transform's size changes
+
     // TODO: focus - isFocusable, capturesFocusAdvance, focus tree? receive inputs regardless of focus?
     // canvas focus depending on mouse position OR interaction OR tab?
     // TODO: cursors - wantsCursorChange, desiredCursor
     // TODO: arrange - preferred size, custom arrange
 
+    // child classes are not allowed to use this! the context/self will not have been specified yet!
+    Widget_t() = default;
+
 private:
-    // TODO: heirarchy stuff, transform initialisation
-    Widget_t(); // child classes are not allowed to use this for initialisation, the context will
-                          // not have been specified yet!
+    // this has to be called by the owning context. the widget is not fully initialised until it has a
+    // self-pointer and an owning context. you will cause fuckies if a widget gets constructed without this
+    // being called
+    void finaliseInit(std::weak_ptr<Widget_t> self, std::weak_ptr<Context_t> context);
+};
+
+typedef std::shared_ptr<class Button_t> Button;
+class Button_t final : public Widget_t
+{
+private:
+    Primitive box;
+    Primitive text;
+
+protected:
+    void construct() override;
+    void mousePressed(InputButton button, FVec2 local_position) override;
+    void mouseReleased(InputButton button, FVec2 local_position) override;
+    void doRedraw() override;
+    void sizeChanged() override;
 };
 
 } // namespace rgk

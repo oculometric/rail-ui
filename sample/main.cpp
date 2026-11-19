@@ -121,6 +121,13 @@ int main()
                 c->requestClose();
             });
 
+        rgk::Widget w = c->createWidget<rgk::Widget>();
+
+        rgk::Button b = c->createWidget<rgk::Button>();
+        b->getTransform().setParent(w);
+        b->getTransform().setSize(rgk::chars(20, 2));
+        b->getTransform().setPosition(rgk::pixels(50, 50));
+
         while (!c->isClosing())
         {
             c->update();
@@ -142,6 +149,8 @@ int main()
                 c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
             rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
             c->getInput()->clearQueue();
+
+            w->getTransform().setPosition(rgk::pixels(colour_scroll * 50.0f, colour_scroll * 50.0f));
 
             printf("\033[%i;%iH", 0, 0);
             std::cout << c->getMetrics()->getSummary() << std::endl;

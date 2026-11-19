@@ -145,12 +145,12 @@ private:
     std::weak_ptr<Graphics_t> owner; // graphics context which owns this primitive
     size_t ordering_index = 0;       // index used for ordering primitives during draw call generation
 
-    bool visible     = true;              // if false, dummy geometry will be generated instead
-    FVec2 clip_start = { -1e10, -1e10 };  // clipping box top-left specified in local (pre-transform) space
-    FVec2 clip_end   = { 1e10, 1e10 };    // clipping box bottom-right
-    FVec2* transform_pointer = nullptr;   // pointer to a transform (vec2 offset for now) which will be
-                                          // referenced when generating geometry; if `nullptr` no additional
-                                          // transform will be applied
+    bool visible     = true;             // if false, dummy geometry will be generated instead
+    FVec2 clip_start = { -1e10, -1e10 }; // clipping box top-left specified in local (pre-transform) space
+    FVec2 clip_end   = { 1e10, 1e10 };   // clipping box bottom-right
+    const FVec2* transform_pointer = nullptr; // pointer to a transform (vec2 offset for now) which will be
+                                              // referenced when generating geometry; if `nullptr` no
+                                              // additional transform will be applied
     GeometryGenerator geometry_generator; // generator function for creating renderable geometry; see above
 
 public:
@@ -186,7 +186,7 @@ public:
      * @param transform_ptr pointer to transform information which will be applied during geometry
      * generation. if `nullptr` is passed, no transform will be applied.
      */
-    void setTransform(FVec2* transform_ptr);
+    void setTransform(const FVec2* transform_ptr);
     /**
      * specifies a function which will generate geometry for the primitive when required. see
      * `GeometryGenerator` comment for a detailed description of usage.
