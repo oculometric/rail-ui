@@ -26,7 +26,7 @@ int main()
         c->setCursor(rgk::CURSOR_HAND);
         c->setAspectRatioLock(4, 3);
         c->setIcon(icon_data, 128, 128);
-        c->setRefreshRateLimit(0.0f);
+        c->setRefreshRateLimit(10.0f);
 
         rgk::Texture bunny = c->getGraphics()->createTexture();
         bunny->upload(icon_data, 128, 128);
@@ -128,9 +128,12 @@ int main()
         b->getTransform().setSize(rgk::chars(20, 2));
         b->getTransform().setPosition(rgk::pixels(50, 50));
 
-        b->getTransform().setParent(nullptr);
-        b.reset();
-        
+        rgk::Button b2 = c->createWidget<rgk::Button>();
+        b2->getTransform().setParent(w);
+        b2->getTransform().setSize(rgk::chars(10, 10));
+        b2->getTransform().setAnchor(rgk::ANCHOR_MIDDLE_CENTER);
+        b2->getTransform().setPivot(rgk::ANCHOR_MIDDLE_CENTER);
+        b2->getTransform().setPosition(rgk::pixels(0, 0));
 
         while (!c->isClosing())
         {
@@ -154,8 +157,10 @@ int main()
             rgk::makeLine(line, { 10, 10 }, c->getInput()->getMousePosition(), { 0, 0, 0, 1 }, 3.0f);
             c->getInput()->clearQueue();
 
-            w->getTransform().setPosition(rgk::pixels(colour_scroll * 50.0f, colour_scroll * 50.0f));
+            //w->getTransform().setPosition(rgk::pixels(colour_scroll * 50.0f, colour_scroll * 50.0f));
+            w->getTransform().setSize(pixels(c->getSize()));
 
+            std::cout.flush();
             printf("\033[%i;%iH", 0, 0);
             std::cout << c->getMetrics()->getSummary() << std::endl;
         }

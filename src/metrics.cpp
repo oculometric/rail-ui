@@ -39,7 +39,7 @@ std::string Metrics_t::getSummary() const
     const size_t graph_width    = 46;
     const size_t graph_height   = 6;
     const size_t history_length = (sizeof(frame_delta_history) / sizeof(frame_delta_history[0]));
-    const float graph_max       = 4.0f;
+    const float graph_max       = 3.0f * getSmoothedDeltaTime();
     std::string graph;
     for (size_t y = 0; y < graph_height; ++y)
     {
