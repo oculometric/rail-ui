@@ -159,10 +159,14 @@ void Graphics_t::render()
 Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
 { return std::shared_ptr<Graphics_t>(new Graphics_t(context)); }
 
-extern size_t atlas95_font_size;
-extern uint32_t atlas95_font_data[];
-extern size_t atlas95_slices_size;
-extern uint32_t atlas95_slices_data[];
+extern size_t atlas95_font_bitstream_length;
+extern size_t atlas95_font_unpacked_size;
+extern uint32_t atlas95_font_bitstream[];
+
+extern size_t atlas95_slices_grey_length;
+extern size_t atlas95_slices_alpha_length;
+extern size_t atlas95_slices_unpacked_size;
+extern uint32_t atlas95_slices_bitstream[]; 
 
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
@@ -223,9 +227,16 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 
     {
         default_slice_atlas = createTexture();
-        default_slice_atlas->upload(reinterpret_cast<uint8_t*>(atlas95_slices_data), 48, 48, 4);
+        uint8_t* temp_buffer = new uint8_t[atlas95_slices_unpacked_size];
+        greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length, atlas95_slices_alpha_length, temp_buffer);
+        default_slice_atlas->upload(temp_buffer, 48, 48, 4);
+        delete[] temp_buffer;
+
         default_font_atlas = createTexture();
-        default_font_atlas->upload(reinterpret_cast<uint8_t*>(atlas95_font_data), 320, 144, 1);
+        temp_buffer = new uint8_t[atlas95_font_unpacked_size];
+        alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
+        default_font_atlas->upload(temp_buffer, 320, 144, 1);
+        delete[] temp_buffer;
     }
 }
 

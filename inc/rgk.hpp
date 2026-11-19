@@ -1,7 +1,7 @@
 #pragma once
 
 #include "audio.hpp"
-#include "component.hpp"
+#include "widget.hpp"
 #include "context.hpp"
 #include "graphics.hpp"
 #include "input.hpp"

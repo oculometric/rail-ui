@@ -68,7 +68,7 @@
     - can be specified with a predicate (only execute when true)
     - fires a specified callback/lambda
 
-- [ ] can we generate the atlases dynamically at runtime to save on exe size?
+- [x] can we generate the atlases dynamically at runtime to save on exe size?
 - [ ] clean up use of weak/raw ptrs
 - [ ] documentation
 
