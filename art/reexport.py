@@ -36,7 +36,7 @@ def compressImageAlphaBitstream(name, data_name):
     print(img.mode)
 
     unpacked_size = int(img.size[0] * img.size[1] * 4)
-    bitstream_length = int(math.ceil((unpacked_size / 4) / 32))
+    bitstream_length = int(math.ceil((unpacked_size / 4.0) / 32.0))
 
     result = "extern constexpr size_t " + data_name + "_bitstream_length = " + str(bitstream_length) + ";\n"
     result += "extern constexpr size_t " + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
@@ -95,8 +95,11 @@ def compressImageGreyscaleAlphaRLE(name, data_name):
             else:
                 current_alpha_counter += 1
 
-    grey_length = int(math.ceil(len(grey_arr) / 2))
-    alpha_length = int(math.ceil(len(alpha_arr) / 2))
+    grey_arr.append([current_value, current_counter])
+    alpha_arr.append([current_alpha, current_alpha_counter])
+    
+    grey_length = int(math.ceil(len(grey_arr) / 2.0))
+    alpha_length = int(math.ceil(len(alpha_arr) / 2.0))
 
     result = "extern constexpr size_t " + data_name + "_grey_length = " + str(grey_length) + ";\n"
     result += "extern constexpr size_t " + data_name + "_alpha_length = " + str(alpha_length) + ";\n"

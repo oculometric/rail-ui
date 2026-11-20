@@ -88,6 +88,7 @@
 
 - [x] minor rendering issues (nine slices) when primitives are not pixel-aligned
 - [x] converter from char to InputButton
+- [x] fix issue with dotted line nine-slice ITS AN ISSUE WITH THE COMPRESSION/DECOMPRESSION
 
 # milestone 3
 - [ ] README.md

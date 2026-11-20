@@ -45,6 +45,13 @@ int main()
                 c->requestClose();
             });
 
+        rgk::Shortcut s2 = c->getInput()->createShortcut();
+        s->configure('D', rgk::MODIFIER_ALT,
+            [&]()
+            {
+                c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
+            });
+
         rgk::Button b = c->createWidget<rgk::Button>();
         b->getTransform().setSize(rgk::chars(20, 2));
         b->getTransform().setPosition(rgk::pixels(50, 50));
@@ -72,9 +79,6 @@ int main()
         while (!c->isClosing())
         {
             c->update();
-
-            if (c->getInput()->wasButtonReleased('D').isValid())
-                c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
 
             std::cout.flush();
             printf("\033[%i;%iH", 0, 0);

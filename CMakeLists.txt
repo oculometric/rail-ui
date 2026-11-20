@@ -8,7 +8,7 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
-set(RGK_GRAPHICS_DEBUG False)
+set(RGK_GRAPHICS_DEBUG True)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
