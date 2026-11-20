@@ -431,14 +431,18 @@ void Context_t::doGraphics()
 void Context_t::advanceFocus()
 {
     Widget current_next_traversal_parent;
-    size_t current_next_traversal_target = 0;
-    bool root_widget_zero_seen           = false;
-    if (!focused_widget.lock() || !focused_widget.lock()->getTransform().getParent())
+    int32_t current_next_traversal_target;
+    bool root_widget_zero_seen = false;
+    auto findSearchStart       = [&]()
     {
-        // if there's no focus, or the focus has no parent start searching from the top of the tree
         current_next_traversal_parent = root_widget;
         current_next_traversal_target = 0;
         root_widget_zero_seen         = true;
+    };
+    if (!focused_widget.lock() || !focused_widget.lock()->getTransform().getParent())
+    {
+        // if there's no focus, or the focus has no parent start searching from the top of the tree
+        findSearchStart();
     }
     else
     {
@@ -452,6 +456,7 @@ void Context_t::advanceFocus()
                 focused_widget.lock())
                 break;
         }
+        // and step to the next sibling
         ++current_next_traversal_target;
     }
 
@@ -472,9 +477,7 @@ void Context_t::advanceFocus()
                     makeFocus(nullptr);
                     return;
                 }
-                current_next_traversal_parent = root_widget;
-                current_next_traversal_target = 0;
-                root_widget_zero_seen         = true;
+                findSearchStart();
                 continue;
             }
             // otherwise, find ourselves within the parent
@@ -507,6 +510,122 @@ void Context_t::advanceFocus()
             current_next_traversal_parent = current;
             current_next_traversal_target = 0;
             continue;
+        }
+
+        // otherwise, traverse to the next sibling
+        ++current_next_traversal_target;
+    }
+}
+
+void Context_t::recedeFocus()
+{
+    Widget current_next_traversal_parent;
+    int32_t current_next_traversal_target;
+    bool final_widget_max_seen = false;
+    auto findSearchStart       = [&]()
+    {
+        // traverse to final widget in the heirarchy (pick final child at each level)
+        current_next_traversal_parent = root_widget;
+        while (current_next_traversal_parent->getTransform().countChildren() > 0)
+        {
+            current_next_traversal_parent = current_next_traversal_parent->getTransform().getChild(
+                current_next_traversal_parent->getTransform().countChildren() - 1);
+        }
+        current_next_traversal_parent = current_next_traversal_parent->getTransform().getParent();
+        current_next_traversal_target = current_next_traversal_parent->getTransform().countChildren() - 1;
+        final_widget_max_seen         = true;
+    };
+    if (!focused_widget.lock() || !focused_widget.lock()->getTransform().getParent())
+    {
+        // if there's no focus, or the focus has no parent start searching from the top of the tree
+        findSearchStart();
+    }
+    else
+    {
+        // otherwise, find ourselves within the parent
+        current_next_traversal_parent = focused_widget.lock()->getTransform().getParent();
+        for (current_next_traversal_target = 0;
+            current_next_traversal_target < current_next_traversal_parent->getTransform().countChildren();
+            ++current_next_traversal_target)
+        {
+            if (current_next_traversal_parent->getTransform().getChild(current_next_traversal_target) ==
+                focused_widget.lock())
+                break;
+        }
+        // and step to the previous sibling
+        --current_next_traversal_target;
+        // then traverse as far into that sibling as possible
+        if (current_next_traversal_target > 0)
+        {
+            current_next_traversal_parent =
+                current_next_traversal_parent->getTransform().getChild(current_next_traversal_target);
+            while (current_next_traversal_parent->getTransform().countChildren() > 0)
+            {
+                current_next_traversal_parent = current_next_traversal_parent->getTransform().getChild(
+                    current_next_traversal_parent->getTransform().countChildren() - 1);
+            }
+            current_next_traversal_parent = current_next_traversal_parent->getTransform().getParent();
+            current_next_traversal_target =
+                current_next_traversal_parent->getTransform().countChildren() - 1;
+        }
+    }
+
+    // search for a focusable widget
+    while (true)
+    {
+        // if we're looking at an invalid traversal target, traverse up to the parent
+        if (current_next_traversal_target < 0)
+        {
+            Widget last_parent            = current_next_traversal_parent;
+            current_next_traversal_parent = last_parent->getTransform().getParent();
+            // if the current parent was already the highest level widget, traverse to the tree end
+            if (!current_next_traversal_parent)
+            {
+                // if we've already looped back to the start, then we're in an infinite focus loop
+                if (final_widget_max_seen)
+                {
+                    makeFocus(nullptr);
+                    return;
+                }
+                findSearchStart();
+                continue;
+            }
+            // otherwise, find ourselves within the parent
+            for (current_next_traversal_target = 0;
+                current_next_traversal_target <
+                current_next_traversal_parent->getTransform().countChildren();
+                ++current_next_traversal_target)
+            {
+                if (current_next_traversal_parent->getTransform().getChild(current_next_traversal_target) ==
+                    last_parent)
+                    break;
+            }
+            // and step to the previous sibling
+            --current_next_traversal_target;
+            // then traverse as far into that sibling as possible
+            if (current_next_traversal_target > 0)
+            {
+                current_next_traversal_parent =
+                    current_next_traversal_parent->getTransform().getChild(current_next_traversal_target);
+                while (current_next_traversal_parent->getTransform().countChildren() > 0)
+                {
+                    current_next_traversal_parent = current_next_traversal_parent->getTransform().getChild(
+                        current_next_traversal_parent->getTransform().countChildren() - 1);
+                }
+                current_next_traversal_parent = current_next_traversal_parent->getTransform().getParent();
+                current_next_traversal_target =
+                    current_next_traversal_parent->getTransform().countChildren() - 1;
+            }
+            continue;
+        }
+
+        Widget current =
+            current_next_traversal_parent->getTransform().getChild(current_next_traversal_target);
+        // if we've arrived at a focusable widget, we have found our target
+        if (current->isFocusable())
+        {
+            makeFocus(current);
+            return;
         }
 
         // otherwise, traverse to the next sibling

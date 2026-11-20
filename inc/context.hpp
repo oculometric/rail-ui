@@ -108,7 +108,7 @@ private:
     void doGraphics();
 
     void advanceFocus();
-    void recedeFocus() {} // TODO: revert focus to last focusable widget
+    void recedeFocus();
     void makeFocus(Widget w);
 
     static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);

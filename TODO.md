@@ -84,7 +84,7 @@
     - get desired cursor
     - [ ] documentation
     - [x] fix crash when destructing
-    - [ ] context needs to handle running input checks, draw re-ordering, etc
+    - [x] context needs to handle running input checks, draw re-ordering, etc
 
 - [x] minor rendering issues (nine slices) when primitives are not pixel-aligned
 - [x] converter from char to InputButton
