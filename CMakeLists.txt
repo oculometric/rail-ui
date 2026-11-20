@@ -46,13 +46,13 @@ else()
     add_compile_options("-Wno-c++98-c++11-compat-binary-literal")
     add_compile_options("-Wno-c++98-compat-pedantic")
     add_compile_options("-Wno-padded")
-    add_compile_options(
-        -fno-delete-null-pointer-checks
-        -Wno-tautological-undefined-compare
-        -Wno-unused-parameter
-        -Wno-unused-variable
-        -Wno-missing-field-initializers
-    )
+    # add_compile_options(
+    #     -fno-delete-null-pointer-checks
+    #     -Wno-tautological-undefined-compare
+    #     -Wno-unused-parameter
+    #     -Wno-unused-variable
+    #     -Wno-missing-field-initializers
+    # )
 endif()
 if(RGK_GRAPHICS_DEBUG)
     add_definitions(-D RGK_GRAPHICS_DEBUG=1)

@@ -14,7 +14,6 @@ int main()
         c->setTitle("my window");
         c->setSize({ 640, 480 });
         c->getGraphics()->setClearColour({ 0.8f, 0.8f, 0.8f });
-        c->setCursor(rgk::CURSOR_HAND);
         c->setAspectRatioLock(4, 3);
         // c->setIcon(icon_data, 128, 128);
         c->setRefreshRateLimit(10.0f);
@@ -46,15 +45,28 @@ int main()
                 c->requestClose();
             });
 
-
         rgk::Button b = c->createWidget<rgk::Button>();
         b->getTransform().setSize(rgk::chars(20, 2));
         b->getTransform().setPosition(rgk::pixels(50, 50));
 
+        rgk::Widget panel = c->createWidget<rgk::Widget>();
+        panel->getTransform().setSize(rgk::chars(20, 8));
+        panel->getTransform().setAnchor(rgk::ANCHOR_MIDDLE_RIGHT);
+        panel->getTransform().setPivot(rgk::ANCHOR_TOP_RIGHT);
+
+        rgk::Button b3 = c->createWidget<rgk::Button>();
+        b3->getTransform().setParent(panel);
+        b3->getTransform().setSize(rgk::chars(20, 2));
+
+        rgk::Button b4 = c->createWidget<rgk::Button>();
+        b4->getTransform().setParent(panel);
+        b4->getTransform().setSize(rgk::chars(20, 2));
+        b4->getTransform().setPosition(rgk::chars(0, 2));
+
         rgk::Button b2 = c->createWidget<rgk::Button>();
-        b2->getTransform().setSize(rgk::chars(10, 10));
-        b2->getTransform().setAnchor(rgk::ANCHOR_MIDDLE_CENTER);
-        b2->getTransform().setPivot(rgk::ANCHOR_MIDDLE_CENTER);
+        b2->getTransform().setSize({ rgk::percent(50.0f), rgk::chars(10) });
+        b2->getTransform().setAnchor(rgk::ANCHOR_BOTTOM_CENTER);
+        b2->getTransform().setPivot(rgk::ANCHOR_BOTTOM_CENTER);
         b2->getTransform().setPosition(rgk::pixels(0, 0));
 
         while (!c->isClosing())

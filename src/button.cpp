@@ -22,18 +22,52 @@ void Button_t::construct()
     makeText(text, "Button", { 0, 0, 0, 1 },
         TextFormat{ .font_size = 16.0f, .align = ALIGN_CENTER, .flags = TEXT_FLAGS_BOLD },
         getContext()->getGraphics()->getDefaultFontAtlas());
+
+    focuser = getContext()->getGraphics()->createPrimitive();
+    focuser->setTransform(getTransform().getTransformPointer());
+    focuser->position = { 6, 6 };
+    focuser->size     = getTransform().getEvaluatedSize() - FVec2{ 12, 12 };
+    focuser->setVisible(false);
+    makeSlicebox(focuser, { 0.05f, 0.05f, 0.05f, 1.0f }, getContext()->getGraphics()->getDefaultSliceAtlas(), 3);
 }
 
 void Button_t::mousePressed(InputButton button, FVec2 local_position)
-{ makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 1); }
+{
+    if (button == MOUSE_LEFT) makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 1);
+}
 
 void Button_t::mouseReleased(InputButton button, FVec2 local_position)
-{ makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 0); }
+{
+    if (button == MOUSE_LEFT) makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 0);
+}
+
+void Button_t::mouseEntered()
+{
+    if (getContext()->getInput()->isButtonDown(MOUSE_LEFT))
+        makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 1);
+}
+
+void Button_t::mouseExited() { makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 0); }
+
+void Button_t::keyPressed(InputButton key)
+{
+    if (key == KEY_ENTER || key == KEY_KP_ENTER || key == ' ')
+        makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 1);
+}
+
+void Button_t::keyReleased(InputButton key)
+{
+    if (key == KEY_ENTER || key == KEY_KP_ENTER || key == ' ')
+    {
+        makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 0);
+    }
+}
 
 void Button_t::doRedraw()
 {
     box->commitOrdering();
     text->commitOrdering();
+    focuser->commitOrdering();
 }
 
 void Button_t::sizeChanged()
@@ -41,10 +75,18 @@ void Button_t::sizeChanged()
     box->size      = getTransform().getEvaluatedSize();
     text->position = { 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f };
     text->size     = getTransform().getEvaluatedSize();
+    focuser->size  = getTransform().getEvaluatedSize() - FVec2{ 12, 12 };
 }
 
 void Button_t::enabledChanged()
 {
     box->setVisible(isEnabled());
     text->setVisible(isEnabled());
+    focuser->setVisible(isEnabled() && isFocused());
 }
+
+CursorShape Button_t::getDesiredCursor() { return CURSOR_HAND; }
+
+bool Button_t::isFocusable() { return true; }
+
+void Button_t::focusedChanged() { focuser->setVisible(isEnabled() && isFocused()); }

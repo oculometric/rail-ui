@@ -155,6 +155,15 @@ private:
     void takeOwnership(std::weak_ptr<Widget_t> new_owner);
 };
 
+enum WidgetInputMode
+{
+    INPUT_IGNORE,                // widget will not receive events, they will be sent to the parent
+    INPUT_RECEIVE_AND_CONSUME,   // widget will receive events, and keep them to itself
+    INPUT_RECEIVE_AND_PASS_UP,   // widget will receive events, but they will also be sent to the parent
+    INPUT_RECEIVE_FROM_CHILDREN, // widget will always receive events from focused children
+    INPUT_RECEIVE_IF_HOVERED,    // widget will always receive if the cursor is inside it
+};
+
 class Widget_t
 {
     friend class Context_t;
@@ -165,6 +174,7 @@ private:
     std::weak_ptr<Context_t> owner;
     Transform transform;
     bool enabled = true;
+    bool focused = false;
 
 public:
     Widget_t& operator=(const Widget_t& other) = delete;
@@ -177,6 +187,7 @@ public:
 
     bool isEnabled() const;
     void setEnabled(bool new_state);
+    bool isFocused() const;
 
 protected:
     // child classes use this to set up their primitives, etc
@@ -208,12 +219,14 @@ protected:
 
     virtual void charInput(unsigned int character); // character input fired (use for typing/text entry)
 
-    virtual void sizeChanged(); // called when the transform's size changes
+    virtual void sizeChanged();    // called when the transform's size changes
     virtual void enabledChanged(); // called when the widget's enabled state changes
+    virtual void focusedChanged(); // widget became/lost the primary focus of the UI heirarchy
 
-    // TODO: focus - isFocusable, capturesFocusAdvance, focus tree? receive inputs regardless of focus? set focused
-    // canvas focus depending on mouse position OR interaction OR tab?
-    // TODO: cursors - wantsCursorChange, desiredCursor
+    virtual CursorShape getDesiredCursor();
+    virtual bool isFocusable();
+    virtual bool consumeFocusAdvance();
+    virtual WidgetInputMode receivesInput();
     // TODO: arrange - preferred size, custom arrange
 
     // child classes are not allowed to use this! the context/self will not have been specified yet!
@@ -232,14 +245,22 @@ class Button_t final : public Widget_t
 private:
     Primitive box;
     Primitive text;
+    Primitive focuser;
 
 protected:
     void construct() override;
     void mousePressed(InputButton button, FVec2 local_position) override;
     void mouseReleased(InputButton button, FVec2 local_position) override;
+    void mouseEntered() override;
+    void mouseExited() override;
+    void keyPressed(InputButton key) override;
+    void keyReleased(InputButton key) override;
     void doRedraw() override;
     void sizeChanged() override;
     void enabledChanged() override;
+    CursorShape getDesiredCursor() override;
+    bool isFocusable() override;
+    void focusedChanged() override;
 };
 
 } // namespace rgk

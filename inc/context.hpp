@@ -1,5 +1,6 @@
 #pragma once
 
+#include "input.hpp"
 #include "rgk_fwd.hpp"
 #include "vector.hpp"
 #include "widget.hpp"
@@ -14,7 +15,7 @@ struct GLFWcursor;
 namespace rgk
 {
 
-enum Cursor : uint8_t
+enum CursorShape : uint8_t
 {
     CURSOR_NORMAL,            // regular cursor
     CURSOR_RESIZE_HORIZONTAL, // horizontal resize arrows
@@ -25,7 +26,8 @@ enum Cursor : uint8_t
     CURSOR_CROSSHAIR, // plus-shaped crosshair
     CURSOR_HAND,      // grabby hand
     CURSOR_BUSY,      // loading wheel or sand-timer cursor
-    CURSOR_MAX_ENUM   // invalid cursor type used for iterating the enum
+    CURSOR_MAX_ENUM,  // invalid cursor type used for iterating the enum
+    CURSOR_DONT_CARE
 };
 
 class Context_t final
@@ -55,6 +57,10 @@ private:
 
     Widget root_widget;
     std::vector<std::weak_ptr<Widget_t>> allocated_widgets;
+    std::weak_ptr<Widget_t> focused_widget;
+    std::weak_ptr<Widget_t> last_under_cursor;
+    FVec2 mouse_down_positions[(MOUSE_8 - MOUSE_LEFT) + 1];
+    std::weak_ptr<Widget_t> mouse_down_widgets[(MOUSE_8 - MOUSE_LEFT) + 1];
 
 public:
     static Context create(bool transparent_framebuffer);
@@ -69,7 +75,7 @@ public:
     void setResizable(bool resizable);
     void setAspectRatioLock(int width, int height);
     void clearAspectRatioLock();
-    void setCursor(Cursor type);
+    void setCursor(CursorShape type);
     void setRefreshRateLimit(float milliseconds);
 
     IVec2 getSize() const;
@@ -100,6 +106,10 @@ private:
     void doWidgetUpdate();
     void doAudio();
     void doGraphics();
+
+    void advanceFocus();
+    void recedeFocus() {} // TODO: revert focus to last focusable widget
+    void makeFocus(Widget w);
 
     static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);
     static void charFunction(GLFWwindow* window, unsigned int codepoint);

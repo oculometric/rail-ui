@@ -110,7 +110,12 @@ enum InputButtonValue : uint32_t
 
     MOUSE_LEFT   = 1000,
     MOUSE_RIGHT  = 1001,
-    MOUSE_MIDDLE = 1002
+    MOUSE_MIDDLE = 1002,
+    MOUSE_4      = 1003,
+    MOUSE_5      = 1004,
+    MOUSE_6      = 1005,
+    MOUSE_7      = 1006,
+    MOUSE_8      = 1007,
 };
 
 struct InputButton
@@ -119,11 +124,14 @@ struct InputButton
 
     InputButton() : value(KEY_NONE) {}
     InputButton(InputButtonValue v) : value(v) {}
+    InputButton(int i) : value(static_cast<InputButtonValue>(i)) {}
+    InputButton(unsigned int i) : value(static_cast<InputButtonValue>(i)) {}
     InputButton(char c) : value(static_cast<InputButtonValue>(c)) {}
 
     bool operator==(const InputButton& other) const { return other.value == value; }
     bool operator<(const InputButton& other) const { return other.value < value; }
     bool isTextKey() const { return value >= 33 && value <= 126; }
+    bool isMouseButton() const { return value >= MOUSE_LEFT && value <= MOUSE_8; }
 };
 
 struct InputEvent final

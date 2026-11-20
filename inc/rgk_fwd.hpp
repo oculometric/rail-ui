@@ -34,7 +34,7 @@ struct InputEvent;
 typedef std::shared_ptr<class Shortcut_t> Shortcut;
 typedef std::shared_ptr<class Input_t> Input;
 
-enum Cursor : uint8_t;
+enum CursorShape : uint8_t;
 typedef std::shared_ptr<class Context_t> Context;
 
 enum TransformAnchor : uint8_t;

@@ -34,6 +34,8 @@ void Widget_t::setEnabled(bool new_state)
     enabledChanged();
 }
 
+bool Widget_t::isFocused() const { return focused; }
+
 void Widget_t::construct() {}
 
 void Widget_t::doUpdate() {}
@@ -67,6 +69,16 @@ void Widget_t::charInput(unsigned int character) {}
 void Widget_t::sizeChanged() {}
 
 void Widget_t::enabledChanged() {}
+
+void Widget_t::focusedChanged() {}
+
+CursorShape Widget_t::getDesiredCursor() { return CURSOR_DONT_CARE; }
+
+bool Widget_t::isFocusable() { return false; }
+
+bool Widget_t::consumeFocusAdvance() { return false; }
+
+WidgetInputMode Widget_t::receivesInput() { return INPUT_RECEIVE_AND_CONSUME; }
 
 void Widget_t::finaliseInit(std::weak_ptr<Widget_t> self, std::weak_ptr<Context_t> context)
 {

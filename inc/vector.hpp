@@ -347,4 +347,10 @@ template<typename T> struct Vec4
     { return (other.x == x) && (other.y == y) && (other.z == z) && (other.w == w); }
 };
 
+inline bool isPointInsideRect(const FVec2& point, const FVec2& rect_base, const FVec2& rect_size)
+{
+    return (point.x >= rect_base.x && point.y >= rect_base.y && point.x < rect_base.x + rect_size.x &&
+            point.y < rect_base.y + rect_size.y);
+}
+
 } // namespace rgk

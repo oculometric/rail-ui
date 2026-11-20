@@ -88,7 +88,6 @@
 
 - [x] minor rendering issues (nine slices) when primitives are not pixel-aligned
 - [x] converter from char to InputButton
-- [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
 
 # milestone 3
 - [ ] README.md
@@ -130,6 +129,7 @@
 - [ ] that framerate limiter sucks.
 - [ ] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
 - [ ] metrics as their own window
+- [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
 
 # milestone 4
 - [ ] ui widgets
