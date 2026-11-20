@@ -372,7 +372,7 @@ void Context_t::doWidgetUpdate()
         }
         else
         {
-            if (chr.isUnicodeEvent())
+            if (chr.isUnicodeEvent() && focused_widget.lock())
                 focused_widget.lock()->charInput(static_cast<unsigned int>(chr.key.value));
             else
             {
