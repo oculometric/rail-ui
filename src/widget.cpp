@@ -1,8 +1,23 @@
 #include "widget.hpp"
 
+#include "context.hpp"
 #include "input.hpp"
 
 using namespace rgk;
+
+Widget_t::~Widget_t()
+{
+    if (!owner.lock()) return;
+    for (auto it = owner.lock()->allocated_widgets.begin(); it != owner.lock()->allocated_widgets.end();
+        ++it)
+    {
+        if (it->expired())
+        {
+            owner.lock()->allocated_widgets.erase(it);
+            return;
+        }
+    }
+}
 
 Context Widget_t::getContext() const { return owner.lock(); }
 
@@ -10,7 +25,7 @@ const Transform& Widget_t::getTransform() const { return transform; }
 
 Transform& Widget_t::getTransform() { return transform; }
 
-bool Widget_t::getEnabled() const { return enabled; }
+bool Widget_t::isEnabled() const { return enabled; }
 
 void Widget_t::setEnabled(bool new_state)
 {

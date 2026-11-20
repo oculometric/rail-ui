@@ -45,6 +45,6 @@ void Button_t::sizeChanged()
 
 void Button_t::enabledChanged()
 {
-    box->setVisible(getEnabled());
-    text->setVisible(getEnabled());
+    box->setVisible(isEnabled());
+    text->setVisible(isEnabled());
 }

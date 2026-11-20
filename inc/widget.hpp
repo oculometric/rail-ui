@@ -169,13 +169,13 @@ private:
 public:
     Widget_t& operator=(const Widget_t& other) = delete;
     Widget_t(const Widget_t& other)            = delete;
-    virtual ~Widget_t()                        = default;
+    virtual ~Widget_t();
 
     Context getContext() const;
     const Transform& getTransform() const;
     Transform& getTransform();
 
-    bool getEnabled() const;
+    bool isEnabled() const;
     void setEnabled(bool new_state);
 
 protected:

@@ -30,6 +30,8 @@ enum Cursor : uint8_t
 
 class Context_t final
 {
+    friend class Widget_t;
+
 private:
     std::weak_ptr<Context_t> weak_self;
     GLFWwindow* window = nullptr;
@@ -52,6 +54,7 @@ private:
     Metrics metrics_manager;
 
     Widget root_widget;
+    std::vector<std::weak_ptr<Widget_t>> allocated_widgets;
 
 public:
     static Context create(bool transparent_framebuffer);
@@ -87,7 +90,7 @@ public:
     Input getInput() const;
     Metrics getMetrics() const;
 
-    template<typename T> T createWidget() const;
+    template<typename T> T createWidget();
 
 private:
     Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent = {});
@@ -104,11 +107,13 @@ private:
     static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset);
 };
 
-template<typename T> inline T Context_t::createWidget() const
+template<typename T> inline T Context_t::createWidget()
 {
     T widget = T(new T::element_type());
+    allocated_widgets.push_back(static_cast<Widget>(widget));
     widget->finaliseInit(widget, weak_self);
     static_cast<Widget>(widget)->construct();
+    widget->getTransform().setParent(root_widget);
     return widget;
 }
 

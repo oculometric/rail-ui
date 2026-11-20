@@ -23,6 +23,7 @@ Context Context_t::create(bool transparent_framebuffer)
     context->graphics_module = Graphics_t::create(context);
     context->input_module    = Input_t::create(context);
     context->metrics_manager = Metrics_t::create();
+    context->root_widget     = context->createWidget<Widget>();
     // TODO: init audio
     return context;
 }
@@ -106,6 +107,7 @@ Context Context_t::spawnChild(bool modal)
     context->graphics_module = Graphics_t::create(context);
     context->input_module    = Input_t::create(context);
     context->metrics_manager = Metrics_t::create();
+    context->root_widget     = context->createWidget<Widget>();
 
     // TODO: init audio
 
@@ -193,6 +195,7 @@ Context_t::~Context_t()
 {
     if (window)
     {
+        root_widget.reset();
         graphics_module.reset();
         input_module.reset();
         metrics_manager.reset();
@@ -241,27 +244,54 @@ bool Context_t::doWindowEvents()
 void Context_t::doInput()
 {
     metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, false);
-    
+
     double x, y;
     glfwGetCursorPos(window, &x, &y);
     input_module->update(FVec2(x, y));
-    
+
     metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, true);
 }
 
 void Context_t::doWidgetUpdate()
 {
     metrics_manager->timer(METRIC_TIME_HEIRARCHY_PROCESSING, false);
-    
-    // TODO: identify and traverse the entire widget tree
-    // TODO: root widget/sizing?
-    // TODO: do input, focus processing
-    // TODO: do redrawing (maybe)
-    // TODO: run update (what order? relative to these other operations AND relative to the heirarchy?)
 
-    // TODO: do we need to clear the input queue? surely we shouldnt clear it, we should just make sure we
-    // parse everything? just in case stuff isnt handled, but maybe that would then lead to weird behaviours?
-    // getInput()->clearQueue();
+    // make sure every widget actually has a parent, except the root
+    for (auto widget : allocated_widgets)
+    {
+        if (!widget.lock()->getTransform().getParent())
+            widget.lock()->getTransform().setParent(root_widget);
+    }
+
+    // find and queue up widgets in order by traversing the entire widget tree
+    std::vector<Widget> all_widgets;
+    {
+        size_t search_start = 0;
+        if (root_widget->isEnabled()) all_widgets.push_back(root_widget);
+        while (search_start < all_widgets.size())
+        {
+            const auto& current = all_widgets[search_start]->getTransform();
+            for (size_t child_index = 0; child_index < current.countChildren(); ++child_index)
+            {
+                if (current.getChild(child_index)->isEnabled())
+                    all_widgets.push_back(current.getChild(child_index));
+            }
+            ++search_start;
+        }
+    }
+
+    // ensure root widget transform state, in case someone fucked with it (parent, mode, position, size)
+    root_widget->getTransform().setParent(nullptr);
+    root_widget->getTransform().setPosition(pixels(0, 0));
+    root_widget->getTransform().setSize(pixels(getSize()));
+    root_widget->getTransform().setAnchor(ANCHOR_TOP_LEFT);
+    root_widget->getTransform().setPivot(ANCHOR_TOP_LEFT);
+
+    // TODO: do input, focus processing
+
+    // TODO: do redrawing (maybe)
+
+    for (auto& widget : all_widgets) widget->doUpdate();
 
     metrics_manager->timer(METRIC_TIME_HEIRARCHY_PROCESSING, true);
 }
@@ -269,19 +299,19 @@ void Context_t::doWidgetUpdate()
 void Context_t::doAudio()
 {
     metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, false);
-    
+
     // TODO: audio
-    
+
     metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, true);
 }
 
 void Context_t::doGraphics()
 {
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, false);
-    
+
     glfwMakeContextCurrent(window);
     graphics_module->render();
-    
+
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, true);
     glfwSwapBuffers(window);
 }
