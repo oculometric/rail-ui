@@ -132,6 +132,7 @@ FVec2 Transform::getEvaluatedSize() const { return evaluateDimension(getSize());
 void Transform::setAnchor(TransformAnchor anchor)
 {
     setMode(TRANSFORM_POSITION_SIZE);
+    if (anchor_or_tl == anchor) return;
     anchor_or_tl = anchor;
     arrange();
 }
@@ -139,6 +140,7 @@ void Transform::setAnchor(TransformAnchor anchor)
 void Transform::setPivot(TransformAnchor pivot)
 {
     setMode(TRANSFORM_POSITION_SIZE);
+    if (pivot_or_br == pivot) return;
     pivot_or_br = pivot;
     arrange();
 }
@@ -146,6 +148,7 @@ void Transform::setPivot(TransformAnchor pivot)
 void Transform::setPosition(TVec2 position)
 {
     setMode(TRANSFORM_POSITION_SIZE);
+    if (evaluateDimension(position_or_tl) == evaluateDimension(position)) return;
     position_or_tl = position;
     arrange();
 }
@@ -153,6 +156,7 @@ void Transform::setPosition(TVec2 position)
 void Transform::setSize(TVec2 size)
 {
     setMode(TRANSFORM_POSITION_SIZE);
+    if (evaluateDimension(size_or_br) == evaluateDimension(size)) return;
     size_or_br = size;
     arrange();
 }
@@ -164,6 +168,7 @@ std::pair<TransformAnchor, TVec2> Transform::getBottomRight() const { return { p
 void Transform::setTopLeft(TransformAnchor anchor, TVec2 offset)
 {
     setMode(TRANSFORM_ANCHOR_OFFSET);
+    if (anchor_or_tl == anchor && evaluateDimension(position_or_tl) == evaluateDimension(offset)) return;
     anchor_or_tl   = anchor;
     position_or_tl = offset;
     arrange();
@@ -172,6 +177,7 @@ void Transform::setTopLeft(TransformAnchor anchor, TVec2 offset)
 void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
 {
     setMode(TRANSFORM_ANCHOR_OFFSET);
+    if (pivot_or_br == anchor && evaluateDimension(size_or_br) == evaluateDimension(offset)) return;
     pivot_or_br = anchor;
     size_or_br  = offset;
     arrange();
