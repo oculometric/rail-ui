@@ -141,7 +141,7 @@ struct InputEvent final
     bool is_unicode_point   = false;
     uint64_t time           = 0;
 
-    bool isValid() const { return key != KEY_NONE; }
+    bool isValid() const { return key.value != KEY_NONE; }
     bool isPressed() const { return modifiers & MODIFIER_PRESSED; }
     bool isRepeating() const { return modifiers & MODIFIER_HELD; }
     bool isUnicodeEvent() const { return is_unicode_point; }

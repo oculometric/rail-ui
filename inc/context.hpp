@@ -119,7 +119,7 @@ private:
 
 template<typename T> inline T Context_t::createWidget()
 {
-    T widget = T(new T::element_type());
+    T widget = T(new typename T::element_type());
     allocated_widgets.push_back(static_cast<Widget>(widget));
     widget->finaliseInit(widget, weak_self);
     static_cast<Widget>(widget)->construct();

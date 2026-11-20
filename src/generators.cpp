@@ -25,7 +25,7 @@ void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_col
 
             texture = atlas;
 
-            float bits = static_cast<float>((layer << 5) | (borders << 1) | 1);
+            float bits = static_cast<float>((layer << 5) | static_cast<uint32_t>(borders << 1) | 1);
 
             vbuffer[0] = {
                 {    position.x,    position.y,             0,          bits },
@@ -81,15 +81,12 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
 
             texture = atlas.texture;
 
-            const FVec2 glyph_size      = FVec2(atlas.element_size);
-            const FVec2 grid_frac       = FVec2(atlas.grid_pitch) / FVec2(texture->getSize());
-            const FVec2 glyph_frac      = glyph_size / FVec2(texture->getSize());
-            const FVec2 glyph_off       = FVec2(atlas.element_offset) / FVec2(texture->getSize());
-            const int atlas_tiles_wide  = atlas.texture->getSize().x / atlas.grid_pitch.x;
-            const FVec2 char_size       = glyph_size * (format.font_size / glyph_size.y);
-            const size_t chars_per_line = static_cast<size_t>(
-                std::max(std::floor((size.x - char_size.x) / (char_size.x + format.char_spacing)), 0.0f) +
-                1.0f);
+            const FVec2 glyph_size     = FVec2(atlas.element_size);
+            const FVec2 grid_frac      = FVec2(atlas.grid_pitch) / FVec2(texture->getSize());
+            const FVec2 glyph_frac     = glyph_size / FVec2(texture->getSize());
+            const FVec2 glyph_off      = FVec2(atlas.element_offset) / FVec2(texture->getSize());
+            const int atlas_tiles_wide = atlas.texture->getSize().x / atlas.grid_pitch.x;
+            const FVec2 char_size      = glyph_size * (format.font_size / glyph_size.y);
 
             std::vector<std::pair<size_t, size_t>> lines_indices;
 
@@ -139,12 +136,14 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
             for (const auto& line : lines_indices)
             {
                 char_top_left.x = position.x;
-                float length    = (line.second * (char_size.x + format.char_spacing)) - format.char_spacing;
+                float length    = (static_cast<float>(line.second) * (char_size.x + format.char_spacing)) -
+                                  format.char_spacing;
                 switch (format.align)
                 {
                 case ALIGN_LEFT:   char_top_left.x += 0.0f; break;
                 case ALIGN_CENTER: char_top_left.x += std::floor((size.x - length) / 2.0f); break;
                 case ALIGN_RIGHT:  char_top_left.x += std::floor(size.x - length); break;
+                default:           throw std::runtime_error("invalid rgk::Align enum value");
                 }
 
                 for (size_t i = line.first; i < line.first + line.second; ++i)
@@ -213,8 +212,8 @@ void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, F
 {
     const FVec2 grid_frac = FVec2(atlas.grid_pitch) / FVec2(atlas.texture->getSize());
     const int width       = atlas.texture->getSize().x / atlas.grid_pitch.x;
-    FVec2 uv_min =
-        grid_frac * FVec2{ static_cast<float>(icon_index % width), static_cast<float>(icon_index / width) };
+    FVec2 uv_min          = grid_frac * FVec2{ static_cast<float>(static_cast<int>(icon_index) % width),
+        static_cast<float>(static_cast<int>(icon_index) / width) };
     uv_min += FVec2(atlas.element_offset) / FVec2(atlas.texture->getSize());
     const FVec2 uv_max = uv_min + (FVec2(atlas.element_size) / FVec2(atlas.texture->getSize()));
 
@@ -329,39 +328,38 @@ void rgk::makeImage(Primitive& primitive, Texture texture)
 void rgk::makeImage(Primitive& primitive, FVec4 tint, Texture texture)
 {
     primitive->setGenerator(
-        [tint, t = texture](rgk::Texture& texture, rgk::Vertex* vbuffer, rgk::FVec2 position,
-            rgk::FVec2 size) -> size_t
+        [tint, texture](rgk::Texture& tex, rgk::Vertex* vbuffer, rgk::FVec2 pos, rgk::FVec2 sz) -> size_t
         {
             if (!vbuffer) return 1;
 
-            texture = t;
+            tex = texture;
 
             vbuffer[0] = {
-                { position.x, position.y,      0,      0 },
-                {     tint.x,     tint.y, tint.z, tint.w },
-                {          0,          0,      0,      0 },
-                {          0,          0, size.x, size.y }
+                {  pos.x,  pos.y,      0,      0 },
+                { tint.x, tint.y, tint.z, tint.w },
+                {      0,      0,      0,      0 },
+                {      0,      0,   sz.x,   sz.y }
             };
 
             vbuffer[1] = {
-                { position.x + size.x, position.y,      0,      0 },
-                {              tint.x,     tint.y, tint.z, tint.w },
-                {                   0,          0,      0,      0 },
-                {                   1,          0, size.x, size.y }
+                { pos.x + sz.x,  pos.y,      0,      0 },
+                {       tint.x, tint.y, tint.z, tint.w },
+                {            0,      0,      0,      0 },
+                {            1,      0,   sz.x,   sz.y }
             };
 
             vbuffer[2] = {
-                { position.x, position.y + size.y,      0,      0 },
-                {     tint.x,              tint.y, tint.z, tint.w },
-                {          0,                   0,      0,      0 },
-                {          0,                   1, size.x, size.y }
+                {  pos.x, pos.y + sz.y,      0,      0 },
+                { tint.x,       tint.y, tint.z, tint.w },
+                {      0,            0,      0,      0 },
+                {      0,            1,   sz.x,   sz.y }
             };
 
             vbuffer[3] = {
-                { position.x + size.x, position.y + size.y,      0,      0 },
-                {              tint.x,              tint.y, tint.z, tint.w },
-                {                   0,                   0,      0,      0 },
-                {                   1,                   1, size.x, size.y }
+                { pos.x + sz.x, pos.y + sz.y,      0,      0 },
+                {       tint.x,       tint.y, tint.z, tint.w },
+                {            0,            0,      0,      0 },
+                {            1,            1,   sz.x,   sz.y }
             };
 
             return 1;

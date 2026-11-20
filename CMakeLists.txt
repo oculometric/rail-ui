@@ -10,131 +10,140 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
 set(RGK_GRAPHICS_DEBUG False)
 
+# ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
 
+# find source files
 file(GLOB SRC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp)
 
+# export source files as a shared object library
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
-add_library(rgk SHARED ${SRC_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c ${CMAKE_CURRENT_SOURCE_DIR}/lib/stb_image.cpp)
+add_library(rgk SHARED ${SRC_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c)
+
+# import libraries (glfw and pthread)
+# TODO: move this outside the project (as a dependency) so we're not pulling the glfw lib along with us all the time
 if(WIN32)
     target_link_libraries(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/GLFW/lib-vc2019/glfw3.lib)
 else()
     target_link_libraries(rgk PRIVATE glfw pthread)
 endif()
+
+# add header dirs (ours and the library dir)
 target_include_directories(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/inc)
 target_include_directories(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
 
+# we are using C++20
+# TODO: do we need to? we could get by with C++11 for better compat
 set_property(GLOBAL PROPERTY LINKER_LANGUAGE CXX)
 set_property(TARGET rgk PROPERTY CXX_STANDARD 20)
+
+# add compile options (debug symbols on, all warnings on)
 if(WIN32)
-    #set(CMAKE_C_COMPILER "cl.exe")
-    #set(CMAKE_CXX_COMPILER "cl.exe")
-
-    add_compile_options("/ZI")
-    add_link_options("/DEBUG")
+    target_compile_options(rgk PRIVATE "/ZI")
+    target_link_options(rgk PRIVATE "/DEBUG")
+    # TODO: this should have a bunch of warning flags enabled (ideally all of them)
 else()
-    #set(CMAKE_C_COMPILER "/usr/bin/clang")
-    #set(CMAKE_CXX_COMPILER "/usr/bin/clang++")
+    target_compile_options(rgk PRIVATE "-g")
+    target_link_options(rgk PRIVATE "-g")
+    target_compile_options(rgk PRIVATE "-Wall")
+    target_compile_options(rgk PRIVATE "-Wextra")
+    target_compile_options(rgk PRIVATE "-Weverything")
+    target_compile_options(rgk PRIVATE "-Wno-c++98-compat")
+    target_compile_options(rgk PRIVATE "-Wno-c++98-c++11-compat-binary-literal")
+    target_compile_options(rgk PRIVATE "-Wno-c++98-compat-pedantic")
+    target_compile_options(rgk PRIVATE "-Wno-padded")
+    target_compile_options(rgk PRIVATE "-Wno-unused-parameter")
+    target_compile_options(rgk PRIVATE "-Wno-covered-switch-default")
+    target_compile_options(rgk PRIVATE "-Wno-unsafe-buffer-usage")
 
-    add_compile_options("-g")
-    add_link_options("-g")
-    add_compile_options("-O3")
-    add_compile_options("-Wall")
-    add_compile_options("-Wextra")
-    add_compile_options("-Weverything")
-    add_compile_options("-Wno-c++98-compat")
-    add_compile_options("-Wno-c++98-c++11-compat-binary-literal")
-    add_compile_options("-Wno-c++98-compat-pedantic")
-    add_compile_options("-Wno-padded")
-    # add_compile_options(
-    #     -fno-delete-null-pointer-checks
-    #     -Wno-tautological-undefined-compare
-    #     -Wno-unused-parameter
-    #     -Wno-unused-variable
-    #     -Wno-missing-field-initializers
-    # )
+    # add wanring suppression for libraries
+    target_compile_options(rgk PRIVATE "--warning-suppression-mappings=${CMAKE_SOURCE_DIR}/suppression_mappings.txt")
 endif()
+
+# add a compile define if we're in graphics debugging mode
 if(RGK_GRAPHICS_DEBUG)
-    add_definitions(-D RGK_GRAPHICS_DEBUG=1)
+    target_compile_definitions(rgk PRIVATE RGK_GRAPHICS_DEBUG=1)
 endif()
 
-macro(get_file_content filename content_var)
-    file(READ ${filename} temporary_var)
-    string(REGEX REPLACE "#include *\".+\"\n" "" temporary_var "${temporary_var}")
-    string(REGEX REPLACE "#pragma *[^\n]*\n" "" temporary_var "${temporary_var}")
-    cmake_path(SET local_path "${filename}")
-    cmake_path(RELATIVE_PATH local_path)
-    string(APPEND ${content_var} "// =========================================================================================================\n// ${local_path}\n")
-    string(APPEND ${content_var} "${temporary_var}\n\n")
-endmacro()
+if(False)
+    # macro(get_file_content filename content_var)
+    #     file(READ ${filename} temporary_var)
+    #     string(REGEX REPLACE "#include *\".+\"\n" "" temporary_var "${temporary_var}")
+    #     string(REGEX REPLACE "#pragma *[^\n]*\n\n" "" temporary_var "${temporary_var}")
+    #     cmake_path(SET local_path "${filename}")
+    #     cmake_path(RELATIVE_PATH local_path)
+    #     string(APPEND ${content_var} "// =========================================================================================================\n// ${local_path}\n")
+    #     string(APPEND ${content_var} "${temporary_var}\n\n")
+    # endmacro()
 
-set(COMBINED_FILE "/*
- * real-gui-kit UI rendering library.
- * Copyright (C) 2026  cassette costen
+    # set(COMBINED_FILE "/*
+    #  * real-gui-kit UI rendering library.
+    #  * Copyright (C) 2026  cassette costen
 
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+    #  * This program is free software: you can redistribute it and/or modify
+    #  * it under the terms of the GNU General Public License as published by
+    #  * the Free Software Foundation, either version 3 of the License, or
+    #  * (at your option) any later version.
 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+    #  * This program is distributed in the hope that it will be useful,
+    #  * but WITHOUT ANY WARRANTY; without even the implied warranty of
+    #  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    #  * GNU General Public License for more details.
 
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
+    #  * You should have received a copy of the GNU General Public License
+    #  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+    #  */
 
-#if __cplusplus < 202002L
-#error RGK requires C++20 to be compiled
-#endif
+    # #if __cplusplus < 202002L
+    # #error RGK requires C++20 to be compiled
+    # #endif
 
-#pragma region RGK_DECLARATIONS
+    # #pragma region RGK_DECLARATIONS
 
-")
-set(HDR_FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/rgk_fwd.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/vector.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/metrics.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/input.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/graphics.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/audio.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/style.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/widget.hpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/inc/context.hpp"
-)
-foreach(file IN LISTS HDR_FILES)
-    get_file_content(${file} COMBINED_FILE)
-endforeach()
-string(APPEND COMBINED_FILE "
+    # ")
+    # set(HDR_FILES
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/rgk_fwd.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/vector.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/metrics.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/input.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/graphics.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/audio.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/style.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/widget.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/context.hpp"
+    # )
+    # foreach(file IN LISTS HDR_FILES)
+    #     get_file_content(${file} COMBINED_FILE)
+    # endforeach()
+    # string(APPEND COMBINED_FILE "
 
-#pragma endregion RGK_DECLARATIONS
+    # #pragma endregion RGK_DECLARATIONS
 
-#pragma region RGK_IMPLEMENTATIONS
-#if defined(RGK_IMPLEMENTATION)
+    # #pragma region RGK_IMPLEMENTATIONS
+    # #if defined(RGK_IMPLEMENTATION)
 
-")
-foreach(file IN LISTS SRC_FILES)
-    get_file_content(${file} COMBINED_FILE)
-endforeach()
-string(APPEND COMBINED_FILE "
+    # ")
+    # foreach(file IN LISTS SRC_FILES)
+    #     get_file_content(${file} COMBINED_FILE)
+    # endforeach()
+    # string(APPEND COMBINED_FILE "
 
-#endif
-#pragma endregion RGK_IMPLEMENTATIONS
-")
+    # #endif
+    # #pragma endregion RGK_IMPLEMENTATIONS
+    # ")
 
-file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/export/rgk_headeronly.hpp" "${COMBINED_FILE}")
+    # file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/export/rgk_headeronly.hpp" "${COMBINED_FILE}")
+endif()
 
+# name of our prebuilt target depends on the platform
 if(WIN32)
     set(PLATFORM Windows)
 else()
     set(PLATFORM Linux)
 endif()
-set(TAR_OUTPUT
-    "${CMAKE_CURRENT_SOURCE_DIR}/export/rgk_prebuilt_${PLATFORM}.zip"
-)
+set(TAR_OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/export/rgk_prebuilt_${PLATFORM}.zip)
 
+# add an extra target for exporting the library to a zip file (a release generator essentially)
 add_custom_target(rgk_export
     DEPENDS rgk
     COMMENT Exporting....
@@ -144,8 +153,9 @@ add_custom_target(rgk_export
     COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_BINARY_DIR}/staging ${CMAKE_COMMAND} -E tar cfv ${TAR_OUTPUT} --format=zip .
 )
 
+
+# ========================== SAMPLE PROJECT TARGET ================================================================
 project(sample)
 
 add_executable(sample sample/main.cpp)
 target_link_libraries(sample PRIVATE rgk)
-set_property(TARGET sample PROPERTY CXX_STANDARD 20)

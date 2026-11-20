@@ -9,36 +9,36 @@ Primitive_t::Primitive_t(std::weak_ptr<Graphics_t> context)
     owner = context;
     commitOrdering();
     setGenerator(
-        [](Texture& texture, Vertex* vbuffer, FVec2 position, FVec2 size) -> size_t
+        [](Texture& texture, Vertex* vbuffer, FVec2 pos, FVec2 sz) -> size_t
         {
             if (!vbuffer) return 1;
 
             vbuffer[0] = {
-                { position.x, position.y,      0,      0 },
-                {          1,          1,      1,      1 },
-                {          0,          0,      0,      0 },
-                {          0,          0, size.x, size.y }
+                { pos.x, pos.y,    0,    0 },
+                {     1,     1,    1,    1 },
+                {     0,     0,    0,    0 },
+                {     0,     0, sz.x, sz.y }
             };
 
             vbuffer[1] = {
-                { position.x + size.x, position.y,      0,      0 },
-                {                   1,          1,      1,      1 },
-                {                   0,          0,      0,      0 },
-                {                   1,          0, size.x, size.y }
+                { pos.x + sz.x, pos.y,    0,    0 },
+                {            1,     1,    1,    1 },
+                {            0,     0,    0,    0 },
+                {            1,     0, sz.x, sz.y }
             };
 
             vbuffer[2] = {
-                { position.x, position.y + size.y,      0,      0 },
-                {          1,                   1,      1,      1 },
-                {          0,                   0,      0,      0 },
-                {          0,                   1, size.x, size.y }
+                { pos.x, pos.y + sz.y,    0,    0 },
+                {     1,            1,    1,    1 },
+                {     0,            0,    0,    0 },
+                {     0,            1, sz.x, sz.y }
             };
 
             vbuffer[3] = {
-                { position.x + size.x, position.y + size.y,      0,      0 },
-                {                   1,                   1,      1,      1 },
-                {                   0,                   0,      0,      0 },
-                {                   1,                   1, size.x, size.y }
+                { pos.x + sz.x, pos.y + sz.y,    0,    0 },
+                {            1,            1,    1,    1 },
+                {            0,            0,    0,    0 },
+                {            1,            1, sz.x, sz.y }
             };
 
             return 1;

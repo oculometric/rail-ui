@@ -19,7 +19,8 @@ void Texture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, u
         layer_count = layers;
 
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, width, height, layer_count, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, static_cast<GLsizei>(width),
+        static_cast<GLsizei>(height), static_cast<GLsizei>(layer_count), 0, GL_RGBA, GL_UNSIGNED_BYTE,
         pixels);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);

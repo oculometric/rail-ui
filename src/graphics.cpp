@@ -80,7 +80,7 @@ void Graphics_t::render()
     float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0, 0, -2.0f / window_size.y, 0, 0, 0, 0, -2.0f,
         0, -1, 1, -1, 1 };
     glUniformMatrix4fv(glGetUniformLocation(unified_shader, "world_to_clip"), 1, GL_FALSE,
-        (float*)&world_to_clip);
+        reinterpret_cast<float*>(&world_to_clip));
     glUniform1i(glGetUniformLocation(unified_shader, "atlas"), 0);
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, false);
@@ -106,8 +106,8 @@ void Graphics_t::render()
     struct DrawInstruction
     {
         Texture texture;
-        size_t quad_start;
-        size_t quad_count;
+        uint32_t quad_start;
+        uint32_t quad_count;
     };
     std::vector<DrawInstruction> draws;
     size_t quad_start = 0;
@@ -115,7 +115,7 @@ void Graphics_t::render()
     {
         Texture texture   = colour_test_texture;
         size_t quad_count = p.lock()->generateGeometry(texture, geometry.data() + (quad_start * 4));
-        draws.emplace_back(texture, quad_start, quad_count);
+        draws.emplace_back(texture, static_cast<uint32_t>(quad_start), static_cast<uint32_t>(quad_count));
         quad_start += quad_count;
         owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_EVALUATED);
     }

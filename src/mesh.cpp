@@ -43,22 +43,22 @@ Mesh_t::~Mesh_t()
 void Mesh_t::upload(const std::vector<Vertex>& vertices_as_quads)
 {
     glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer);
-    std::vector<unsigned int> indices((vertices_as_quads.size() * 6) / 4);
+    std::vector<GLuint> indices((vertices_as_quads.size() * 6) / 4);
     for (size_t v = 0, i = 0; v < vertices_as_quads.size() / 4; ++v)
     {
-        indices[i + 0] = (v * 4) + 0;
-        indices[i + 1] = (v * 4) + 1;
-        indices[i + 2] = (v * 4) + 3;
-        indices[i + 3] = (v * 4) + 0;
-        indices[i + 4] = (v * 4) + 3;
-        indices[i + 5] = (v * 4) + 2;
+        indices[i + 0] = static_cast<GLuint>((v * 4) + 0);
+        indices[i + 1] = static_cast<GLuint>((v * 4) + 1);
+        indices[i + 2] = static_cast<GLuint>((v * 4) + 3);
+        indices[i + 3] = static_cast<GLuint>((v * 4) + 0);
+        indices[i + 4] = static_cast<GLuint>((v * 4) + 3);
+        indices[i + 5] = static_cast<GLuint>((v * 4) + 2);
         i += 6;
     }
     glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * vertices_as_quads.size()),
         vertices_as_quads.data(), GL_DYNAMIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, index_buffer);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(unsigned int) * indices.size()),
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(GLuint) * indices.size()),
         indices.data(), GL_DYNAMIC_DRAW);
 
     index_count = static_cast<int>(indices.size());
@@ -70,8 +70,9 @@ void Mesh_t::draw(uint32_t first_element, uint32_t num_elements)
     glFrontFace(GL_CW);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     glDisable(GL_CULL_FACE);
-    glDrawElements(GL_TRIANGLES, (num_elements == UINT32_MAX) ? index_count : (num_elements * 6),
+    glDrawElements(GL_TRIANGLES,
+        (num_elements == UINT32_MAX) ? index_count : static_cast<GLsizei>(num_elements * 6),
         GL_UNSIGNED_INT,
         (num_elements == UINT32_MAX) ? nullptr
-                                     : reinterpret_cast<void*>(first_element * 6 * sizeof(unsigned int)));
+                                     : reinterpret_cast<void*>(first_element * 6 * sizeof(GLuint)));
 }
