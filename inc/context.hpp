@@ -94,6 +94,7 @@ private:
 
     bool doWindowEvents();
     void doInput();
+    void doWidgetUpdate();
     void doAudio();
     void doGraphics();
 

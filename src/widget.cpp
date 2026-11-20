@@ -39,6 +39,8 @@ void Widget_t::mouseMoved(FVec2 delta) {}
 
 void Widget_t::mouseDragged(FVec2 delta, InputButton button) {}
 
+void Widget_t::scrollInput(FVec2 delta) {}
+
 void Widget_t::keyPressed(InputButton key) {}
 
 void Widget_t::keyReleased(InputButton key) {}

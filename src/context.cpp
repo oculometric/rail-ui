@@ -77,6 +77,7 @@ void Context_t::update()
     metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, false);
     doWindowEvents();
     if (!window_is_minimised) doInput();
+    doWidgetUpdate();
     doAudio();
     if (!window_is_minimised) doGraphics();
     metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, true);
@@ -240,24 +241,47 @@ bool Context_t::doWindowEvents()
 void Context_t::doInput()
 {
     metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, false);
+    
     double x, y;
     glfwGetCursorPos(window, &x, &y);
     input_module->update(FVec2(x, y));
+    
     metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, true);
+}
+
+void Context_t::doWidgetUpdate()
+{
+    metrics_manager->timer(METRIC_TIME_HEIRARCHY_PROCESSING, false);
+    
+    // TODO: identify and traverse the entire widget tree
+    // TODO: root widget/sizing?
+    // TODO: do input, focus processing
+    // TODO: do redrawing (maybe)
+    // TODO: run update (what order? relative to these other operations AND relative to the heirarchy?)
+
+    // TODO: do we need to clear the input queue? surely we shouldnt clear it, we should just make sure we
+    // parse everything? just in case stuff isnt handled, but maybe that would then lead to weird behaviours?
+    // getInput()->clearQueue();
+
+    metrics_manager->timer(METRIC_TIME_HEIRARCHY_PROCESSING, true);
 }
 
 void Context_t::doAudio()
 {
     metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, false);
+    
     // TODO: audio
+    
     metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, true);
 }
 
 void Context_t::doGraphics()
 {
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, false);
+    
     glfwMakeContextCurrent(window);
     graphics_module->render();
+    
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, true);
     glfwSwapBuffers(window);
 }

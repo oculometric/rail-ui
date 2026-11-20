@@ -200,6 +200,7 @@ protected:
     virtual void mouseMoved(FVec2 delta); // mouse cursor moved this frame
     // mouse cursor moved while a button was down this frame
     virtual void mouseDragged(FVec2 delta, InputButton button);
+    virtual void scrollInput(FVec2 delta);
 
     virtual void keyPressed(InputButton key);  // key started being pressed down with the widget focused
     virtual void keyReleased(InputButton key); // key stopped being pressed down with the widget focused
@@ -210,7 +211,7 @@ protected:
     virtual void sizeChanged(); // called when the transform's size changes
     virtual void enabledChanged(); // called when the widget's enabled state changes
 
-    // TODO: focus - isFocusable, capturesFocusAdvance, focus tree? receive inputs regardless of focus?
+    // TODO: focus - isFocusable, capturesFocusAdvance, focus tree? receive inputs regardless of focus? set focused
     // canvas focus depending on mouse position OR interaction OR tab?
     // TODO: cursors - wantsCursorChange, desiredCursor
     // TODO: arrange - preferred size, custom arrange

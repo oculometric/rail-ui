@@ -86,40 +86,50 @@
     - [x] fix crash when destructing
     - [ ] context needs to handle running input checks, draw re-ordering, etc
 
-- [ ] minor rendering issues (nine slices) when primitives are not pixel-aligned
+- [x] minor rendering issues (nine slices) when primitives are not pixel-aligned
 - [x] converter from char to InputButton
+- [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
 
 # milestone 3
 - [ ] README.md
-- [ ] front-to-back rendering
-    - primtives could be rendered in reverse order with a rasteriser config which clips all pixels already written to
-    - would not work for transparency though....
-    - dither option for rendering (as opposed to blending) would allow this though
-- [ ] rounded line support? more advanced line support?
-- [x] multiple textures in the shader for fewer rebinds/draws?
-- [ ] skip rebuilding geometry where possible
-    - [ ] skip primitive generate if the primitive is unmodified?
-    - [ ] is it worth it to keep geometry around on the CPU? higher memory cost, lower compute cost when regenerating
-    - [ ] skip primitive sort if possible
-    - [ ] skip mesh upload if everything is unmodified
-    - [ ] primitives are only re-ordered during the redraw function on widgets, only called when the UI tree itself changes (or when new primitives are added/removed)
-        - okay but actually reordering is super cheap (i think), so maybe we just do this every time?
-        - since we still need to redraw if any transforms or params have changed
-        - maybe we need a flagging system with a degree of severity, should that be per-widget? per-primitive? doesn't that introduce a lot of overhead?
-        - maybe keep this one in the drafts for M3 for now...
-    - [x] skip mesh realloc
-- [x] draw call batching
-    - consecutive primitives with the same texture get combined together into one mesh
-    - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
-- [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
+- [ ] optimisations
+    - [ ] front-to-back rendering
+        - primtives could be rendered in reverse order with a rasteriser config which clips all pixels already written to
+        - would not work for transparency though....
+        - dither option for rendering (as opposed to blending) would allow this though
+        - textures can be tagged as
+            - linear/nearest interpolate (change sampler config)
+            - repeat (change sampler config)
+            - opaque (can be run in the reverse rendering pass, use dithering instead of blending)
+    - [ ] skip rebuilding geometry where possible
+        - [ ] skip primitive generate if the primitive is unmodified?
+        - [ ] is it worth it to keep geometry around on the CPU? higher memory cost, lower compute cost when regenerating
+        - [ ] skip primitive sort if possible
+        - [ ] skip mesh upload if everything is unmodified
+        - [ ] primitives are only re-ordered during the redraw function on widgets, only called when the UI tree itself changes (or when new primitives are added/removed)
+            - okay but actually reordering is super cheap (i think), so maybe we just do this every time?
+            - since we still need to redraw if any transforms or params have changed
+            - maybe we need a flagging system with a degree of severity, should that be per-widget? per-primitive? doesn't that introduce a lot of overhead?
+            - maybe keep this one in the drafts for M3 for now...
+        - [x] skip mesh realloc
+    - [x] draw call batching
+        - consecutive primitives with the same texture get combined together into one mesh
+        - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
+    - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
+    - [ ] dirty flagging system for widgets/transforms/primitives
+    - [x] multiple textures in the shader for fewer rebinds/draws?
+- [ ] missing features
+    - [ ] rounded line support? more advanced line support?
+    - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
+    - [ ] transform transformation functions (translate, etc)
+    - [ ] easy transform construction
+    - [ ] implement pixel-snapping ability for primitives
+    - [ ] widget improvements & extensions
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
-- [ ] dirty flagging system for widgets/transforms/primitives
 - [ ] default icon pack
-- [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
 - [ ] that framerate limiter sucks.
-- [ ] easy transform construction
-- [ ] transform transformation functions (translate, etc)
 - [ ] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
+- [ ] metrics as their own window
 
 # milestone 4
 - [ ] ui widgets
