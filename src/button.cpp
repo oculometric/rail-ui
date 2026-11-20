@@ -25,10 +25,11 @@ void Button_t::construct()
 
     focuser = getContext()->getGraphics()->createPrimitive();
     focuser->setTransform(getTransform().getTransformPointer());
-    focuser->position = { 6, 6 };
-    focuser->size     = getTransform().getEvaluatedSize() - FVec2{ 12, 12 };
+    focuser->position = { 4, 4 };
+    focuser->size     = getTransform().getEvaluatedSize() - FVec2{ 8, 8 };
     focuser->setVisible(false);
-    makeSlicebox(focuser, { 0.05f, 0.05f, 0.05f, 1.0f }, getContext()->getGraphics()->getDefaultSliceAtlas(), 3);
+    makeSlicebox(focuser, { 0.05f, 0.05f, 0.05f, 0.5f },
+        getContext()->getGraphics()->getDefaultSliceAtlas(), 3);
 }
 
 void Button_t::mousePressed(InputButton button, FVec2 local_position)
@@ -75,7 +76,7 @@ void Button_t::sizeChanged()
     box->size      = getTransform().getEvaluatedSize();
     text->position = { 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f };
     text->size     = getTransform().getEvaluatedSize();
-    focuser->size  = getTransform().getEvaluatedSize() - FVec2{ 12, 12 };
+    focuser->size  = getTransform().getEvaluatedSize() - FVec2{ 8, 8 };
 }
 
 void Button_t::enabledChanged()
@@ -85,8 +86,8 @@ void Button_t::enabledChanged()
     focuser->setVisible(isEnabled() && isFocused());
 }
 
+void Button_t::focusedChanged() { focuser->setVisible(isEnabled() && isFocused()); }
+
 CursorShape Button_t::getDesiredCursor() { return CURSOR_HAND; }
 
 bool Button_t::isFocusable() { return true; }
-
-void Button_t::focusedChanged() { focuser->setVisible(isEnabled() && isFocused()); }

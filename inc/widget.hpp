@@ -30,10 +30,10 @@ enum TransformAnchor : uint8_t
     ANCHOR_BOTTOM_RIGHT  = 0b1010
 };
 
-enum TransformMode : uint8_t
+enum TransformArranger : uint8_t
 {
-    TRANSFORM_POSITION_SIZE,
-    TRANSFORM_ANCHOR_OFFSET
+    ARRANGER_POSITION_SIZE,
+    ARRANGER_ANCHOR_OFFSET
 };
 
 enum TransformUnit : uint8_t
@@ -93,7 +93,7 @@ private:
     std::weak_ptr<Widget_t> parent;
     std::vector<Widget> children;
 
-    TransformMode transform_mode = TRANSFORM_POSITION_SIZE;
+    TransformArranger transform_mode = ARRANGER_POSITION_SIZE;
 
     // used differently if in position-size mode or anchor-offset mode
     TransformAnchor anchor_or_tl = ANCHOR_TOP_LEFT;
@@ -116,8 +116,8 @@ public:
 
     const FVec2* getTransformPointer() const;
 
-    TransformMode getMode() const;
-    void setMode(TransformMode mode, bool preserve_calculated = true);
+    TransformArranger getArrangeMode() const;
+    void setArrangeMode(TransformArranger arrange_mode, bool preserve_calculated = true);
 
     TransformAnchor getAnchor() const;
     TransformAnchor getPivot() const;

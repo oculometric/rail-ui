@@ -60,19 +60,19 @@ Transform::Transform(const Transform& other) { *this = other; }
 
 const FVec2* Transform::getTransformPointer() const { return &calculated_offset; }
 
-TransformMode Transform::getMode() const { return transform_mode; }
+TransformArranger Transform::getArrangeMode() const { return transform_mode; }
 
-void Transform::setMode(TransformMode mode, bool preserve_calculated)
+void Transform::setArrangeMode(TransformArranger arrange_mode, bool preserve_calculated)
 {
-    if (mode == transform_mode) return;
+    if (arrange_mode == transform_mode) return;
 
     if (!preserve_calculated)
     {
-        transform_mode = mode;
+        transform_mode = arrange_mode;
         return;
     }
 
-    if (transform_mode == TRANSFORM_POSITION_SIZE)
+    if (transform_mode == ARRANGER_POSITION_SIZE)
     {
         // calculate anchor/offset params based on calculated position and size
         const FVec2 parent_size = getParentSize();
@@ -81,7 +81,7 @@ void Transform::setMode(TransformMode mode, bool preserve_calculated)
         pivot_or_br             = ANCHOR_BOTTOM_RIGHT;
         size_or_br              = pixels(parent_size - (calculated_position + calculated_size));
     }
-    else if (transform_mode == TRANSFORM_ANCHOR_OFFSET)
+    else if (transform_mode == ARRANGER_ANCHOR_OFFSET)
     {
         // calculate position/size params based on calculated position and size
         anchor_or_tl   = ANCHOR_TOP_LEFT;
@@ -91,10 +91,10 @@ void Transform::setMode(TransformMode mode, bool preserve_calculated)
     }
     else
     {
-        throw std::runtime_error("invalid rgk::TransformMode enum value");
+        throw std::runtime_error("invalid rgk::TransformArranger enum value");
     }
 
-    transform_mode = mode;
+    transform_mode = arrange_mode;
 }
 
 TransformAnchor Transform::getAnchor() const { return anchor_or_tl; }
@@ -103,9 +103,9 @@ TransformAnchor Transform::getPivot() const
 {
     switch (transform_mode)
     {
-    case TRANSFORM_POSITION_SIZE: return pivot_or_br;
-    case TRANSFORM_ANCHOR_OFFSET: return ANCHOR_TOP_LEFT;
-    default:                      throw std::runtime_error("invalid rgk::TransformMode enum value");
+    case ARRANGER_POSITION_SIZE: return pivot_or_br;
+    case ARRANGER_ANCHOR_OFFSET: return ANCHOR_TOP_LEFT;
+    default:                     throw std::runtime_error("invalid rgk::TransformArranger enum value");
     }
 }
 
@@ -113,9 +113,9 @@ TVec2 Transform::getPosition() const
 {
     switch (transform_mode)
     {
-    case TRANSFORM_POSITION_SIZE: return position_or_tl;
-    case TRANSFORM_ANCHOR_OFFSET: return pixels(calculated_position);
-    default:                      throw std::runtime_error("invalid rgk::TransformMode enum value");
+    case ARRANGER_POSITION_SIZE: return position_or_tl;
+    case ARRANGER_ANCHOR_OFFSET: return pixels(calculated_position);
+    default:                     throw std::runtime_error("invalid rgk::TransformArranger enum value");
     }
 }
 
@@ -123,9 +123,9 @@ TVec2 Transform::getSize() const
 {
     switch (transform_mode)
     {
-    case TRANSFORM_POSITION_SIZE: return size_or_br;
-    case TRANSFORM_ANCHOR_OFFSET: return pixels(calculated_size);
-    default:                      throw std::runtime_error("invalid rgk::TransformMode enum value");
+    case ARRANGER_POSITION_SIZE: return size_or_br;
+    case ARRANGER_ANCHOR_OFFSET: return pixels(calculated_size);
+    default:                     throw std::runtime_error("invalid rgk::TransformArranger enum value");
     }
 }
 
@@ -135,7 +135,7 @@ FVec2 Transform::getEvaluatedSize() const { return evaluateDimension(getSize());
 
 void Transform::setAnchor(TransformAnchor anchor)
 {
-    setMode(TRANSFORM_POSITION_SIZE);
+    setArrangeMode(ARRANGER_POSITION_SIZE);
     if (anchor_or_tl == anchor) return;
     anchor_or_tl = anchor;
     arrange();
@@ -143,7 +143,7 @@ void Transform::setAnchor(TransformAnchor anchor)
 
 void Transform::setPivot(TransformAnchor pivot)
 {
-    setMode(TRANSFORM_POSITION_SIZE);
+    setArrangeMode(ARRANGER_POSITION_SIZE);
     if (pivot_or_br == pivot) return;
     pivot_or_br = pivot;
     arrange();
@@ -151,7 +151,7 @@ void Transform::setPivot(TransformAnchor pivot)
 
 void Transform::setPosition(TVec2 position)
 {
-    setMode(TRANSFORM_POSITION_SIZE);
+    setArrangeMode(ARRANGER_POSITION_SIZE);
     if (evaluateDimension(position_or_tl) == evaluateDimension(position)) return;
     position_or_tl = position;
     arrange();
@@ -159,7 +159,7 @@ void Transform::setPosition(TVec2 position)
 
 void Transform::setSize(TVec2 size)
 {
-    setMode(TRANSFORM_POSITION_SIZE);
+    setArrangeMode(ARRANGER_POSITION_SIZE);
     if (evaluateDimension(size_or_br) == evaluateDimension(size)) return;
     size_or_br = size;
     arrange();
@@ -171,7 +171,7 @@ std::pair<TransformAnchor, TVec2> Transform::getBottomRight() const { return { p
 
 void Transform::setTopLeft(TransformAnchor anchor, TVec2 offset)
 {
-    setMode(TRANSFORM_ANCHOR_OFFSET);
+    setArrangeMode(ARRANGER_ANCHOR_OFFSET);
     if (anchor_or_tl == anchor && evaluateDimension(position_or_tl) == evaluateDimension(offset)) return;
     anchor_or_tl   = anchor;
     position_or_tl = offset;
@@ -180,7 +180,7 @@ void Transform::setTopLeft(TransformAnchor anchor, TVec2 offset)
 
 void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
 {
-    setMode(TRANSFORM_ANCHOR_OFFSET);
+    setArrangeMode(ARRANGER_ANCHOR_OFFSET);
     if (pivot_or_br == anchor && evaluateDimension(size_or_br) == evaluateDimension(offset)) return;
     pivot_or_br = anchor;
     size_or_br  = offset;
@@ -259,7 +259,7 @@ void Transform::addChild(Widget other)
 void Transform::arrange()
 {
     const FVec2 parent_size = getParentSize();
-    if (transform_mode == TRANSFORM_POSITION_SIZE)
+    if (transform_mode == ARRANGER_POSITION_SIZE)
     {
         // basic position and size
         calculated_position = evaluateDimension(position_or_tl);
@@ -277,7 +277,7 @@ void Transform::arrange()
         if (pivot_or_br & 0b1100)
             calculated_position.y -= calculated_size.y * ((pivot_or_br & 0b1000) ? 1.0f : 0.5f);
     }
-    else if (transform_mode == TRANSFORM_ANCHOR_OFFSET)
+    else if (transform_mode == ARRANGER_ANCHOR_OFFSET)
     {
         // offsets into temporary variables (tl, br)
         calculated_position = evaluateDimension(position_or_tl);

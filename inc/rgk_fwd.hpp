@@ -38,7 +38,7 @@ enum CursorShape : uint8_t;
 typedef std::shared_ptr<class Context_t> Context;
 
 enum TransformAnchor : uint8_t;
-enum TransformMode : uint8_t;
+enum TransformArranger : uint8_t;
 enum TransformUnit : uint8_t;
 struct TransformDimension;
 typedef Vec2<struct TransformDimension> TVec2;
