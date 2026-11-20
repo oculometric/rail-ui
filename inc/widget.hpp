@@ -164,6 +164,7 @@ private:
     std::weak_ptr<Widget_t> weak_self;
     std::weak_ptr<Context_t> owner;
     Transform transform;
+    bool enabled = true;
 
 public:
     Widget_t& operator=(const Widget_t& other) = delete;
@@ -173,6 +174,9 @@ public:
     Context getContext() const;
     const Transform& getTransform() const;
     Transform& getTransform();
+
+    bool getEnabled() const;
+    void setEnabled(bool new_state);
 
 protected:
     // child classes use this to set up their primitives, etc
@@ -204,6 +208,7 @@ protected:
     virtual void charInput(unsigned int character); // character input fired (use for typing/text entry)
 
     virtual void sizeChanged(); // called when the transform's size changes
+    virtual void enabledChanged(); // called when the widget's enabled state changes
 
     // TODO: focus - isFocusable, capturesFocusAdvance, focus tree? receive inputs regardless of focus?
     // canvas focus depending on mouse position OR interaction OR tab?
@@ -233,6 +238,7 @@ protected:
     void mouseReleased(InputButton button, FVec2 local_position) override;
     void doRedraw() override;
     void sizeChanged() override;
+    void enabledChanged() override;
 };
 
 } // namespace rgk

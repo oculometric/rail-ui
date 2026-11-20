@@ -1,4 +1,5 @@
 #include "widget.hpp"
+
 #include "input.hpp"
 
 using namespace rgk;
@@ -8,6 +9,15 @@ Context Widget_t::getContext() const { return owner.lock(); }
 const Transform& Widget_t::getTransform() const { return transform; }
 
 Transform& Widget_t::getTransform() { return transform; }
+
+bool Widget_t::getEnabled() const { return enabled; }
+
+void Widget_t::setEnabled(bool new_state)
+{
+    if (enabled == new_state) return;
+    enabled = new_state;
+    enabledChanged();
+}
 
 void Widget_t::construct() {}
 
@@ -38,6 +48,8 @@ void Widget_t::keyRepeated(InputButton key) {}
 void Widget_t::charInput(unsigned int character) {}
 
 void Widget_t::sizeChanged() {}
+
+void Widget_t::enabledChanged() {}
 
 void Widget_t::finaliseInit(std::weak_ptr<Widget_t> self, std::weak_ptr<Context_t> context)
 {

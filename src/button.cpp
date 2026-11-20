@@ -1,7 +1,7 @@
 #include "context.hpp"
 #include "graphics.hpp"
-#include "widget.hpp"
 #include "input.hpp"
+#include "widget.hpp"
 
 #include <iostream>
 
@@ -41,4 +41,10 @@ void Button_t::sizeChanged()
     box->size      = getTransform().getEvaluatedSize();
     text->position = { 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f };
     text->size     = getTransform().getEvaluatedSize();
+}
+
+void Button_t::enabledChanged()
+{
+    box->setVisible(getEnabled());
+    text->setVisible(getEnabled());
 }
