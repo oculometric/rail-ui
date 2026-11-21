@@ -137,6 +137,7 @@
 - [ ] metrics as their own window
 - [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
 - [ ] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
+- [ ] recede focus is not quite working
 
 # milestone 4
 - [ ] ui widgets

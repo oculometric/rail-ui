@@ -175,19 +175,29 @@ void Graphics_t::render()
             primitive_bounds_min, primitive_bounds_size);
 
         size_t quad_count;
-        // if this primitive was modified, run the generator, otherwise just query the quad count
         if (((prim->getModificationFlags() & PRIMITIVE_MODIFIED_IN_PLACE) && intersection_test) ||
             i >= minimum_order_modified_index)
         {
+            // if the primitive is modified and onscreen, OR it is required to refresh geometry due to
+            // earlier modifications, update it and reset its modification flags
+            prim->resetModificationFlags();
             buffer_needs_upload = true;
             quad_count          = prim->generateGeometry(texture, geometry.data() + (quad_start * 4), z);
             owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_RENDERED);
         }
-        else
+        else if (prim->getModificationFlags() & PRIMITIVE_MODIFIED_IN_PLACE)
         {
+            // if the primitive was only modified in place, but isn't onscreen, then we just keep its
+            // modified-in-place flag set, and update it whenever it comes onscreen next
+            prim->resetModificationFlags();
+            prim->setParamsChangedFlag();
             quad_count = prim->generateGeometry(texture, nullptr, 0);
         }
-        prim->resetModificationFlags();
+        else
+        {
+            // otherwise just query the quad count
+            quad_count = prim->generateGeometry(texture, nullptr, 0);
+        }
 #if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
         z += 1.0f;
 #endif
