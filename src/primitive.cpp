@@ -79,7 +79,7 @@ void Primitive_t::setGenerator(GeometryGenerator generator) { geometry_generator
 
 void Primitive_t::commitOrdering() { ordering_index = owner.lock()->primitive_index_marker++; }
 
-size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer) const
+size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z) const
 {
     if (!geometry_generator) return 0;
 
@@ -145,6 +145,11 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer) const
         lerp_vtx(i + 1, { lerp_br.x, lerp_tl.y }, { -clip_br_pos.x, clip_tl_pos.y });
         lerp_vtx(i + 2, { lerp_tl.x, lerp_br.y }, { clip_tl_pos.x, -clip_br_pos.y });
         lerp_vtx(i + 3, lerp_br, -clip_br_pos);
+
+        buffer[i].position_and_flags.z     = z;
+        buffer[i + 1].position_and_flags.z = z;
+        buffer[i + 2].position_and_flags.z = z;
+        buffer[i + 3].position_and_flags.z = z;
     }
 
     FVec2 transform = transform_pointer ? *transform_pointer : FVec2{ 0, 0 };

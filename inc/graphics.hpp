@@ -10,6 +10,24 @@
 namespace rgk
 {
 
+enum TextureFlags : uint8_t
+{
+    TEXTURE_INTERPOLATION_PIXEL  = 0b000,
+    TEXTURE_INTERPOLATION_LINEAR = 0b001,
+    TEXTURE_SAMPLER_CLAMPED      = 0b000,
+    TEXTURE_SAMPLER_REPEATING    = 0b010,
+    TEXTURE_BEHAVIOUR_OPAQUE     = 0b000,
+    TEXTURE_BEHAVIOUR_BLENDED    = 0b100,
+    TEXTURE_FLAGS_DEFAULT        = TEXTURE_INTERPOLATION_PIXEL | TEXTURE_SAMPLER_CLAMPED |
+        TEXTURE_BEHAVIOUR_BLENDED
+};
+
+inline TextureFlags operator|(TextureFlags a, TextureFlags b)
+{ return static_cast<TextureFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+
+inline TextureFlags operator&(TextureFlags a, TextureFlags b)
+{ return static_cast<TextureFlags>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
+
 /**
  * describes a GPU texture object. constructed by calling `Graphics_t::createTexture`.
  */
@@ -21,6 +39,7 @@ private:
     APIObject texture    = 0;        // actual API-specific texture object
     IVec2 size           = { 0, 0 }; // size of the texture in pixels
     uint32_t layer_count = 0;        // number of layers
+    TextureFlags flags   = TEXTURE_FLAGS_DEFAULT;
 
 public:
     Texture_t& operator=(const Texture_t&) = delete;
@@ -44,6 +63,11 @@ public:
      * @param layers number of layers in the pixel data
      */
     void upload(const uint8_t* pixels, uint32_t width, uint32_t height, uint32_t layers = 0);
+    void setFlags(TextureFlags config);
+    TextureFlags getFlags() const;
+    void setInterpolation(bool pixel_perfect);
+    void setSampler(bool repeating);
+    void setBehaviour(bool alpha_blended);
     /**
      * bind this texture resource in a given slot to be used by a shader.
      *
@@ -222,9 +246,10 @@ private:
      * @param texture texture reference which may be overwritten by the generator function
      * @param buffer vertices for the primitive are written here; may be `nullptr` in which case it is
      * ignored and this method returns early
+     * @param z Z-height value to be passed into the geometry generator
      * @returns number of quads which the primitive intends to generate
      */
-    size_t generateGeometry(Texture& texture, Vertex* buffer) const;
+    size_t generateGeometry(Texture& texture, Vertex* buffer, float z) const;
 };
 
 /**
@@ -328,6 +353,7 @@ private:
     Texture default_slice_atlas;
     Texture default_font_atlas;
     Texture default_icon_atlas;
+    Texture blend_texture;
 
 public:
     Graphics_t& operator=(const Graphics_t&) = delete;
@@ -365,6 +391,7 @@ public:
     Texture getDefaultSliceAtlas() const;
     Atlas getDefaultFontAtlas() const;
     Texture getDefaultIconAtlas() const;
+    Texture getBlendTexture() const;
 
     /**
      * clears framebuffer then sorts, updates, and draws all primitives.

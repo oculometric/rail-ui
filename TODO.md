@@ -93,7 +93,7 @@
 # milestone 3
 - [ ] README.md
 - [ ] optimisations
-    - [ ] front-to-back rendering
+    - [x] front-to-back rendering
         - primtives could be rendered in reverse order with a rasteriser config which clips all pixels already written to
         - would not work for transparency though....
         - dither option for rendering (as opposed to blending) would allow this though
@@ -131,6 +131,7 @@
 - [ ] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
 - [ ] metrics as their own window
 - [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
+- [ ] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
 
 # milestone 4
 - [ ] ui widgets

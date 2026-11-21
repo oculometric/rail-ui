@@ -12,6 +12,8 @@ using namespace rgk;
 extern const char* default_vertex_shader;
 extern const char* unified_fragment_shader;
 
+#define ENABLE_FRONT_TO_BACK_FOR_OPAQUES 1
+
 Graphics_t::~Graphics_t()
 {
     glDeleteProgram(unified_shader);
@@ -47,6 +49,8 @@ Atlas Graphics_t::getDefaultFontAtlas() const
 
 Texture Graphics_t::getDefaultIconAtlas() const { return default_icon_atlas; }
 
+Texture Graphics_t::getBlendTexture() const { return blend_texture; }
+
 void Graphics_t::render()
 {
     IVec2 window_size = owner.lock()->getSize();
@@ -73,12 +77,17 @@ void Graphics_t::render()
 
     glEnable(GL_BLEND);
     glEnable(GL_MULTISAMPLE);
+#if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
+    glClearDepth(1.0);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glDepthFunc(GL_LESS);
+#endif
     glDisable(GL_DEPTH_TEST);
 
     // bind shader and uniforms
     glUseProgram(unified_shader);
     float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0, 0, -2.0f / window_size.y, 0, 0, 0, 0, -2.0f,
-        0, -1, 1, -1, 1 };
+        0, -1, 1, 1, 1 };
     glUniformMatrix4fv(glGetUniformLocation(unified_shader, "world_to_clip"), 1, GL_FALSE,
         reinterpret_cast<float*>(&world_to_clip));
     glUniform1i(glGetUniformLocation(unified_shader, "atlas"), 0);
@@ -98,7 +107,7 @@ void Graphics_t::render()
     for (std::weak_ptr<Primitive_t> p : allocated_primitives)
     {
         Texture t;
-        total_quads += p.lock()->generateGeometry(t, nullptr);
+        total_quads += p.lock()->generateGeometry(t, nullptr, 0.0f);
     }
     geometry.resize((((total_quads * 4) / 64) + 1) * 64);
 
@@ -111,14 +120,19 @@ void Graphics_t::render()
     };
     std::vector<DrawInstruction> draws;
     size_t quad_start = 0;
+    float z           = 0.0f;
     for (std::weak_ptr<Primitive_t> p : allocated_primitives)
     {
         Texture texture   = colour_test_texture;
-        size_t quad_count = p.lock()->generateGeometry(texture, geometry.data() + (quad_start * 4));
+        size_t quad_count = p.lock()->generateGeometry(texture, geometry.data() + (quad_start * 4), z);
+#if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
+        z += 1.0f;
+#endif
         draws.emplace_back(texture, static_cast<uint32_t>(quad_start), static_cast<uint32_t>(quad_count));
         quad_start += quad_count;
         owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_EVALUATED);
     }
+    glUniform1f(glGetUniformLocation(unified_shader, "max_layer"), z);
     if (!mesh) mesh = createMesh();
     mesh->upload(geometry);
 
@@ -138,14 +152,76 @@ void Graphics_t::render()
             ++it;
     }
 
+    struct SuperBatch
+    {
+        size_t start_index = 0;
+        size_t end_index   = 0;
+        bool opaque        = true;
+    };
+
+    std::vector<SuperBatch> super_batches;
+
+#if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
+    SuperBatch current_batch;
+    for (const auto& draw : draws)
+    {
+        bool opaque = !(draw.texture->getFlags() & TEXTURE_BEHAVIOUR_BLENDED);
+        if (opaque != current_batch.opaque)
+        {
+            if (current_batch.end_index - current_batch.start_index > 0)
+                super_batches.push_back(current_batch);
+            current_batch.start_index = current_batch.end_index;
+            current_batch.end_index   = current_batch.start_index + 1;
+            current_batch.opaque      = opaque;
+        }
+        else
+        {
+            ++current_batch.end_index;
+        }
+    }
+    if (current_batch.end_index - current_batch.start_index > 0) super_batches.push_back(current_batch);
+#else
+    super_batches.emplace_back(0, draws.size(), false);
+#endif
+
     owner.lock()->getMetrics()->timer(METRIC_TIME_DRAW_BATCHING, true);
 
     // execute draw calls
-    for (const auto& draw : draws)
+    for (const auto& batch : super_batches)
     {
-        draw.texture->bind(0);
-        mesh->draw(draw.quad_start, draw.quad_count);
+#if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
+        if (batch.opaque)
+        {
+            // do front-to-back stencil tested rendering
+            glUniform1i(glGetUniformLocation(unified_shader, "use_dithering"), 1);
+            if (!debug_complexity) glDisable(GL_BLEND);
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(GL_LESS);
+
+            for (size_t i = batch.end_index; i > batch.start_index; --i)
+            {
+                const auto& draw = draws[i - 1];
+                draw.texture->bind(0);
+                mesh->draw(draw.quad_start, draw.quad_count);
+            }
+        }
+        else
+#endif
+        {
+            // do back-to-front blended rendering
+            glUniform1i(glGetUniformLocation(unified_shader, "use_dithering"), 0);
+            glEnable(GL_BLEND);
+            glDisable(GL_DEPTH_TEST);
+
+            for (size_t i = batch.start_index; i < batch.end_index; ++i)
+            {
+                const auto& draw = draws[i];
+                draw.texture->bind(0);
+                mesh->draw(draw.quad_start, draw.quad_count);
+            }
+        }
     }
+
     owner.lock()->getMetrics()->counter(METRIC_COUNT_DRAWCALLS_SUBMITTED, draws.size());
 
     glEndQuery(GL_TIME_ELAPSED);
@@ -172,6 +248,9 @@ extern size_t atlas95_slices_grey_length;
 extern size_t atlas95_slices_alpha_length;
 extern size_t atlas95_slices_unpacked_size;
 extern uint32_t atlas95_slices_bitstream[];
+
+extern size_t blend_size;
+extern uint32_t blend_data[];
 
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
@@ -236,13 +315,19 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length,
             atlas95_slices_alpha_length, temp_buffer);
         default_slice_atlas->upload(temp_buffer, 48, 48, 4);
+        default_slice_atlas->setBehaviour(false);
         delete[] temp_buffer;
 
         default_font_atlas = createTexture();
         temp_buffer        = new uint8_t[atlas95_font_unpacked_size];
         alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
         default_font_atlas->upload(temp_buffer, 320, 144, 1);
+        default_font_atlas->setBehaviour(false);
         delete[] temp_buffer;
+
+        blend_texture = createTexture();
+        blend_texture->upload(reinterpret_cast<uint8_t*>(blend_data), 64, 4, 1);
+        blend_texture->setBehaviour(true);
     }
 }
 
@@ -261,6 +346,7 @@ out vec4 colour_background;
 out vec2 uv_coordinate;
 out vec2 quad_size;
 
+uniform float max_layer;
 uniform mat4 world_to_clip;
 
 void main()
@@ -271,7 +357,7 @@ void main()
     colour_background = in_colour_background;
     uv_coordinate = in_uv_and_size.xy;
     quad_size = ivec2(in_uv_and_size.zw);
-    gl_Position = world_to_clip * vec4(in_position_and_flags.xyz, 1.0f);
+    gl_Position = world_to_clip * vec4(in_position_and_flags.xy, (in_position_and_flags.z + 1.0f) / (max_layer + 1.0f), 1.0f);
 }
 )";
 
@@ -287,7 +373,14 @@ in vec2 quad_size;
 
 out vec4 frag_colour;
 
+const mat4 dither_matrix = mat4(
+vec4(0.0f, 8.0f, 2.0f, 10.0f),
+vec4(12.0f, 4.0f, 14.0f, 6.0f),
+vec4(3.0f, 11.0f, 1.0f, 9.0f),
+vec4(15.0f, 7.0f, 13.0f, 5.0f));
+
 uniform sampler2DArray atlas;
+uniform int use_dithering;
 uniform int debug_mode;
 
 vec2 nineSliceUV(vec2 uv, vec2 atlas_size, bool top_border, bool bottom_border, bool left_border, bool right_border)
@@ -363,8 +456,20 @@ void main()
     vec4 final_colour = (sampled_colour * colour_foreground) + ((vec4(1.0f, 1.0f, 1.0f, 1.0f) - sampled_colour) * colour_background);
     
     // alpha clip
-    if (final_colour.a < 0.1f)
-        discard;
+    if (use_dithering > 0)
+    {
+        float dither_value = dither_matrix[int(position.x) % 4][int(position.y) % 4];
+        dither_value += float(gl_PrimitiveID) * 7.0f;
+        dither_value = mod(dither_value, 16.0f);
+        if (final_colour.a * 16.0f <= dither_value)
+            discard;
+        final_colour.a = 1.0f;
+    }
+    else
+    {
+        if (final_colour.a < 0.01f)
+            discard;
+    }
     
     if (debug_mode == 1)
     {
