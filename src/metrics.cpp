@@ -26,18 +26,22 @@ float Metrics_t::getSmoothedDeltaTime() const { return frame_delta_smoothed; }
 
 std::string Metrics_t::getSummary() const
 {
-    const float metric_frametime   = queryTimerMetric(METRIC_FRAMETIME);
-    const float metric_input       = queryTimerMetric(METRIC_TIME_INPUT_PROCESSING);
-    const float metric_widget      = queryTimerMetric(METRIC_TIME_HEIRARCHY_PROCESSING);
-    const float metric_audio       = queryTimerMetric(METRIC_TIME_AUDIO_PROCESSING);
-    const float metric_graphics    = queryTimerMetric(METRIC_TIME_GRAPHICS_PROCESSING);
-    const size_t metric_seen       = queryCounterMetric(METRIC_COUNT_PRIMITIVES_SEEN);
-    const size_t metric_rendered   = queryCounterMetric(METRIC_COUNT_PRIMITIVES_RENDERED);
-    const size_t metric_draws      = queryCounterMetric(METRIC_COUNT_DRAWCALLS_SUBMITTED);
-    const float metric_prims_saved = (static_cast<float>(metric_seen) - static_cast<float>(metric_draws)) *
-                                     100.0f / static_cast<float>(metric_seen);
+    const float metric_frametime  = queryTimerMetric(METRIC_FRAMETIME);
+    const float metric_input      = queryTimerMetric(METRIC_TIME_INPUT_PROCESSING);
+    const float metric_widget     = queryTimerMetric(METRIC_TIME_HEIRARCHY_PROCESSING);
+    const float metric_audio      = queryTimerMetric(METRIC_TIME_AUDIO_PROCESSING);
+    const float metric_graphics   = queryTimerMetric(METRIC_TIME_GRAPHICS_PROCESSING);
+    const size_t metric_processed = queryCounterMetric(METRIC_COUNT_PRIMITIVES_PROCESSED);
+    const size_t metric_onscreen  = queryCounterMetric(METRIC_COUNT_PRIMITIVES_ONSCREEN);
+    const size_t metric_rendered  = queryCounterMetric(METRIC_COUNT_PRIMITIVES_RENDERED);
+    const size_t metric_draws     = queryCounterMetric(METRIC_COUNT_DRAWCALLS_SUBMITTED);
+    const float metric_prims_saved =
+        (static_cast<float>(metric_processed) - static_cast<float>(metric_draws)) * 100.0f /
+        static_cast<float>(metric_processed);
     const float metric_prims_generated =
-        static_cast<float>(metric_rendered) * 100.0f / static_cast<float>(metric_seen);
+        static_cast<float>(metric_rendered) * 100.0f / static_cast<float>(metric_processed);
+    const float metric_prims_onscreen =
+        static_cast<float>(metric_onscreen) * 100.0f / static_cast<float>(metric_processed);
 
     const size_t graph_width    = 46;
     const size_t graph_height   = 6;
@@ -80,7 +84,8 @@ std::string Metrics_t::getSummary() const
 |                                                 |
 | input events:            {:8d}               |
 | audio updates:           {:8d}               |
-| primitives seen:         {:8d}               |
+| primitives processed:    {:8d}               |
+| primitives onscreen:     {:8d} ({:4.1f}%)       |
 | primitives rendered:     {:8d} ({:4.1f}%)       |
 | draw calls:              {:8d} ({:4.1f}% saved) |
 | widgets updated:         {:8d}               |
@@ -95,8 +100,8 @@ std::string Metrics_t::getSummary() const
         queryTimerMetric(METRIC_TIME_PRIMITIVE_SORTING), queryTimerMetric(METRIC_TIME_GEOMETRY_ASSEMBLING),
         queryTimerMetric(METRIC_TIME_DRAW_BATCHING), queryTimerMetric(METRIC_TIME_RENDERING),
         queryCounterMetric(METRIC_COUNT_INPUTS_HANDLED), queryCounterMetric(METRIC_COUNT_AUDIOS_TICKED),
-        metric_seen, metric_rendered, metric_prims_generated, metric_draws, metric_prims_saved,
-        queryCounterMetric(METRIC_COUNT_WIDGETS_UPDATED), graph);
+        metric_processed, metric_onscreen, metric_prims_onscreen, metric_rendered, metric_prims_generated,
+        metric_draws, metric_prims_saved, queryCounterMetric(METRIC_COUNT_WIDGETS_UPDATED), graph);
 }
 
 Metrics Metrics_t::create() { return std::shared_ptr<Metrics_t>(new Metrics_t()); }

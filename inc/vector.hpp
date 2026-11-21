@@ -351,4 +351,16 @@ inline bool isPointInsideRect(const FVec2& point, const FVec2& rect_base, const 
             point.y < rect_base.y + rect_size.y);
 }
 
+inline bool doesIntersect(const FVec2& rect_a_base, const FVec2& rect_a_size, const FVec2& rect_b_base,
+    const FVec2& rect_b_size)
+{
+    FVec2 rect_a_far = rect_a_base + rect_a_size;
+    FVec2 rect_b_far = rect_b_base + rect_b_size;
+    if (rect_a_base.x >= rect_b_far.x || rect_b_base.x >= rect_a_far.x || rect_a_base.y >= rect_b_far.y ||
+        rect_b_base.y >= rect_a_far.y)
+        return false;
+
+    return true;
+}
+
 } // namespace rgk

@@ -166,29 +166,35 @@ void Graphics_t::render()
     for (size_t i = 0; i < allocated_primitives.size(); ++i)
     {
         Texture texture = colour_test_texture;
+        Primitive prim  = allocated_primitives[i].lock();
+        const FVec2 primitive_bounds_min =
+            (prim->transform_pointer ? (*prim->transform_pointer) : FVec2{ 0, 0 }) + prim->position;
+        const FVec2 primitive_bounds_size = prim->size;
+        const bool intersection_test      = doesIntersect(FVec2{ 0, 0 },
+            FVec2{ static_cast<float>(window_size.x), static_cast<float>(window_size.y) },
+            primitive_bounds_min, primitive_bounds_size);
 
         size_t quad_count;
         // if this primitive was modified, run the generator, otherwise just query the quad count
-        if ((allocated_primitives[i].lock()->getModificationFlags() &
-                (PRIMITIVE_MODIFIED_IN_PLACE | PRIMITIVE_MODIFIED_QUAD_COUNT | PRIMITIVE_MODIFIED_ORDER)) ||
+        if (((prim->getModificationFlags() & PRIMITIVE_MODIFIED_IN_PLACE) && intersection_test) ||
             i >= minimum_order_modified_index)
         {
             buffer_needs_upload = true;
-            quad_count = allocated_primitives[i].lock()->generateGeometry(texture,
-                geometry.data() + (quad_start * 4), z);
+            quad_count          = prim->generateGeometry(texture, geometry.data() + (quad_start * 4), z);
             owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_RENDERED);
         }
         else
         {
-            quad_count = allocated_primitives[i].lock()->generateGeometry(texture, nullptr, 0);
+            quad_count = prim->generateGeometry(texture, nullptr, 0);
         }
-        allocated_primitives[i].lock()->resetModificationFlags();
+        prim->resetModificationFlags();
 #if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
         z += 1.0f;
 #endif
         draws.emplace_back(texture, static_cast<uint32_t>(quad_start), static_cast<uint32_t>(quad_count));
         quad_start += quad_count;
-        owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_SEEN);
+        owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_PROCESSED);
+        if (intersection_test) owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_ONSCREEN);
     }
     glUniform1f(glGetUniformLocation(unified_shader, "max_layer"), z);
     if (!mesh) mesh = createMesh();
