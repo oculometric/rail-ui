@@ -136,6 +136,14 @@ private:
     Mesh_t();
 };
 
+enum PrimitiveModifyFlags : uint8_t
+{
+    PRIMITIVE_UNMODIFIED          = 0b000,
+    PRIMITIVE_MODIFIED_IN_PLACE   = 0b001,
+    PRIMITIVE_MODIFIED_QUAD_COUNT = 0b010,
+    PRIMITIVE_MODIFIED_ORDER      = 0b100
+};
+
 /**
  * describes a single chunk of renderable material. constructed by calling `Graphics_t::createPrimitive`.
  *
@@ -169,7 +177,10 @@ private:
     std::weak_ptr<Graphics_t> owner; // graphics context which owns this primitive
     size_t ordering_index = 0;       // index used for ordering primitives during draw call generation
 
-    bool visible     = true;             // if false, dummy geometry will be generated instead
+    bool visible                       = true; // if false, dummy geometry will be generated instead
+    PrimitiveModifyFlags modifications = PRIMITIVE_MODIFIED_ORDER;
+    size_t last_known_quad_count       = 0;
+    FVec2 last_known_offset            = { 0, 0 };
     FVec2 clip_start = { -1e10, -1e10 }; // clipping box top-left specified in local (pre-transform) space
     FVec2 clip_end   = { 1e10, 1e10 };   // clipping box bottom-right
     const FVec2* transform_pointer = nullptr; // pointer to a transform (vec2 offset for now) which will be
@@ -236,6 +247,11 @@ public:
      */
     void commitOrdering();
 
+    void setParamsChangedFlag();
+    void setQuadCountChangedFlag();
+    void setOrderChangedFlag();
+    PrimitiveModifyFlags getModificationFlags() const;
+
 private:
     Primitive_t(std::weak_ptr<Graphics_t> context);
 
@@ -249,7 +265,8 @@ private:
      * @param z Z-height value to be passed into the geometry generator
      * @returns number of quads which the primitive intends to generate
      */
-    size_t generateGeometry(Texture& texture, Vertex* buffer, float z) const;
+    size_t generateGeometry(Texture& texture, Vertex* buffer, float z);
+    void resetModificationFlags();
 };
 
 /**

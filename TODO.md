@@ -101,12 +101,15 @@
             - linear/nearest interpolate (change sampler config)
             - repeat (change sampler config)
             - opaque (can be run in the reverse rendering pass, use dithering instead of blending)
-    - [ ] skip rebuilding geometry where possible
-        - [ ] skip primitive generate if the primitive is unmodified?
-        - [ ] is it worth it to keep geometry around on the CPU? higher memory cost, lower compute cost when regenerating
-        - [ ] skip primitive sort if possible
-        - [ ] skip mesh upload if everything is unmodified
-        - [ ] primitives are only re-ordered during the redraw function on widgets, only called when the UI tree itself changes (or when new primitives are added/removed)
+    - [x] skip rebuilding geometry where possible
+        - [x] skip primitive generate if the primitive is unmodified?
+        - [x] primitive modified flags
+            - modified in place (params changed or transform changed) -> no sorting, only required prims are regenerated
+            - modified size/order (commit ordering changed order index, or length of generated geometry changed) -> sort and regenerate all prims
+        - [x] is it worth it to keep geometry around on the CPU? higher memory cost, lower compute cost when regenerating ABSOLUTELY FUCKING NOT
+        - [x] skip primitive sort if possible
+        - [x] skip mesh upload if everything is unmodified
+        - [x] primitives are only re-ordered during the redraw function on widgets, only called when the UI tree itself changes (or when new primitives are added/removed)
             - okay but actually reordering is super cheap (i think), so maybe we just do this every time?
             - since we still need to redraw if any transforms or params have changed
             - maybe we need a flagging system with a degree of severity, should that be per-widget? per-primitive? doesn't that introduce a lot of overhead?
@@ -116,7 +119,9 @@
         - consecutive primitives with the same texture get combined together into one mesh
         - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
     - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
-    - [ ] dirty flagging system for widgets/transforms/primitives
+        - [ ] properties stored directly in the primitive (data-store, fixed size?)
+        - [ ] thus, more granular control of modified-in-place flag
+    - [x] dirty flagging system for widgets/transforms/primitives
     - [x] multiple textures in the shader for fewer rebinds/draws?
 - [ ] missing features
     - [ ] rounded line support? more advanced line support?

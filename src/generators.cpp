@@ -21,9 +21,9 @@ void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_col
         [borders, high_colour, low_colour, atlas, layer](rgk::Texture& texture, rgk::Vertex* vbuffer,
             rgk::FVec2 position, rgk::FVec2 size) -> size_t
         {
-            if (!vbuffer) return 1;
-
             texture = atlas;
+
+            if (!vbuffer) return 1;
 
             float bits = static_cast<float>((layer << 5) | static_cast<uint32_t>(borders << 1) | 1);
 
@@ -77,9 +77,9 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
         [chars = std::string(text), foreground, background, format, atlas](Texture& texture,
             Vertex* vbuffer, FVec2 position, FVec2 size) -> size_t
         {
-            if (!vbuffer) return chars.size();
-
             texture = atlas.texture;
+
+            if (!vbuffer) return chars.size();
 
             const FVec2 glyph_size     = FVec2(atlas.element_size);
             const FVec2 grid_frac      = FVec2(atlas.grid_pitch) / FVec2(texture->getSize());
@@ -231,9 +231,9 @@ void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_
         [uv_min, uv_max, high_colour, low_colour, atlas, layer](rgk::Texture& texture, rgk::Vertex* vbuffer,
             rgk::FVec2 position, rgk::FVec2 size) -> size_t
         {
-            if (!vbuffer) return 1;
-
             texture = atlas;
+
+            if (!vbuffer) return 1;
 
             const float fflags = static_cast<float>(layer << 5);
 
@@ -330,9 +330,9 @@ void rgk::makeImage(Primitive& primitive, FVec4 tint, Texture texture)
     primitive->setGenerator(
         [tint, texture](rgk::Texture& tex, rgk::Vertex* vbuffer, rgk::FVec2 pos, rgk::FVec2 sz) -> size_t
         {
-            if (!vbuffer) return 1;
-
             tex = texture;
+
+            if (!vbuffer) return 1;
 
             vbuffer[0] = {
                 {  pos.x,  pos.y,      0,      0 },

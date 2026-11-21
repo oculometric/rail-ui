@@ -76,6 +76,13 @@ int main()
         b2->getTransform().setPivot(rgk::ANCHOR_BOTTOM_CENTER);
         b2->getTransform().setPosition(rgk::pixels(0, 0));
 
+        for (size_t i = 0; i < 100; ++i)
+        {
+            rgk::Button bn = c->createWidget<rgk::Button>();
+            bn->getTransform().setSize(rgk::chars(8, 2));
+            bn->getTransform().setPosition(rgk::chars(i * 2, i));
+        }
+
         while (!c->isClosing())
         {
             c->update();

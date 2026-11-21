@@ -59,32 +59,85 @@ Primitive_t::~Primitive_t()
     }
 }
 
-void Primitive_t::setVisible(bool is_visible) { visible = is_visible; }
+void Primitive_t::setVisible(bool is_visible)
+{
+    visible = is_visible;
+    setParamsChangedFlag();
+}
 
 void Primitive_t::setClippingRect(FVec2 clip_min, FVec2 clip_max)
 {
     clip_start = clip_min;
     clip_end   = clip_max;
+    setParamsChangedFlag();
 }
 
 void Primitive_t::clearClippingRect()
 {
     clip_start = { -1e10, -1e10 };
     clip_end   = { 1e10, 1e10 };
+    setParamsChangedFlag();
 }
 
-void Primitive_t::setTransform(const FVec2* transform_ptr) { transform_pointer = transform_ptr; }
+void Primitive_t::setTransform(const FVec2* transform_ptr)
+{
+    transform_pointer = transform_ptr;
+    setParamsChangedFlag();
+}
 
-void Primitive_t::setGenerator(GeometryGenerator generator) { geometry_generator = generator; }
+void Primitive_t::setGenerator(GeometryGenerator generator)
+{
+    geometry_generator = generator;
+    setParamsChangedFlag();
+}
 
-void Primitive_t::commitOrdering() { ordering_index = owner.lock()->primitive_index_marker++; }
+void Primitive_t::commitOrdering()
+{
+    size_t new_index = owner.lock()->primitive_index_marker++;
+    if (new_index == ordering_index) return;
+    ordering_index = new_index;
+    setOrderChangedFlag();
+}
 
-size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z) const
+void Primitive_t::setParamsChangedFlag()
+{ modifications = static_cast<PrimitiveModifyFlags>(modifications | PRIMITIVE_MODIFIED_IN_PLACE); }
+
+void Primitive_t::setQuadCountChangedFlag()
+{
+    modifications = static_cast<PrimitiveModifyFlags>(
+        modifications | PRIMITIVE_MODIFIED_QUAD_COUNT | PRIMITIVE_MODIFIED_IN_PLACE);
+}
+
+void Primitive_t::setOrderChangedFlag()
+{
+    modifications =
+        static_cast<PrimitiveModifyFlags>(modifications | PRIMITIVE_MODIFIED_ORDER |
+                                          PRIMITIVE_MODIFIED_QUAD_COUNT | PRIMITIVE_MODIFIED_IN_PLACE);
+}
+
+PrimitiveModifyFlags Primitive_t::getModificationFlags() const { return modifications; }
+
+size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z)
 {
     if (!geometry_generator) return 0;
 
     size_t count = geometry_generator(texture, visible ? buffer : nullptr, position, size);
-    if (!buffer) return count;
+
+    if (!buffer)
+    {
+        FVec2 offset = transform_pointer ? (*transform_pointer) : FVec2{ 0, 0 };
+        if (count != last_known_quad_count)
+        {
+            last_known_quad_count = count;
+            setQuadCountChangedFlag();
+        }
+        if (offset != last_known_offset)
+        {
+            last_known_offset = offset;
+            setParamsChangedFlag();
+        }
+        return count;
+    }
     if (!visible)
     {
         for (size_t i = 0; i < count * 4; ++i) buffer[i].position_and_flags.xy(FVec2{ -1e5, -1e5 });
@@ -158,3 +211,5 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z) 
 
     return count;
 }
+
+void Primitive_t::resetModificationFlags() { modifications = PRIMITIVE_UNMODIFIED; }

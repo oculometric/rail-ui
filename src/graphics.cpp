@@ -94,47 +94,107 @@ void Graphics_t::render()
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, false);
 
-    // sort primitives according to ordering index
-    std::sort(allocated_primitives.begin(), allocated_primitives.end(),
-        [](std::weak_ptr<Primitive_t> a, std::weak_ptr<Primitive_t> b) -> bool
+    // if the mesh is invalid, of course it needs an upload
+    bool buffer_needs_upload = !mesh;
+
+    // first, check if any primitives have their order changed, and track the affected range (new
+    // ordering index, old ordering index)
+    size_t minimum_order_modified_index = allocated_primitives.size();
+    size_t current_index                = 0;
+    for (const auto& prim : allocated_primitives)
+    {
+        if (prim.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_ORDER)
+        {
+            minimum_order_modified_index = std::min(minimum_order_modified_index, current_index);
+            minimum_order_modified_index =
+                std::min(minimum_order_modified_index, prim.lock()->ordering_index);
+            buffer_needs_upload = true;
+        }
+        ++current_index;
+    }
+
+    // now sort ONLY the range from the first order-modified primitive up to the end of the list, so that
+    // primitives before the ones whos order has changed are unaffected
+    std::sort(allocated_primitives.begin() + static_cast<long>(minimum_order_modified_index),
+        allocated_primitives.end(), [](std::weak_ptr<Primitive_t> a, std::weak_ptr<Primitive_t> b) -> bool
         { return (a.lock()->ordering_index < b.lock()->ordering_index); });
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, true);
     owner.lock()->getMetrics()->timer(METRIC_TIME_GEOMETRY_ASSEMBLING, false);
 
-    // query required geometry, ensure vertex buffer
-    size_t total_quads = 0;
+    // now go through the primitives again, and count how much geometry is required for each. we also track
+    // the minimum indexed primitive who's size has changed, and the first modified overall for faster
+    // traversal (we will have to re-generate everything after the size-changed index in the buffer). ensure
+    // the vertex buffer is big enough
+    size_t total_quads         = 0;
+    size_t first_modified_prim = 0;
+    current_index              = 0;
     for (std::weak_ptr<Primitive_t> p : allocated_primitives)
     {
         Texture t;
-        total_quads += p.lock()->generateGeometry(t, nullptr, 0.0f);
+        size_t quads = p.lock()->generateGeometry(t, nullptr, 0.0f);
+        if ((p.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_QUAD_COUNT) &&
+            current_index <= minimum_order_modified_index)
+        {
+            minimum_order_modified_index = current_index;
+            buffer_needs_upload          = true;
+        }
+        if ((p.lock()->getModificationFlags() &
+                (PRIMITIVE_MODIFIED_IN_PLACE | PRIMITIVE_MODIFIED_QUAD_COUNT)) &&
+            current_index <= first_modified_prim)
+        {
+            first_modified_prim = current_index;
+            buffer_needs_upload = true;
+        }
+        total_quads += quads;
+        ++current_index;
     }
     geometry.resize((((total_quads * 4) / 64) + 1) * 64);
 
-    // generate geometry, enumerate draw requests, upload mesh
+    // now go through and enumerate draw requests as well as updating the geometry. we only update geometry
+    // for primitives which were modified, or which are after the minimum-resized-primitive index (as their
+    // buffered quads are going to get trashed). other parts of the buffer before this are preserved
     struct DrawInstruction
     {
         Texture texture;
-        uint32_t quad_start;
-        uint32_t quad_count;
+        uint32_t quad_start = 0;
+        uint32_t quad_count = 0;
     };
     std::vector<DrawInstruction> draws;
     size_t quad_start = 0;
     float z           = 0.0f;
-    for (std::weak_ptr<Primitive_t> p : allocated_primitives)
+    for (size_t i = 0; i < allocated_primitives.size(); ++i)
     {
-        Texture texture   = colour_test_texture;
-        size_t quad_count = p.lock()->generateGeometry(texture, geometry.data() + (quad_start * 4), z);
+        Texture texture = colour_test_texture;
+
+        size_t quad_count;
+        // if this primitive was modified, run the generator, otherwise just query the quad count
+        if ((allocated_primitives[i].lock()->getModificationFlags() &
+                (PRIMITIVE_MODIFIED_IN_PLACE | PRIMITIVE_MODIFIED_QUAD_COUNT | PRIMITIVE_MODIFIED_ORDER)) ||
+            i >= minimum_order_modified_index)
+        {
+            buffer_needs_upload = true;
+            quad_count = allocated_primitives[i].lock()->generateGeometry(texture,
+                geometry.data() + (quad_start * 4), z);
+            owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_RENDERED);
+        }
+        else
+        {
+            quad_count = allocated_primitives[i].lock()->generateGeometry(texture, nullptr, 0);
+        }
+        allocated_primitives[i].lock()->resetModificationFlags();
 #if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
         z += 1.0f;
 #endif
         draws.emplace_back(texture, static_cast<uint32_t>(quad_start), static_cast<uint32_t>(quad_count));
         quad_start += quad_count;
-        owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_EVALUATED);
+        owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_SEEN);
     }
     glUniform1f(glGetUniformLocation(unified_shader, "max_layer"), z);
     if (!mesh) mesh = createMesh();
-    mesh->upload(geometry);
+
+    // then, if any flags were set at all (i.e. the buffer has been modified) upload it to the GPU
+    if (buffer_needs_upload) mesh->upload(geometry);
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_GEOMETRY_ASSEMBLING, true);
 
