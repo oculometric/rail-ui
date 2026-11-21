@@ -132,7 +132,7 @@
     - [ ] widget improvements & extensions
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 - [ ] default icon pack
-- [ ] that framerate limiter sucks.
+- [x] that framerate limiter sucks.
 - [ ] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
 - [ ] metrics as their own window
 - [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)

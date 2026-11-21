@@ -87,9 +87,11 @@ void Context_t::update()
     metrics_manager->timer(METRIC_TIME_INPUT_TO_SCREEN, true);
     metrics_manager->tickFrame();
 
-    float active_duration = metrics_manager->queryTimerMetric(METRIC_TIME_INPUT_TO_SCREEN);
+    auto now              = std::chrono::high_resolution_clock::now();
+    float active_duration = std::chrono::duration<float, std::milli>(now - last_frame_time).count();
     float underflow       = refresh_rate_limit - active_duration;
     if (underflow > 0.0f) std::this_thread::sleep_for(std::chrono::duration<float, std::milli>(underflow));
+    last_frame_time = std::chrono::high_resolution_clock::now();
 }
 
 void Context_t::requestClose() { window_should_close = true; }

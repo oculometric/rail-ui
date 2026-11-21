@@ -8,6 +8,7 @@
 #include <array>
 #include <functional>
 #include <string>
+#include <chrono>
 
 struct GLFWwindow;
 struct GLFWcursor;
@@ -41,6 +42,7 @@ private:
     std::array<GLFWcursor*, CURSOR_MAX_ENUM> cursors;
     bool has_transparent_framebuffer = false;
     float refresh_rate_limit         = 0.0f;
+    std::chrono::high_resolution_clock::time_point last_frame_time;
 
     bool window_should_close = false;
     bool window_is_minimised = false;
