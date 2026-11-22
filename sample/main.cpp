@@ -47,19 +47,14 @@ int main()
 
         rgk::Shortcut s2 = c->getInput()->createShortcut();
         s->configure('D', rgk::MODIFIER_ALT,
-            [&]()
-            {
-                c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view);
-            });
+            [&]() { c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view); });
 
         rgk::Button b = c->createWidget<rgk::Button>();
-        b->getTransform().setSize(rgk::chars(20, 2));
-        b->getTransform().setPosition(rgk::pixels(50, 50));
+        b->getTransform().configure(rgk::pixels(50, 50), rgk::chars(20, 2));
 
         rgk::Widget panel = c->createWidget<rgk::Widget>();
-        panel->getTransform().setSize(rgk::chars(20, 8));
-        panel->getTransform().setAnchor(rgk::ANCHOR_MIDDLE_RIGHT);
-        panel->getTransform().setPivot(rgk::ANCHOR_TOP_RIGHT);
+        panel->getTransform().configure(rgk::pixels(0, 0), rgk::chars(20, 8), rgk::ANCHOR_MIDDLE_RIGHT,
+            rgk::ANCHOR_TOP_RIGHT);
 
         rgk::Button b3 = c->createWidget<rgk::Button>();
         b3->getTransform().setParent(panel);
@@ -70,11 +65,9 @@ int main()
         b4->getTransform().setSize(rgk::chars(20, 2));
         b4->getTransform().setPosition(rgk::chars(0, 2));
 
-        rgk::Button b2 = c->createWidget<rgk::Button>();
-        b2->getTransform().setSize({ rgk::percent(50.0f), rgk::chars(10) });
-        b2->getTransform().setAnchor(rgk::ANCHOR_BOTTOM_CENTER);
-        b2->getTransform().setPivot(rgk::ANCHOR_BOTTOM_CENTER);
-        b2->getTransform().setPosition(rgk::pixels(0, 0));
+        rgk::Button b2     = c->createWidget<rgk::Button>();
+        b2->getTransform() = rgk::Transform::make(rgk::pixels(0, 0),
+            { rgk::percent(50.0f), rgk::chars(10) }, rgk::ANCHOR_BOTTOM_CENTER, rgk::ANCHOR_BOTTOM_CENTER);
 
         for (size_t i = 0; i < 100; ++i)
         {

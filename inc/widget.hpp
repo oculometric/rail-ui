@@ -131,12 +131,21 @@ public:
     void setPivot(TransformAnchor pivot);
     void setPosition(TVec2 position);
     void setSize(TVec2 size);
+    void translate(TVec2 offset);
+    void scale(FVec2 factor);
+    void configure(TVec2 position, TVec2 size, TransformAnchor parent_anchor = ANCHOR_TOP_LEFT,
+        TransformAnchor self_pivot = ANCHOR_TOP_LEFT);
+    static Transform make(TVec2 position, TVec2 size, TransformAnchor parent_anchor = ANCHOR_TOP_LEFT,
+        TransformAnchor self_pivot = ANCHOR_TOP_LEFT);
 
     std::pair<TransformAnchor, TVec2> getTopLeft() const;
     std::pair<TransformAnchor, TVec2> getBottomRight() const;
 
     void setTopLeft(TransformAnchor anchor, TVec2 offset);
     void setBottomRight(TransformAnchor anchor, TVec2 offset);
+    void configure(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br, TVec2 offset_br);
+    static Transform make(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br,
+        TVec2 offset_br);
 
     Widget getOwner() const;
     Widget getParent() const;

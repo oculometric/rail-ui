@@ -126,8 +126,8 @@
 - [ ] missing features
     - [ ] rounded line support? more advanced line support?
     - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
-    - [ ] transform transformation functions (translate, etc)
-    - [ ] easy transform construction
+    - [x] transform transformation functions (translate, etc)
+    - [x] easy transform construction
     - [ ] implement pixel-snapping ability for primitives
     - [ ] widget improvements & extensions
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
@@ -138,6 +138,8 @@
 - [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
 - [ ] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
 - [ ] recede focus is not quite working
+- [ ] make sure we can disable metrics entirely
+- [ ] move glfw out of the project
 
 # milestone 4
 - [ ] ui widgets

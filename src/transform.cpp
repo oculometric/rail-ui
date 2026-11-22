@@ -165,6 +165,51 @@ void Transform::setSize(TVec2 size)
     arrange();
 }
 
+void Transform::translate(TVec2 offset)
+{
+    if (getArrangeMode() != ARRANGER_POSITION_SIZE) return;
+    if (offset.x.value == 0 && offset.y.value == 0) return;
+
+    FVec2 evaluated = evaluateDimension(position_or_tl) + evaluateDimension(offset);
+    position_or_tl  = TVec2{
+        reverseDimension(evaluated, offset.x.units).x,
+        reverseDimension(evaluated, offset.y.units).y,
+    };
+    arrange();
+}
+
+void Transform::scale(FVec2 factor)
+{
+    if (getArrangeMode() != ARRANGER_POSITION_SIZE) return;
+    if (factor.x == 1 && factor.y == 1) return;
+
+    FVec2 evaluated = evaluateDimension(size_or_br) * factor;
+    size_or_br      = TVec2{
+        reverseDimension(evaluated, size_or_br.x.units).x,
+        reverseDimension(evaluated, size_or_br.y.units).y,
+    };
+    arrange();
+}
+
+void Transform::configure(TVec2 position, TVec2 size, TransformAnchor parent_anchor,
+    TransformAnchor self_pivot)
+{
+    setArrangeMode(ARRANGER_POSITION_SIZE);
+    position_or_tl = position;
+    size_or_br     = size;
+    anchor_or_tl   = parent_anchor;
+    pivot_or_br    = self_pivot;
+    arrange();
+}
+
+Transform Transform::make(TVec2 position, TVec2 size, TransformAnchor parent_anchor,
+    TransformAnchor self_pivot)
+{
+    Transform t;
+    t.configure(position, size, parent_anchor, self_pivot);
+    return t;
+}
+
 std::pair<TransformAnchor, TVec2> Transform::getTopLeft() const { return { anchor_or_tl, position_or_tl }; }
 
 std::pair<TransformAnchor, TVec2> Transform::getBottomRight() const { return { pivot_or_br, size_or_br }; }
@@ -185,6 +230,25 @@ void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
     pivot_or_br = anchor;
     size_or_br  = offset;
     arrange();
+}
+
+void Transform::configure(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br,
+    TVec2 offset_br)
+{
+    setArrangeMode(ARRANGER_ANCHOR_OFFSET);
+    anchor_or_tl   = anchor_tl;
+    position_or_tl = offset_tl;
+    pivot_or_br    = anchor_br;
+    size_or_br     = offset_br;
+    arrange();
+}
+
+Transform Transform::make(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br,
+    TVec2 offset_br)
+{
+    Transform t;
+    t.configure(anchor_tl, offset_tl, anchor_br, offset_br);
+    return t;
 }
 
 Widget Transform::getOwner() const { return owner.lock(); }
