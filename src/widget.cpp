@@ -42,7 +42,7 @@ void Widget_t::setEnabled(bool new_state)
 {
     if (enabled == new_state) return;
     enabled = new_state;
-    enabledChanged();
+    if (is_constructed) enabledChanged();
 }
 
 bool Widget_t::isFocused() const { return focused; }

@@ -3,8 +3,6 @@
 #include "input.hpp"
 #include "widget.hpp"
 
-#include <iostream>
-
 using namespace rgk;
 
 void Button_t::construct()

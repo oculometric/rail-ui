@@ -181,6 +181,7 @@ class Widget_t
 private:
     std::weak_ptr<Widget_t> weak_self;
     std::weak_ptr<Context_t> owner;
+    bool is_constructed = false;
     Transform transform;
     bool enabled = true;
     bool focused = false;
@@ -253,6 +254,22 @@ private:
     // self-pointer and an owning context. you will cause fuckies if a widget gets constructed without this
     // being called
     void finaliseInit(std::weak_ptr<Widget_t> self, std::weak_ptr<Context_t> context);
+};
+
+typedef std::shared_ptr<class Label_t> Label;
+class Label_t final : public Widget_t
+{
+private:
+    Primitive text;
+
+public:
+    void setText(const std::string& str);
+
+protected:
+    void construct() override;
+    void doRedraw() override;
+    void sizeChanged() override;
+    void enabledChanged() override;
 };
 
 typedef std::shared_ptr<class Button_t> Button;

@@ -76,6 +76,9 @@ int main()
             bn->getTransform().setPosition(rgk::chars(i * 2, i));
         }
 
+        rgk::Label l = c->createWidget<rgk::Label>();
+        l->setText("Hello, World!");
+
         while (!c->isClosing())
         {
             c->update();

@@ -383,7 +383,8 @@ void Transform::arrange()
 
     for (auto child : children) child->getTransform().arrange();
 
-    if ((calculated_size != previous_size) && getOwner()) getOwner()->sizeChanged();
+    if ((calculated_size != previous_size) && getOwner() && getOwner()->is_constructed)
+        getOwner()->sizeChanged();
     previous_size = calculated_size;
 }
 

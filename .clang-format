@@ -1,5 +1,7 @@
 ﻿---
 BasedOnStyle: Mozilla
+InsertNewlineAtEOF: 'true'
+KeepEmptyLinesAtEOF: 'true'
 AlignAfterOpenBracket: DontAlign
 AlignConsecutiveMacros: 'true'
 AlignConsecutiveAssignments: 'true'
