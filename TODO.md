@@ -91,6 +91,10 @@
 - [x] fix issue with dotted line nine-slice ITS AN ISSUE WITH THE COMPRESSION/DECOMPRESSION
 
 # milestone 3
+- [x] make sure we can disable metrics entirely
+- [ ] recede focus is not quite working
+- [ ] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
+
 - [ ] README.md
 - [ ] optimisations
     - [x] front-to-back rendering
@@ -133,13 +137,9 @@
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 - [ ] default icon pack
 - [x] that framerate limiter sucks.
-- [ ] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
 - [ ] metrics as their own window
 - [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
 - [ ] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
-- [ ] recede focus is not quite working
-- [ ] make sure we can disable metrics entirely
-- [ ] move glfw out of the project
 
 # milestone 4
 - [ ] ui widgets
@@ -168,3 +168,4 @@
 - [ ] CPU-only backend
 - [ ] layoutscript mark 2!
 - [ ] widget heirarchy builder tool (kind of immediate mode ish)
+- [ ] move glfw out of the project

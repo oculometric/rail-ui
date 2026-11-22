@@ -39,6 +39,7 @@ class Metrics_t final
     friend class Audio_t;
 
 private:
+#if RGK_ENABLE_METRICS
     static constexpr size_t DELTA_HISTORY_LENGTH = 128;
     static constexpr size_t TIMER_NUM   = (METRIC_TIME_INPUT_TO_SCREEN - METRIC_TIME_INPUT_PROCESSING) + 1;
     static constexpr size_t COUNTER_NUM = (METRIC_COUNT_WIDGETS_UPDATED - METRIC_COUNT_INPUTS_HANDLED) + 1;
@@ -53,6 +54,7 @@ private:
 
     float timer_results[TIMER_NUM];
     size_t counter_results[COUNTER_NUM];
+#endif
 
 public:
     Metrics_t& operator=(const Metrics_t&) = delete;

@@ -7,25 +7,41 @@ using namespace rgk;
 
 float Metrics_t::queryTimerMetric(Metric metric) const
 {
+#if RGK_ENABLE_METRICS
     if (metric == METRIC_FRAMETIME) return frame_delta;
     else if (metric >= METRIC_TIME_INPUT_PROCESSING && metric <= METRIC_TIME_INPUT_TO_SCREEN)
         return timer_results[metric - METRIC_TIME_INPUT_PROCESSING];
     else
         return 0.0f;
+#else
+    return 0.0f;
+#endif
 }
 
 size_t Metrics_t::queryCounterMetric(Metric metric) const
 {
+#if RGK_ENABLE_METRICS
     if (metric >= METRIC_COUNT_INPUTS_HANDLED && metric <= METRIC_COUNT_WIDGETS_UPDATED)
         return counter_results[metric - METRIC_COUNT_INPUTS_HANDLED];
     else
         return 0;
+#else
+    return 0;
+#endif
 }
 
-float Metrics_t::getSmoothedDeltaTime() const { return frame_delta_smoothed; }
+float Metrics_t::getSmoothedDeltaTime() const
+{
+#if RGK_ENABLE_METRICS
+    return frame_delta_smoothed;
+#else
+    return 0.0f;
+#endif
+}
 
 std::string Metrics_t::getSummary() const
 {
+#if RGK_ENABLE_METRICS
     const float metric_frametime  = queryTimerMetric(METRIC_FRAMETIME);
     const float metric_input      = queryTimerMetric(METRIC_TIME_INPUT_PROCESSING);
     const float metric_widget     = queryTimerMetric(METRIC_TIME_HEIRARCHY_PROCESSING);
@@ -102,12 +118,16 @@ std::string Metrics_t::getSummary() const
         queryCounterMetric(METRIC_COUNT_INPUTS_HANDLED), queryCounterMetric(METRIC_COUNT_AUDIOS_TICKED),
         metric_processed, metric_onscreen, metric_prims_onscreen, metric_rendered, metric_prims_generated,
         metric_draws, metric_prims_saved, queryCounterMetric(METRIC_COUNT_WIDGETS_UPDATED), graph);
+#else
+    return "";
+#endif
 }
 
 Metrics Metrics_t::create() { return std::shared_ptr<Metrics_t>(new Metrics_t()); }
 
 void Metrics_t::tickFrame()
 {
+#if RGK_ENABLE_METRICS
     // frame delta into history
     memcpy(frame_delta_history, frame_delta_history + 1,
         sizeof(frame_delta_history) - sizeof(frame_delta_history[0]));
@@ -129,10 +149,12 @@ void Metrics_t::tickFrame()
     last_frame_tick                                          = now;
 
     frame_delta_smoothed = (0.9f * frame_delta_smoothed) + (0.1f * frame_delta);
+#endif
 }
 
 void Metrics_t::timer(Metric metric, bool stop)
 {
+#if RGK_ENABLE_METRICS
     if (metric >= METRIC_TIME_INPUT_PROCESSING && metric <= METRIC_TIME_INPUT_TO_SCREEN)
     {
         if (stop)
@@ -145,12 +167,20 @@ void Metrics_t::timer(Metric metric, bool stop)
         else
             time_points[metric - METRIC_TIME_INPUT_PROCESSING] = std::chrono::high_resolution_clock::now();
     }
+#endif
 }
 
-void Metrics_t::submitDrawTime(float duration) { timers[METRIC_TIME_RENDERING] = duration; }
+void Metrics_t::submitDrawTime(float duration)
+{
+#if RGK_ENABLE_METRICS
+    timers[METRIC_TIME_RENDERING] = duration;
+#endif
+}
 
 void Metrics_t::counter(Metric metric, size_t count)
 {
+#if RGK_ENABLE_METRICS
     if (metric >= METRIC_COUNT_INPUTS_HANDLED && metric <= METRIC_COUNT_WIDGETS_UPDATED)
         counters[metric - METRIC_COUNT_INPUTS_HANDLED] += count;
+#endif
 }

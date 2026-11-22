@@ -9,6 +9,8 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
 set(RGK_GRAPHICS_DEBUG False)
+# set this to True if you want access to the metrics module, set it to False to slim down the build a bit
+set(RGK_ENABLE_METRICS True)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
@@ -55,6 +57,7 @@ else()
     target_compile_options(rgk PRIVATE "-Wno-unused-parameter")
     target_compile_options(rgk PRIVATE "-Wno-covered-switch-default")
     target_compile_options(rgk PRIVATE "-Wno-unsafe-buffer-usage")
+    target_compile_options(rgk PRIVATE "-Wno-undef")
 
     # add wanring suppression for libraries
     target_compile_options(rgk PRIVATE "--warning-suppression-mappings=${CMAKE_SOURCE_DIR}/suppression_mappings.txt")
@@ -63,6 +66,9 @@ endif()
 # add a compile define if we're in graphics debugging mode
 if(RGK_GRAPHICS_DEBUG)
     target_compile_definitions(rgk PRIVATE RGK_GRAPHICS_DEBUG=1)
+endif()
+if(RGK_ENABLE_METRICS)
+    target_compile_definitions(rgk PRIVATE RGK_ENABLE_METRICS=1)
 endif()
 
 if(False)

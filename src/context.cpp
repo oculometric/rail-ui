@@ -129,7 +129,7 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
         // init GLFW
 #if defined(_WIN32)
 #else
-#if defined(RGK_GRAPHICS_DEBUG)
+#if RGK_GRAPHICS_DEBUG
         glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
 #endif
 #endif
@@ -145,7 +145,7 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
         if (transparent_framebuffer)
         {
-#if !defined(RGK_GRAPHICS_DEBUG)
+#if !RGK_GRAPHICS_DEBUG
             has_transparent_framebuffer = true;
             glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 #else
