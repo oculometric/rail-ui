@@ -132,7 +132,7 @@
     - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
     - [x] transform transformation functions (translate, etc)
     - [x] easy transform construction
-    - [ ] implement pixel-snapping ability for primitives
+    - [x] implement pixel-snapping ability for primitives
     - [x] widget improvements & extensions
     - [ ] respect widget input handling preferences properly
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))

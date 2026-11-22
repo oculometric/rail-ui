@@ -36,6 +36,7 @@ int main()
         //     c->getGraphics()->getDefaultFontAtlas());
 
         bool complexity_view = false;
+        bool pixel_perfect   = false;
 
         rgk::Shortcut s = c->getInput()->createShortcut();
         s->configure('Q', rgk::MODIFIER_CTRL | rgk::MODIFIER_SHIFT,
@@ -49,8 +50,12 @@ int main()
         s->configure('D', rgk::MODIFIER_ALT,
             [&]() { c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view); });
 
-        rgk::Button b = c->createWidget<rgk::Button>();
-        b->getTransform().configure(rgk::pixels(50, 50), rgk::chars(20, 2));
+        rgk::Shortcut s3 = c->getInput()->createShortcut();
+        s3->configure('P', rgk::MODIFIER_ALT,
+            [&]() { c->getGraphics()->setEnablePixelPerfect(pixel_perfect = !pixel_perfect); });
+
+        // rgk::Button b = c->createWidget<rgk::Button>();
+        // b->getTransform().configure(rgk::pixels(50, 50), rgk::chars(20, 2));
 
         rgk::Widget panel = c->createWidget<rgk::Widget>();
         panel->getTransform().configure(rgk::pixels(0, 0), rgk::chars(20, 8), rgk::ANCHOR_MIDDLE_RIGHT,
@@ -69,12 +74,12 @@ int main()
         b2->getTransform() = rgk::Transform::make(rgk::pixels(0, 0),
             { rgk::percent(50.0f), rgk::chars(10) }, rgk::ANCHOR_BOTTOM_CENTER, rgk::ANCHOR_BOTTOM_CENTER);
 
-        for (size_t i = 0; i < 100; ++i)
-        {
-            rgk::Button bn = c->createWidget<rgk::Button>();
-            bn->getTransform().setSize(rgk::chars(8, 2));
-            bn->getTransform().setPosition(rgk::chars(i * 2, i));
-        }
+        // for (size_t i = 0; i < 100; ++i)
+        // {
+        //     rgk::Button bn = c->createWidget<rgk::Button>();
+        //     bn->getTransform().setSize(rgk::chars(8, 2));
+        //     bn->getTransform().setPosition(rgk::chars(i * 2, i));
+        // }
 
         rgk::Label l = c->createWidget<rgk::Label>();
         l->setText("Hello, World!");

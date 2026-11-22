@@ -263,9 +263,11 @@ private:
      * @param buffer vertices for the primitive are written here; may be `nullptr` in which case it is
      * ignored and this method returns early
      * @param z Z-height value to be passed into the geometry generator
+     * @param snap if `true`, all geometry will be snapped to whole pixels to ensure 'pixel-perfect'
+     * rendering
      * @returns number of quads which the primitive intends to generate
      */
-    size_t generateGeometry(Texture& texture, Vertex* buffer, float z);
+    size_t generateGeometry(Texture& texture, Vertex* buffer, float z, bool snap);
     void resetModificationFlags();
 };
 
@@ -365,7 +367,9 @@ private:
     size_t primitive_index_marker = 0; // order tracker used for `Primitive_t::commitOrdering`
     // array of all primitives owned by this graphics context; primitives remove themselves when deallocated
     std::vector<std::weak_ptr<Primitive_t>> allocated_primitives;
-    bool debug_complexity = false;
+    bool debug_complexity        = false;
+    bool pixel_perfect           = true;
+    bool global_requires_rebuild = true;
 
     Texture default_slice_atlas;
     Texture default_font_atlas;
@@ -385,6 +389,7 @@ public:
     void setClearColour(FVec3 new_colour);
 
     void setShowComplexityView(bool show_complexity_view);
+    void setEnablePixelPerfect(bool enable_pixel_perfect);
 
     /**
      * initialises a new primitive owned by this graphical context.

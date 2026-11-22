@@ -101,9 +101,9 @@ std::string Metrics_t::getSummary() const
 | input events:            {:8d}               |
 | audio updates:           {:8d}               |
 | primitives processed:    {:8d}               |
-| primitives onscreen:     {:8d} ({:4.1f}%)       |
-| primitives rendered:     {:8d} ({:4.1f}%)       |
-| draw calls:              {:8d} ({:4.1f}% saved) |
+| primitives onscreen:     {:8d} ({:5.1f}%)      |
+| primitives rendered:     {:8d} ({:5.1f}%)      |
+| draw calls:              {:8d} ({:5.1f}% saved)|
 | widgets updated:         {:8d}               |
 |                                                 |
 | dT history:                                     |

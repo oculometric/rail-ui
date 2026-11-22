@@ -93,6 +93,7 @@ template<typename T> struct Vec2
     inline Vec2 normalise() { return FVec2{ x, y } / length(); }
     inline bool operator==(const Vec2& other) const { return (*this - other).length() <= 0; }
     inline bool operator!=(const Vec2& other) const { return !(*this == other); }
+    inline Vec2 round() { return Vec2{ std::round(x), std::round(y) }; }
 };
 
 template<typename T> struct Vec3

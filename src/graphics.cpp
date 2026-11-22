@@ -24,6 +24,12 @@ void Graphics_t::setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
 void Graphics_t::setShowComplexityView(bool show_complexity_view)
 { debug_complexity = show_complexity_view; }
 
+void Graphics_t::setEnablePixelPerfect(bool enable_pixel_perfect)
+{
+    pixel_perfect           = enable_pixel_perfect;
+    global_requires_rebuild = true;
+}
+
 Primitive Graphics_t::createPrimitive()
 {
     Primitive prim = std::shared_ptr<Primitive_t>(new Primitive_t(weak_self));
@@ -94,23 +100,30 @@ void Graphics_t::render()
     owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, false);
 
     // if the mesh is invalid, of course it needs an upload
-    bool buffer_needs_upload = !mesh;
+    const bool global_rebuild = !mesh || global_requires_rebuild;
+    global_requires_rebuild   = false;
+    bool buffer_needs_upload  = global_rebuild;
 
     // first, check if any primitives have their order changed, and track the affected range (new
     // ordering index, old ordering index)
-    size_t minimum_order_modified_index = allocated_primitives.size();
+    size_t minimum_order_modified_index = 0;
     size_t current_index                = 0;
-    for (const auto& prim : allocated_primitives)
+    // if we are flagged as requiring a full rebuild, don't bother though
+    if (!global_rebuild)
     {
-        RGK_CHECK(prim.expired(), "rgk::Primitive is invalid at draw time, this should never happen")
-        if (prim.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_ORDER)
+        minimum_order_modified_index = allocated_primitives.size();
+        for (const auto& prim : allocated_primitives)
         {
-            minimum_order_modified_index = std::min(minimum_order_modified_index, current_index);
-            minimum_order_modified_index =
-                std::min(minimum_order_modified_index, prim.lock()->ordering_index);
-            buffer_needs_upload = true;
+            RGK_CHECK(prim.expired(), "rgk::Primitive is invalid at draw time, this should never happen")
+            if (prim.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_ORDER)
+            {
+                minimum_order_modified_index = std::min(minimum_order_modified_index, current_index);
+                minimum_order_modified_index =
+                    std::min(minimum_order_modified_index, prim.lock()->ordering_index);
+                buffer_needs_upload = true;
+            }
+            ++current_index;
         }
-        ++current_index;
     }
 
     // now sort ONLY the range from the first order-modified primitive up to the end of the list, so that
@@ -132,19 +145,22 @@ void Graphics_t::render()
     for (std::weak_ptr<Primitive_t> p : allocated_primitives)
     {
         Texture t;
-        size_t quads = p.lock()->generateGeometry(t, nullptr, 0.0f);
-        if ((p.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_QUAD_COUNT) &&
-            current_index <= minimum_order_modified_index)
+        size_t quads = p.lock()->generateGeometry(t, nullptr, 0, false);
+        if (!global_rebuild)
         {
-            minimum_order_modified_index = current_index;
-            buffer_needs_upload          = true;
-        }
-        if ((p.lock()->getModificationFlags() &
-                (PRIMITIVE_MODIFIED_IN_PLACE | PRIMITIVE_MODIFIED_QUAD_COUNT)) &&
-            current_index <= first_modified_prim)
-        {
-            first_modified_prim = current_index;
-            buffer_needs_upload = true;
+            if ((p.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_QUAD_COUNT) &&
+                current_index <= minimum_order_modified_index)
+            {
+                minimum_order_modified_index = current_index;
+                buffer_needs_upload          = true;
+            }
+            if ((p.lock()->getModificationFlags() &
+                    (PRIMITIVE_MODIFIED_IN_PLACE | PRIMITIVE_MODIFIED_QUAD_COUNT)) &&
+                current_index <= first_modified_prim)
+            {
+                first_modified_prim = current_index;
+                buffer_needs_upload = true;
+            }
         }
         total_quads += quads;
         ++current_index;
@@ -175,14 +191,16 @@ void Graphics_t::render()
             primitive_bounds_min, primitive_bounds_size);
 
         size_t quad_count;
-        if (((prim->getModificationFlags() & PRIMITIVE_MODIFIED_IN_PLACE) && intersection_test) ||
+        if (global_rebuild ||
+            ((prim->getModificationFlags() & PRIMITIVE_MODIFIED_IN_PLACE) && intersection_test) ||
             i >= minimum_order_modified_index)
         {
             // if the primitive is modified and onscreen, OR it is required to refresh geometry due to
             // earlier modifications, update it and reset its modification flags
             prim->resetModificationFlags();
             buffer_needs_upload = true;
-            quad_count          = prim->generateGeometry(texture, geometry.data() + (quad_start * 4), z);
+            quad_count =
+                prim->generateGeometry(texture, geometry.data() + (quad_start * 4), z, pixel_perfect);
             owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_RENDERED);
         }
         else if (prim->getModificationFlags() & PRIMITIVE_MODIFIED_IN_PLACE)
@@ -191,12 +209,12 @@ void Graphics_t::render()
             // modified-in-place flag set, and update it whenever it comes onscreen next
             prim->resetModificationFlags();
             prim->setParamsChangedFlag();
-            quad_count = prim->generateGeometry(texture, nullptr, 0);
+            quad_count = prim->generateGeometry(texture, nullptr, 0, false);
         }
         else
         {
             // otherwise just query the quad count
-            quad_count = prim->generateGeometry(texture, nullptr, 0);
+            quad_count = prim->generateGeometry(texture, nullptr, 0, false);
         }
 #if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
         z += 1.0f;

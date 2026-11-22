@@ -117,7 +117,7 @@ void Primitive_t::setOrderChangedFlag()
 
 PrimitiveModifyFlags Primitive_t::getModificationFlags() const { return modifications; }
 
-size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z)
+size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, bool snap)
 {
     if (!geometry_generator) return 0;
 
@@ -207,7 +207,10 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z)
 
     FVec2 transform = transform_pointer ? *transform_pointer : FVec2{ 0, 0 };
     for (size_t i = 0; i < count * 4; ++i)
+    {
         buffer[i].position_and_flags += { transform.x, transform.y, 0, 0 };
+        if (snap) buffer[i].position_and_flags.xy(buffer[i].position_and_flags.xy().round());
+    }
 
     return count;
 }
