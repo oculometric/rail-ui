@@ -7,7 +7,7 @@ using namespace rgk;
 
 FVec2 Input_t::getMousePosition() const { return mouse_position_last; }
 
-bool Input_t::isButtonDown(InputButton button) const { return currently_held_buttons.contains(button); }
+bool Input_t::isButtonDown(InputButton button) const { return currently_held_buttons.count(button) > 0; }
 
 FVec2 Input_t::getMouseDelta() const { return mouse_delta; }
 

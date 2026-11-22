@@ -1,5 +1,7 @@
 #include "widget.hpp"
 
+#include <stdexcept>
+
 using namespace rgk;
 
 constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
@@ -168,10 +170,10 @@ void Transform::setSize(TVec2 size)
 void Transform::translate(TVec2 offset)
 {
     if (getArrangeMode() != ARRANGER_POSITION_SIZE) return;
-    if (offset.x.value == 0 && offset.y.value == 0) return;
+    if ((offset.x.value - 0.0f) < 0.00001f && (offset.y.value - 0.0f) < 0.00001f) return;
 
-    FVec2 evaluated = evaluateDimension(position_or_tl) + evaluateDimension(offset);
-    position_or_tl  = TVec2{
+    const FVec2 evaluated = evaluateDimension(position_or_tl) + evaluateDimension(offset);
+    position_or_tl        = TVec2{
         reverseDimension(evaluated, offset.x.units).x,
         reverseDimension(evaluated, offset.y.units).y,
     };
@@ -181,10 +183,10 @@ void Transform::translate(TVec2 offset)
 void Transform::scale(FVec2 factor)
 {
     if (getArrangeMode() != ARRANGER_POSITION_SIZE) return;
-    if (factor.x == 1 && factor.y == 1) return;
+    if ((factor.x - 1.0f) < 0.00001f && (factor.y - 1.0f) < 0.00001f) return;
 
-    FVec2 evaluated = evaluateDimension(size_or_br) * factor;
-    size_or_br      = TVec2{
+    const FVec2 evaluated = evaluateDimension(size_or_br) * factor;
+    size_or_br            = TVec2{
         reverseDimension(evaluated, size_or_br.x.units).x,
         reverseDimension(evaluated, size_or_br.y.units).y,
     };

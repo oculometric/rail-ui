@@ -1,5 +1,7 @@
 #include "graphics.hpp"
 
+#include <stdexcept>
+
 using namespace rgk;
 
 void rgk::makeSlicebox(Primitive& primitive, Texture atlas, uint32_t layer)

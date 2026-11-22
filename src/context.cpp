@@ -14,6 +14,7 @@
 
 using namespace rgk;
 
+[[clang::no_destroy]]
 static std::unordered_map<GLFWwindow*, Context_t*> windows;
 
 Context Context_t::create(bool transparent_framebuffer)
@@ -191,8 +192,11 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
     {
         // initialise OpenGL
         glfwMakeContextCurrent(window);
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wcast-function-type-strict"
         if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
             throw std::runtime_error("failed to initialize GLAD");
+#pragma clang diagnostic pop
     }
 }
 

@@ -92,6 +92,7 @@ template<typename T> struct Vec2
     inline T length() { return std::sqrt((x * x) + (y * y)); }
     inline Vec2 normalise() { return FVec2{ x, y } / length(); }
     inline bool operator==(const Vec2& other) const { return (*this - other).length() <= 0; }
+    inline bool operator!=(const Vec2& other) const { return !(*this == other); }
 };
 
 template<typename T> struct Vec3
@@ -195,6 +196,7 @@ template<typename T> struct Vec3
     inline Vec3 clamp(const Vec3& minimum, const Vec3& maximum) { return min(maximum).max(minimum); }
     inline Vec3 abs() { return { std::abs(x), std::abs(y), std::abs(z) }; }
     inline bool operator==(const Vec3& other) const { return (*this - other).length() <= 0; }
+    inline bool operator!=(const Vec3& other) const { return !(*this == other); }
 };
 
 template<typename T> struct Vec4
@@ -343,6 +345,7 @@ template<typename T> struct Vec4
         return v;
     }
     inline bool operator==(const Vec4& other) const { return (*this - other).length() <= 0; }
+    inline bool operator!=(const Vec4& other) const { return !(*this == other); }
 };
 
 inline bool isPointInsideRect(const FVec2& point, const FVec2& rect_base, const FVec2& rect_size)
