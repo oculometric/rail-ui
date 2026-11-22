@@ -565,15 +565,22 @@ void Context_t::recedeFocus()
         // then traverse as far into that sibling as possible
         if (traversal_target > 0)
         {
-            traversal_parent =
-                traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target));
-            while (traversal_parent->getTransform().countChildren() > 0)
+            if (traversal_parent->getTransform()
+                    .getChild(static_cast<size_t>(traversal_target))
+                    ->getTransform()
+                    .countChildren() > 0)
             {
-                traversal_parent = traversal_parent->getTransform().getChild(
-                    traversal_parent->getTransform().countChildren() - 1);
+                traversal_parent =
+                    traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target));
+                while (traversal_parent->getTransform().countChildren() > 0)
+                {
+                    traversal_parent = traversal_parent->getTransform().getChild(
+                        traversal_parent->getTransform().countChildren() - 1);
+                }
+                traversal_parent = traversal_parent->getTransform().getParent();
+                traversal_target =
+                    static_cast<int32_t>(traversal_parent->getTransform().countChildren()) - 1;
             }
-            traversal_parent = traversal_parent->getTransform().getParent();
-            traversal_target = static_cast<int32_t>(traversal_parent->getTransform().countChildren()) - 1;
         }
     }
 
@@ -611,16 +618,22 @@ void Context_t::recedeFocus()
             // then traverse as far into that sibling as possible
             if (traversal_target > 0)
             {
-                traversal_parent =
-                    traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target));
-                while (traversal_parent->getTransform().countChildren() > 0)
+                if (traversal_parent->getTransform()
+                        .getChild(static_cast<size_t>(traversal_target))
+                        ->getTransform()
+                        .countChildren() > 0)
                 {
-                    traversal_parent = traversal_parent->getTransform().getChild(
-                        traversal_parent->getTransform().countChildren() - 1);
+                    traversal_parent =
+                        traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target));
+                    while (traversal_parent->getTransform().countChildren() > 0)
+                    {
+                        traversal_parent = traversal_parent->getTransform().getChild(
+                            traversal_parent->getTransform().countChildren() - 1);
+                    }
+                    traversal_parent = traversal_parent->getTransform().getParent();
+                    traversal_target =
+                        static_cast<int32_t>(traversal_parent->getTransform().countChildren()) - 1;
                 }
-                traversal_parent = traversal_parent->getTransform().getParent();
-                traversal_target =
-                    static_cast<int32_t>(traversal_parent->getTransform().countChildren()) - 1;
             }
             continue;
         }

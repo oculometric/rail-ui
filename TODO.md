@@ -92,7 +92,7 @@
 
 # milestone 3
 - [x] make sure we can disable metrics entirely
-- [ ] recede focus is not quite working
+- [x] recede focus is not quite working
 - [x] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
 
 - [ ] README.md
@@ -134,6 +134,7 @@
     - [x] easy transform construction
     - [ ] implement pixel-snapping ability for primitives
     - [ ] widget improvements & extensions
+    - [ ] respect widget input handling preferences properly
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 - [ ] default icon pack
 - [x] that framerate limiter sucks.
