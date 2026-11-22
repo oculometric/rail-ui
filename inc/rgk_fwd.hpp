@@ -50,18 +50,18 @@ typedef std::shared_ptr<class Widget_t> Widget;
 enum Metric : int8_t;
 typedef std::shared_ptr<class Metrics_t> Metrics;
 
-#define RGK_NEVER(cond, report)        \
-    if (cond)                          \
-    {                                  \
-        printf("rgk error: " #report); \
-        exit(-1);                      \
+#define RGK_NEVER(cond, report)             \
+    if (cond)                               \
+    {                                       \
+        printf("rgk error: " #report "\n"); \
+        exit(-1);                           \
     }
 
 #if RGK_SAFETY_OFF
 #define RGK_CHECK(cond, report) ;
 #else
 #define RGK_CHECK(cond, report) \
-    if (cond) { printf("rgk error: " #report); }
+    if (cond) { printf("rgk error: " #report "\n"); }
 #endif
 
 } // namespace rgk

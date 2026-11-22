@@ -47,7 +47,6 @@ Primitive_t::Primitive_t(std::weak_ptr<Graphics_t> context)
 
 Primitive_t::~Primitive_t()
 {
-    RGK_CHECK(owner.expired(), "rgk::Primitive owner is invalid")
     for (auto it = owner.lock()->allocated_primitives.begin();
         it != owner.lock()->allocated_primitives.end(); ++it)
     {

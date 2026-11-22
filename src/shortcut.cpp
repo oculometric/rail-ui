@@ -4,7 +4,6 @@ using namespace rgk;
 
 Shortcut_t::~Shortcut_t()
 {
-    RGK_CHECK(owner.expired(), "rgk::Shortcut owner is invalid")
     for (auto it = owner.lock()->allocated_shortcuts.begin(); it != owner.lock()->allocated_shortcuts.end();
         ++it)
     {

@@ -7,7 +7,6 @@ using namespace rgk;
 
 Widget_t::~Widget_t()
 {
-    RGK_CHECK(owner.expired(), "rgk::Widget owner is invalid")
     if (!owner.lock()) return;
     for (auto it = owner.lock()->allocated_widgets.begin(); it != owner.lock()->allocated_widgets.end();
         ++it)
