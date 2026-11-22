@@ -170,3 +170,4 @@
 - [ ] layoutscript mark 2!
 - [ ] widget heirarchy builder tool (kind of immediate mode ish)
 - [ ] move glfw out of the project
+- [ ] per-widget or per-primitive pixel-perfect flag
