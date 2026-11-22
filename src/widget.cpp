@@ -26,6 +26,16 @@ const Transform& Widget_t::getTransform() const { return transform; }
 
 Transform& Widget_t::getTransform() { return transform; }
 
+Widget Widget_t::getParent() const { return getTransform().getParent(); }
+
+size_t Widget_t::countChildren() const { return getTransform().countChildren(); }
+
+Widget Widget_t::getChild(size_t index) const { return getTransform().getChild(index); }
+
+void Widget_t::setParent(Widget parent) { getTransform().setParent(parent); }
+
+void Widget_t::addChild(Widget child) { getTransform().addChild(child); }
+
 bool Widget_t::isEnabled() const { return enabled; }
 
 void Widget_t::setEnabled(bool new_state)

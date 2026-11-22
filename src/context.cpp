@@ -267,8 +267,8 @@ void Context_t::doWidgetUpdate()
     // make sure every widget actually has a parent, except the root
     for (auto widget : allocated_widgets)
     {
-        if (widget.lock() != root_widget && !widget.lock()->getTransform().getParent())
-            widget.lock()->getTransform().setParent(root_widget);
+        if (widget.lock() != root_widget && !widget.lock()->getParent())
+            widget.lock()->setParent(root_widget);
     }
 
     // find and queue up widgets in order by traversing the entire widget tree. these will be ordered so
@@ -279,14 +279,13 @@ void Context_t::doWidgetUpdate()
         if (root_widget->isEnabled()) all_widgets.push_back(root_widget);
         while (search_start < all_widgets.size())
         {
-            const auto& current = all_widgets[search_start]->getTransform();
-            for (size_t child_index = 0; child_index < current.countChildren(); ++child_index)
+            Widget current = all_widgets[search_start];
+            for (size_t child_index = 0; child_index < current->countChildren(); ++child_index)
             {
-                if (current.getChild(child_index)->isEnabled())
+                if (current->getChild(child_index)->isEnabled())
                 {
-                    all_widgets.push_back(current.getChild(child_index));
-                    RGK_CHECK(current.getChild(child_index)->getTransform().getParent() !=
-                                  current.getOwner(),
+                    all_widgets.push_back(current->getChild(child_index));
+                    RGK_CHECK(current->getChild(child_index)->getParent() != current,
                         "invalid child-parent heirarchy identified during widget update")
                 }
             }
@@ -328,8 +327,8 @@ void Context_t::doWidgetUpdate()
         {
             now_under_cursor->mouseEntered();
             Widget target = now_under_cursor;
-            while (target->getTransform().getParent() && target->getDesiredCursor() == CURSOR_DONT_CARE)
-                target = target->getTransform().getParent();
+            while (target->getParent() && target->getDesiredCursor() == CURSOR_DONT_CARE)
+                target = target->getParent();
             if (target->getDesiredCursor() == CURSOR_DONT_CARE) setCursor(CURSOR_NORMAL);
             else
                 setCursor(now_under_cursor->getDesiredCursor());
@@ -449,7 +448,7 @@ void Context_t::advanceFocus()
         traversal_target      = 0;
         root_widget_zero_seen = true;
     };
-    if (!focused_widget.lock() || !focused_widget.lock()->getTransform().getParent())
+    if (!focused_widget.lock() || !focused_widget.lock()->getParent())
     {
         // if there's no focus, or the focus has no parent start searching from the top of the tree
         findSearchStart();
@@ -457,13 +456,11 @@ void Context_t::advanceFocus()
     else
     {
         // otherwise, find ourselves within the parent
-        traversal_parent = focused_widget.lock()->getTransform().getParent();
+        traversal_parent = focused_widget.lock()->getParent();
         for (traversal_target = 0;
-            static_cast<size_t>(traversal_target) < traversal_parent->getTransform().countChildren();
-            ++traversal_target)
+            static_cast<size_t>(traversal_target) < traversal_parent->countChildren(); ++traversal_target)
         {
-            if (traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target)) ==
-                focused_widget.lock())
+            if (traversal_parent->getChild(static_cast<size_t>(traversal_target)) == focused_widget.lock())
                 break;
         }
         // and step to the next sibling
@@ -474,10 +471,10 @@ void Context_t::advanceFocus()
     while (true)
     {
         // if we're looking at an invalid traversal target, traverse up to the parent
-        if (static_cast<size_t>(traversal_target) >= traversal_parent->getTransform().countChildren())
+        if (static_cast<size_t>(traversal_target) >= traversal_parent->countChildren())
         {
             Widget last_parent = traversal_parent;
-            traversal_parent   = last_parent->getTransform().getParent();
+            traversal_parent   = last_parent->getParent();
             // if the current parent was already the highest level widget, traverse to the tree top
             if (!traversal_parent)
             {
@@ -492,19 +489,17 @@ void Context_t::advanceFocus()
             }
             // otherwise, find ourselves within the parent
             for (traversal_target = 0;
-                static_cast<size_t>(traversal_target) < traversal_parent->getTransform().countChildren();
+                static_cast<size_t>(traversal_target) < traversal_parent->countChildren();
                 ++traversal_target)
             {
-                if (traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target)) ==
-                    last_parent)
-                    break;
+                if (traversal_parent->getChild(static_cast<size_t>(traversal_target)) == last_parent) break;
             }
             // and step to the next sibling
             ++traversal_target;
             continue;
         }
 
-        Widget current = traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target));
+        Widget current = traversal_parent->getChild(static_cast<size_t>(traversal_target));
         // if we've arrived at a focusable widget, we have found our target
         if (current->isFocusable())
         {
@@ -513,7 +508,7 @@ void Context_t::advanceFocus()
         }
 
         // if there are children available, traverse into them
-        if (current->getTransform().countChildren() > 0)
+        if (current->countChildren() > 0)
         {
             traversal_parent = current;
             traversal_target = 0;
@@ -534,16 +529,15 @@ void Context_t::recedeFocus()
     {
         // traverse to final widget in the heirarchy (pick final child at each level)
         traversal_parent = root_widget;
-        while (traversal_parent->getTransform().countChildren() > 0)
+        while (traversal_parent->countChildren() > 0)
         {
-            traversal_parent = traversal_parent->getTransform().getChild(
-                traversal_parent->getTransform().countChildren() - 1);
+            traversal_parent = traversal_parent->getChild(traversal_parent->countChildren() - 1);
         }
-        traversal_parent      = traversal_parent->getTransform().getParent();
-        traversal_target      = static_cast<int32_t>(traversal_parent->getTransform().countChildren()) - 1;
+        traversal_parent      = traversal_parent->getParent();
+        traversal_target      = static_cast<int32_t>(traversal_parent->countChildren()) - 1;
         final_widget_max_seen = true;
     };
-    if (!focused_widget.lock() || !focused_widget.lock()->getTransform().getParent())
+    if (!focused_widget.lock() || !focused_widget.lock()->getParent())
     {
         // if there's no focus, or the focus has no parent start searching from the top of the tree
         findSearchStart();
@@ -551,13 +545,11 @@ void Context_t::recedeFocus()
     else
     {
         // otherwise, find ourselves within the parent
-        traversal_parent = focused_widget.lock()->getTransform().getParent();
+        traversal_parent = focused_widget.lock()->getParent();
         for (traversal_target = 0;
-            static_cast<size_t>(traversal_target) < traversal_parent->getTransform().countChildren();
-            ++traversal_target)
+            static_cast<size_t>(traversal_target) < traversal_parent->countChildren(); ++traversal_target)
         {
-            if (traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target)) ==
-                focused_widget.lock())
+            if (traversal_parent->getChild(static_cast<size_t>(traversal_target)) == focused_widget.lock())
                 break;
         }
         // and step to the previous sibling
@@ -565,21 +557,15 @@ void Context_t::recedeFocus()
         // then traverse as far into that sibling as possible
         if (traversal_target > 0)
         {
-            if (traversal_parent->getTransform()
-                    .getChild(static_cast<size_t>(traversal_target))
-                    ->getTransform()
-                    .countChildren() > 0)
+            if (traversal_parent->getChild(static_cast<size_t>(traversal_target))->countChildren() > 0)
             {
-                traversal_parent =
-                    traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target));
-                while (traversal_parent->getTransform().countChildren() > 0)
+                traversal_parent = traversal_parent->getChild(static_cast<size_t>(traversal_target));
+                while (traversal_parent->countChildren() > 0)
                 {
-                    traversal_parent = traversal_parent->getTransform().getChild(
-                        traversal_parent->getTransform().countChildren() - 1);
+                    traversal_parent = traversal_parent->getChild(traversal_parent->countChildren() - 1);
                 }
-                traversal_parent = traversal_parent->getTransform().getParent();
-                traversal_target =
-                    static_cast<int32_t>(traversal_parent->getTransform().countChildren()) - 1;
+                traversal_parent = traversal_parent->getParent();
+                traversal_target = static_cast<int32_t>(traversal_parent->countChildren()) - 1;
             }
         }
     }
@@ -591,7 +577,7 @@ void Context_t::recedeFocus()
         if (traversal_target < 0)
         {
             Widget last_parent = traversal_parent;
-            traversal_parent   = last_parent->getTransform().getParent();
+            traversal_parent   = last_parent->getParent();
             // if the current parent was already the highest level widget, traverse to the tree end
             if (!traversal_parent)
             {
@@ -606,39 +592,32 @@ void Context_t::recedeFocus()
             }
             // otherwise, find ourselves within the parent
             for (traversal_target = 0;
-                static_cast<size_t>(traversal_target) < traversal_parent->getTransform().countChildren();
+                static_cast<size_t>(traversal_target) < traversal_parent->countChildren();
                 ++traversal_target)
             {
-                if (traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target)) ==
-                    last_parent)
-                    break;
+                if (traversal_parent->getChild(static_cast<size_t>(traversal_target)) == last_parent) break;
             }
             // and step to the previous sibling
             --traversal_target;
             // then traverse as far into that sibling as possible
             if (traversal_target > 0)
             {
-                if (traversal_parent->getTransform()
-                        .getChild(static_cast<size_t>(traversal_target))
-                        ->getTransform()
-                        .countChildren() > 0)
+                if (traversal_parent->getChild(static_cast<size_t>(traversal_target))->countChildren() > 0)
                 {
-                    traversal_parent =
-                        traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target));
-                    while (traversal_parent->getTransform().countChildren() > 0)
+                    traversal_parent = traversal_parent->getChild(static_cast<size_t>(traversal_target));
+                    while (traversal_parent->countChildren() > 0)
                     {
-                        traversal_parent = traversal_parent->getTransform().getChild(
-                            traversal_parent->getTransform().countChildren() - 1);
+                        traversal_parent =
+                            traversal_parent->getChild(traversal_parent->countChildren() - 1);
                     }
-                    traversal_parent = traversal_parent->getTransform().getParent();
-                    traversal_target =
-                        static_cast<int32_t>(traversal_parent->getTransform().countChildren()) - 1;
+                    traversal_parent = traversal_parent->getParent();
+                    traversal_target = static_cast<int32_t>(traversal_parent->countChildren()) - 1;
                 }
             }
             continue;
         }
 
-        Widget current = traversal_parent->getTransform().getChild(static_cast<size_t>(traversal_target));
+        Widget current = traversal_parent->getChild(static_cast<size_t>(traversal_target));
         // if we've arrived at a focusable widget, we have found our target
         if (current->isFocusable())
         {

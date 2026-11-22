@@ -194,6 +194,13 @@ public:
     const Transform& getTransform() const;
     Transform& getTransform();
 
+    Widget getParent() const;
+    size_t countChildren() const;
+    Widget getChild(size_t index) const;
+
+    void setParent(Widget parent);
+    void addChild(Widget child);
+
     bool isEnabled() const;
     void setEnabled(bool new_state);
     bool isFocused() const;

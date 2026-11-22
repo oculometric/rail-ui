@@ -6,9 +6,9 @@
 #include "widget.hpp"
 
 #include <array>
+#include <chrono>
 #include <functional>
 #include <string>
-#include <chrono>
 
 struct GLFWwindow;
 struct GLFWcursor;
@@ -125,7 +125,7 @@ template<typename T> inline T Context_t::createWidget()
     allocated_widgets.push_back(static_cast<Widget>(widget));
     widget->finaliseInit(widget, weak_self);
     static_cast<Widget>(widget)->construct();
-    widget->getTransform().setParent(root_widget);
+    widget->setParent(root_widget);
     return widget;
 }
 

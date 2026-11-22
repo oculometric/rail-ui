@@ -271,6 +271,7 @@ size_t Transform::countChildren() const
 Widget Transform::getChild(size_t index) const
 {
     if (!getOwner()) return nullptr;
+    RGK_CHECK(index >= children.size(), "index out of bounds for rgk::Transform getChild")
     return children[index];
 }
 
