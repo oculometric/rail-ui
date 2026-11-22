@@ -1,7 +1,5 @@
 #include "graphics.hpp"
 
-#include <stdexcept>
-
 using namespace rgk;
 
 void rgk::makeSlicebox(Primitive& primitive, Texture atlas, uint32_t layer)
@@ -19,6 +17,8 @@ void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Te
 void rgk::makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
     Texture atlas, uint32_t layer)
 {
+    RGK_CHECK(!primitive, "uninitialised rgk::Primitive passed to generator constructor")
+
     primitive->setGenerator(
         [borders, high_colour, low_colour, atlas, layer](rgk::Texture& texture, rgk::Vertex* vbuffer,
             rgk::FVec2 position, rgk::FVec2 size) -> size_t
@@ -75,6 +75,8 @@ void rgk::makeText(Primitive& primitive, const std::string& text, FVec4 foregrou
 void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background,
     TextFormat format, Atlas atlas)
 {
+    RGK_CHECK(!primitive, "uninitialised rgk::Primitive passed to generator constructor")
+
     primitive->setGenerator(
         [chars = std::string(text), foreground, background, format, atlas](Texture& texture,
             Vertex* vbuffer, FVec2 position, FVec2 size) -> size_t
@@ -212,6 +214,8 @@ void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Atlas at
 void rgk::makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour,
     Atlas atlas, uint32_t layer)
 {
+    RGK_CHECK(!primitive, "uninitialised rgk::Primitive passed to generator constructor")
+
     const FVec2 grid_frac = FVec2(atlas.grid_pitch) / FVec2(atlas.texture->getSize());
     const int width       = atlas.texture->getSize().x / atlas.grid_pitch.x;
     FVec2 uv_min          = grid_frac * FVec2{ static_cast<float>(static_cast<int>(icon_index) % width),
@@ -229,6 +233,8 @@ void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint,
 void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
     Texture atlas, uint32_t layer)
 {
+    RGK_CHECK(!primitive, "uninitialised rgk::Primitive passed to generator constructor")
+
     primitive->setGenerator(
         [uv_min, uv_max, high_colour, low_colour, atlas, layer](rgk::Texture& texture, rgk::Vertex* vbuffer,
             rgk::FVec2 position, rgk::FVec2 size) -> size_t
@@ -273,6 +279,8 @@ void rgk::makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_
 
 void rgk::makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness)
 {
+    RGK_CHECK(!primitive, "uninitialised rgk::Primitive passed to generator constructor")
+
     primitive->setGenerator(
         [start_point, end_point, colour, thickness](rgk::Texture& texture, rgk::Vertex* vbuffer,
             rgk::FVec2 position, rgk::FVec2 size) -> size_t
@@ -329,6 +337,8 @@ void rgk::makeImage(Primitive& primitive, Texture texture)
 
 void rgk::makeImage(Primitive& primitive, FVec4 tint, Texture texture)
 {
+    RGK_CHECK(!primitive, "uninitialised rgk::Primitive passed to generator constructor")
+
     primitive->setGenerator(
         [tint, texture](rgk::Texture& tex, rgk::Vertex* vbuffer, rgk::FVec2 pos, rgk::FVec2 sz) -> size_t
         {

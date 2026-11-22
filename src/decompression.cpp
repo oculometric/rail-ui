@@ -5,6 +5,8 @@ using namespace rgk;
 // a 1-bit alpha-only input gets turned into an RGBA 32bpp alpha image
 void rgk::alphaBitstreamDecompress(uint32_t* bitstream, size_t bitstream_length, uint8_t* output)
 {
+    RGK_NEVER(bitstream == nullptr || output == nullptr,
+        "invalid decoding buffers for alpha-bitstream decompression")
     for (size_t i = 0; i < bitstream_length; ++i)
     {
         uint32_t bits = bitstream[i];
@@ -29,6 +31,8 @@ void rgk::alphaBitstreamDecompress(uint32_t* bitstream, size_t bitstream_length,
 void rgk::greyscaleAlphaRLEDecompress(uint32_t* rle, size_t rle_grey_length, size_t rle_alpha_length,
     uint8_t* output)
 {
+    RGK_NEVER(rle == nullptr || output == nullptr,
+        "invalid decoding buffers for alpha-bitstream decompression")
     size_t pixel_offset = 0;
 
     for (size_t i = 0; i < rle_grey_length; ++i)

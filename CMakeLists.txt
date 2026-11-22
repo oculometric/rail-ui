@@ -11,6 +11,8 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 set(RGK_GRAPHICS_DEBUG False)
 # set this to True if you want access to the metrics module, set it to False to slim down the build a bit
 set(RGK_ENABLE_METRICS True)
+# set this to True to disable non-fatal assertions entirely
+set(RGK_SAFETY_OFF False)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
@@ -69,6 +71,9 @@ if(RGK_GRAPHICS_DEBUG)
 endif()
 if(RGK_ENABLE_METRICS)
     target_compile_definitions(rgk PRIVATE RGK_ENABLE_METRICS=1)
+endif()
+if(RGK_SAFETY_OFF)
+    target_compile_definitions(rgk PRIVATE RGK_SAFETY_OFF=1)
 endif()
 
 if(False)

@@ -1,7 +1,5 @@
 #include "widget.hpp"
 
-#include <stdexcept>
-
 using namespace rgk;
 
 constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
@@ -13,7 +11,7 @@ TransformDimension TransformDimension::toPixels(float parent_dim, float char_dim
     case UNIT_PIXELS:  return { value, UNIT_PIXELS };
     case UNIT_CHARS:   return { value * char_dim, UNIT_PIXELS };
     case UNIT_PERCENT: return { value * (parent_dim / 100.0f), UNIT_PIXELS };
-    default:           throw std::runtime_error("invalid rgk::TransformUnit enum value");
+    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
     }
 }
 
@@ -24,7 +22,7 @@ TransformDimension TransformDimension::toChars(float parent_dim, float char_dim)
     case UNIT_PIXELS:  return { value / char_dim, UNIT_CHARS };
     case UNIT_CHARS:   return { value, UNIT_CHARS };
     case UNIT_PERCENT: return { (value / char_dim) * (parent_dim / 100.0f), UNIT_CHARS };
-    default:           throw std::runtime_error("invalid rgk::TransformUnit enum value");
+    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
     }
 }
 
@@ -35,7 +33,7 @@ TransformDimension TransformDimension::toPercent(float parent_dim, float char_di
     case UNIT_PIXELS:  return { value / (parent_dim / 100.0f), UNIT_PERCENT };
     case UNIT_CHARS:   return { (value * char_dim) / (parent_dim / 100.0f), UNIT_PERCENT };
     case UNIT_PERCENT: return { value, UNIT_PERCENT };
-    default:           throw std::runtime_error("invalid rgk::TransformUnit enum value");
+    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
     }
 }
 
@@ -93,7 +91,7 @@ void Transform::setArrangeMode(TransformArranger arrange_mode, bool preserve_cal
     }
     else
     {
-        throw std::runtime_error("invalid rgk::TransformArranger enum value");
+        RGK_CHECK(true, "invalid rgk::TransformArranger enum value")
     }
 
     transform_mode = arrange_mode;
@@ -107,8 +105,9 @@ TransformAnchor Transform::getPivot() const
     {
     case ARRANGER_POSITION_SIZE: return pivot_or_br;
     case ARRANGER_ANCHOR_OFFSET: return ANCHOR_TOP_LEFT;
-    default:                     throw std::runtime_error("invalid rgk::TransformArranger enum value");
+    default:                     RGK_CHECK(true, "invalid rgk::TransformArranger enum value")
     }
+    return ANCHOR_TOP_LEFT;
 }
 
 TVec2 Transform::getPosition() const
@@ -117,8 +116,9 @@ TVec2 Transform::getPosition() const
     {
     case ARRANGER_POSITION_SIZE: return position_or_tl;
     case ARRANGER_ANCHOR_OFFSET: return pixels(calculated_position);
-    default:                     throw std::runtime_error("invalid rgk::TransformArranger enum value");
+    default:                     RGK_CHECK(true, "invalid rgk::TransformArranger enum value")
     }
+    return pixels(0, 0);
 }
 
 TVec2 Transform::getSize() const
@@ -127,8 +127,9 @@ TVec2 Transform::getSize() const
     {
     case ARRANGER_POSITION_SIZE: return size_or_br;
     case ARRANGER_ANCHOR_OFFSET: return pixels(calculated_size);
-    default:                     throw std::runtime_error("invalid rgk::TransformArranger enum value");
+    default:                     RGK_CHECK(true, "invalid rgk::TransformArranger enum value")
     }
+    return pixels(0, 0);
 }
 
 FVec2 Transform::getEvaluatedPosition() const { return evaluateDimension(getPosition()); }
@@ -275,26 +276,34 @@ Widget Transform::getChild(size_t index) const
 
 void Transform::setParent(Widget other)
 {
+    RGK_CHECK(other == getOwner(), "a rgk::Transform cannot be parented to itself")
+    const bool is_context_invalid = other && (other->getContext() != getOwner()->getContext());
+    RGK_CHECK(is_context_invalid, "a rgk::Transform cannot be parented to one from another rgk::Context")
     // if we have no owner (orphaned transform), we're not allowed to have a parent
     // if other is already our parent, do nothing
     // we cannot be our own parent
     // if other is valid, and belongs to a different context, abort (not allowed)
-    if (!getOwner() || (other == getParent()) || (other == getOwner()) ||
-        (other && (other->getContext() != getOwner()->getContext())))
-        return;
+    if (!getOwner() || (other == getParent()) || (other == getOwner()) || is_context_invalid) return;
 
     if (getParent())
     {
-        // remove from current parent (clear var, remove from parent children)
+// remove from current parent (clear var, remove from parent children)
+#if !RGK_SAFETY_OFF
+        bool found_self = false;
+#endif
         for (auto it = getParent()->getTransform().children.begin();
             it != getParent()->getTransform().children.end(); ++it)
         {
             if ((*it) == getOwner())
             {
                 getParent()->getTransform().children.erase(it);
+#if !RGK_SAFETY_OFF
+                found_self = true;
+#endif
                 break;
             }
         }
+        RGK_CHECK(!found_self, "rgk::Transform could not find itself as a child of its parent")
         parent.reset();
     }
 
@@ -310,14 +319,17 @@ void Transform::setParent(Widget other)
 
 void Transform::addChild(Widget other)
 {
+    RGK_CHECK(!other, "a rgk::Transform cannot have a null child")
+    RGK_CHECK(other == getOwner(), "a rgk::Transform cannot be parented to itself")
+    const bool is_context_invalid = other && (other->getContext() != getOwner()->getContext());
+    RGK_CHECK(is_context_invalid, "a rgk::Transform cannot be parented to one from another rgk::Context")
     // if we have no owner (orphaned transform), we're not allowed to have children
     // we cannot have null children
     // we cannot be our own parent
     // if we are already the parent of other, do nothing
     // if other belongs to a different context, abort
     if (!getOwner() || !other || (other == getOwner()) ||
-        (other->getTransform().getParent() == getOwner()) ||
-        (other->getContext() != getOwner()->getContext()))
+        (other->getTransform().getParent() == getOwner()) || is_context_invalid)
         return;
     other->getTransform().setParent(getOwner());
 }

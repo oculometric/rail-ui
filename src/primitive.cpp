@@ -47,7 +47,7 @@ Primitive_t::Primitive_t(std::weak_ptr<Graphics_t> context)
 
 Primitive_t::~Primitive_t()
 {
-    if (!owner.lock()) return;
+    RGK_CHECK(owner.expired(), "rgk::Primitive owner is invalid")
     for (auto it = owner.lock()->allocated_primitives.begin();
         it != owner.lock()->allocated_primitives.end(); ++it)
     {
@@ -57,6 +57,7 @@ Primitive_t::~Primitive_t()
             return;
         }
     }
+    RGK_NEVER(true, "rgk::Primitive could not be found in owner's allocated list")
 }
 
 void Primitive_t::setVisible(bool is_visible)

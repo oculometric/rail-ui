@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <glad.h>
-#include <stdexcept>
 
 using namespace rgk;
 
@@ -103,6 +102,7 @@ void Graphics_t::render()
     size_t current_index                = 0;
     for (const auto& prim : allocated_primitives)
     {
+        RGK_CHECK(prim.expired(), "rgk::Primitive is invalid at draw time, this should never happen")
         if (prim.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_ORDER)
         {
             minimum_order_modified_index = std::min(minimum_order_modified_index, current_index);
@@ -344,7 +344,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
             error.resize(512);
             glGetShaderInfoLog(v_shader, static_cast<int>(error.size()), nullptr,
                 const_cast<char*>(error.data()));
-            throw std::runtime_error("vertex shader error: " + error);
+            RGK_NEVER(true, "vertex shader compilation failed: " + error)
         }
 
         unsigned int f_shader = glCreateShader(GL_FRAGMENT_SHADER);
@@ -358,7 +358,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
             error.resize(512);
             glGetShaderInfoLog(f_shader, static_cast<int>(error.size()), nullptr,
                 const_cast<char*>(error.data()));
-            throw std::runtime_error("fragment shader error: " + error);
+            RGK_NEVER(true, "fragment shader compilation failed: " + error)
         }
 
         unified_shader = glCreateProgram();
@@ -372,7 +372,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
             error.resize(512);
             glGetProgramInfoLog(unified_shader, static_cast<int>(error.size()), nullptr,
                 const_cast<char*>(error.data()));
-            throw std::runtime_error("shader program error: " + error);
+            RGK_NEVER(true, "shader linkage failed: " + error)
         }
         glDeleteShader(v_shader);
         glDeleteShader(f_shader);

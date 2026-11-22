@@ -9,7 +9,6 @@
 #include <GLFW/glfw3.h>
 #include <chrono>
 #include <glad.h>
-#include <stdexcept>
 #include <thread>
 
 using namespace rgk;
@@ -149,7 +148,7 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
             has_transparent_framebuffer = true;
             glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 #else
-            throw std::runtime_error("transparent framebuffer not supported.");
+            RGK_NEVER(true, "transparent framebuffer not supported");
 #endif
         }
         glfwWindowHint(GLFW_SAMPLES, 4);
@@ -195,7 +194,7 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wcast-function-type-strict"
         if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
-            throw std::runtime_error("failed to initialize GLAD");
+            RGK_NEVER(true, "failed to initialize GLAD")
 #pragma clang diagnostic pop
     }
 }
@@ -268,7 +267,7 @@ void Context_t::doWidgetUpdate()
     // make sure every widget actually has a parent, except the root
     for (auto widget : allocated_widgets)
     {
-        if (!widget.lock()->getTransform().getParent())
+        if (widget.lock() != root_widget && !widget.lock()->getTransform().getParent())
             widget.lock()->getTransform().setParent(root_widget);
     }
 
@@ -284,7 +283,12 @@ void Context_t::doWidgetUpdate()
             for (size_t child_index = 0; child_index < current.countChildren(); ++child_index)
             {
                 if (current.getChild(child_index)->isEnabled())
+                {
                     all_widgets.push_back(current.getChild(child_index));
+                    RGK_CHECK(current.getChild(child_index)->getTransform().getParent() !=
+                                  current.getOwner(),
+                        "invalid child-parent heirarchy identified during widget update")
+                }
             }
             ++search_start;
         }

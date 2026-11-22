@@ -82,6 +82,8 @@ void Input_t::update(FVec2 mouse_position)
         bool consume = false;
         for (const auto& shortcut : allocated_shortcuts)
         {
+            RGK_CHECK(shortcut.expired(),
+                "rgk::Shortcut is invalid at check time, this should never happen")
             if (shortcut.lock()->check(*it))
             {
                 consume = true;

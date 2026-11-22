@@ -4,7 +4,7 @@ using namespace rgk;
 
 Shortcut_t::~Shortcut_t()
 {
-    if (!owner.lock()) return;
+    RGK_CHECK(owner.expired(), "rgk::Shortcut owner is invalid")
     for (auto it = owner.lock()->allocated_shortcuts.begin(); it != owner.lock()->allocated_shortcuts.end();
         ++it)
     {
@@ -14,6 +14,7 @@ Shortcut_t::~Shortcut_t()
             return;
         }
     }
+    RGK_NEVER(true, "rgk::Shortcut could not be found in owner's allocated list")
 }
 
 void Shortcut_t::configure(InputButton trigger, InputModifier mods, std::function<void()> callback_func,

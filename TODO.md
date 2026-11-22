@@ -93,7 +93,7 @@
 # milestone 3
 - [x] make sure we can disable metrics entirely
 - [ ] recede focus is not quite working
-- [ ] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
+- [x] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
 
 - [ ] README.md
 - [ ] optimisations

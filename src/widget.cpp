@@ -7,6 +7,7 @@ using namespace rgk;
 
 Widget_t::~Widget_t()
 {
+    RGK_CHECK(owner.expired(), "rgk::Widget owner is invalid")
     if (!owner.lock()) return;
     for (auto it = owner.lock()->allocated_widgets.begin(); it != owner.lock()->allocated_widgets.end();
         ++it)
@@ -17,6 +18,7 @@ Widget_t::~Widget_t()
             return;
         }
     }
+    RGK_NEVER(true, "rgk::Widget could not be found in owner's allocated list")
 }
 
 Context Widget_t::getContext() const { return owner.lock(); }

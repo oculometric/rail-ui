@@ -16,10 +16,12 @@ typedef Vec4<float> FVec4;
 
 typedef uint32_t APIObject;
 
-typedef std::shared_ptr<class Primitive_t> Primitive;
+enum TextureFlags : uint8_t;
 typedef std::shared_ptr<class Texture_t> Texture;
 struct Vertex;
 typedef std::shared_ptr<class Mesh_t> Mesh;
+enum PrimitiveModifyFlags : uint8_t;
+typedef std::shared_ptr<class Primitive_t> Primitive;
 enum BorderFlags : uint8_t;
 enum Align : uint8_t;
 enum TextFlags : uint8_t;
@@ -47,5 +49,19 @@ typedef std::shared_ptr<class Widget_t> Widget;
 
 enum Metric : int8_t;
 typedef std::shared_ptr<class Metrics_t> Metrics;
+
+#define RGK_NEVER(cond, report)        \
+    if (cond)                          \
+    {                                  \
+        printf("rgk error: " #report); \
+        exit(-1);                      \
+    }
+
+#if RGK_SAFETY_OFF
+#define RGK_CHECK(cond, report) ;
+#else
+#define RGK_CHECK(cond, report) \
+    if (cond) { printf("rgk error: " #report); }
+#endif
 
 } // namespace rgk
