@@ -148,7 +148,7 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
             has_transparent_framebuffer = true;
             glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 #else
-            RGK_NEVER(true, "transparent framebuffer not supported");
+            RGK_NEVER(true, "transparent framebuffer not supported")
 #endif
         }
         glfwWindowHint(GLFW_SAMPLES, 4);

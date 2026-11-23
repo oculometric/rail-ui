@@ -46,7 +46,7 @@ void Texture_t::setFlags(TextureFlags config)
     {
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_R, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     }
     else
     {
@@ -72,11 +72,11 @@ void Texture_t::setSampler(bool repeating)
         setFlags(flags & static_cast<TextureFlags>(~TEXTURE_SAMPLER_REPEATING));
 }
 
-void Texture_t::setBehaviour(bool alpha_blended)
+void Texture_t::setBlending(bool translucent)
 {
-    if (alpha_blended) setFlags(flags | TEXTURE_BEHAVIOUR_BLENDED);
+    if (translucent) setFlags(flags | TEXTURE_BLENDING_TRANSLUCENT);
     else
-        setFlags(flags & static_cast<TextureFlags>(~TEXTURE_BEHAVIOUR_BLENDED));
+        setFlags(flags & static_cast<TextureFlags>(~TEXTURE_BLENDING_TRANSLUCENT));
 }
 
 void Texture_t::bind(uint32_t slot)

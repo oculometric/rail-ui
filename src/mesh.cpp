@@ -4,7 +4,7 @@
 
 using namespace rgk;
 
-Mesh_t::Mesh_t()
+QuadMesh_t::QuadMesh_t()
 {
     {
         // create mesh object
@@ -33,14 +33,14 @@ Mesh_t::Mesh_t()
     }
 }
 
-Mesh_t::~Mesh_t()
+QuadMesh_t::~QuadMesh_t()
 {
     glDeleteVertexArrays(1, &vertex_array_object);
     glDeleteBuffers(1, &vertex_buffer);
     glDeleteBuffers(1, &index_buffer);
 }
 
-void Mesh_t::upload(const std::vector<Vertex>& vertices_as_quads)
+void QuadMesh_t::upload(const std::vector<Vertex>& vertices_as_quads)
 {
     glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer);
     std::vector<GLuint> indices((vertices_as_quads.size() * 6) / 4);
@@ -64,7 +64,7 @@ void Mesh_t::upload(const std::vector<Vertex>& vertices_as_quads)
     index_count = static_cast<int>(indices.size());
 }
 
-void Mesh_t::draw(uint32_t first_element, uint32_t num_elements)
+void QuadMesh_t::draw(uint32_t first_element, uint32_t num_elements)
 {
     glBindVertexArray(vertex_array_object);
     glFrontFace(GL_CW);

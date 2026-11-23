@@ -19,7 +19,7 @@ typedef uint32_t APIObject;
 enum TextureFlags : uint8_t;
 typedef std::shared_ptr<class Texture_t> Texture;
 struct Vertex;
-typedef std::shared_ptr<class Mesh_t> Mesh;
+typedef std::shared_ptr<class QuadMesh_t> Mesh;
 enum PrimitiveModifyFlags : uint8_t;
 typedef std::shared_ptr<class Primitive_t> Primitive;
 enum BorderFlags : uint8_t;

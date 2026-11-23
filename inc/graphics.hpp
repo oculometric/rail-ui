@@ -10,16 +10,27 @@
 namespace rgk
 {
 
+/**
+ * \defgroup graphics
+ * @{
+ */
+
+/**
+ * @brief enumerates possible operation flags for `Texture` objects
+ *
+ * behaves as a series of bitflags for interpolation, sampler, and blending modes.
+ */
 enum TextureFlags : uint8_t
 {
-    TEXTURE_INTERPOLATION_PIXEL  = 0b000,
-    TEXTURE_INTERPOLATION_LINEAR = 0b001,
-    TEXTURE_SAMPLER_CLAMPED      = 0b000,
-    TEXTURE_SAMPLER_REPEATING    = 0b010,
-    TEXTURE_BEHAVIOUR_OPAQUE     = 0b000,
-    TEXTURE_BEHAVIOUR_BLENDED    = 0b100,
-    TEXTURE_FLAGS_DEFAULT        = TEXTURE_INTERPOLATION_PIXEL | TEXTURE_SAMPLER_CLAMPED |
-        TEXTURE_BEHAVIOUR_BLENDED
+    TEXTURE_INTERPOLATION_PIXEL  = 0b000, // nearest/pixel interpolation
+    TEXTURE_INTERPOLATION_LINEAR = 0b001, // linear interpolation
+    TEXTURE_SAMPLER_CLAMPED      = 0b000, // sampled UVs are clamped to the edge of the texture
+    TEXTURE_SAMPLER_REPEATING    = 0b010, // sampled UVs repeat in both dimensions
+    TEXTURE_BLENDING_OPAQUE      = 0b000, // texture is alpha-dithered during primitive blending
+    TEXTURE_BLENDING_TRANSLUCENT = 0b100, // texture is alpha-blended during primitive blending
+    TEXTURE_FLAGS_DEFAULT        =        // default texture flag configuration
+        TEXTURE_INTERPOLATION_PIXEL |
+        TEXTURE_SAMPLER_CLAMPED | TEXTURE_BLENDING_TRANSLUCENT
 };
 
 inline TextureFlags operator|(TextureFlags a, TextureFlags b)
@@ -29,17 +40,20 @@ inline TextureFlags operator&(TextureFlags a, TextureFlags b)
 { return static_cast<TextureFlags>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
 
 /**
- * describes a GPU texture object. constructed by calling `Graphics_t::createTexture`.
+ * @brief describes a texture object which can be used for rendering
+ *
+ * constructed by calling `Graphics_t::createTexture`. data should then be uploaded using
+ * `Texture_t::upload`. rendering behaviour can be configured using `Texture_t::setFlags`.
  */
 class Texture_t final
 {
     friend class Graphics_t;
 
 private:
-    APIObject texture    = 0;        // actual API-specific texture object
-    IVec2 size           = { 0, 0 }; // size of the texture in pixels
-    uint32_t layer_count = 0;        // number of layers
-    TextureFlags flags   = TEXTURE_FLAGS_DEFAULT;
+    APIObject texture    = 0;                     // API-specific texture object
+    IVec2 size           = { 0, 0 };              // size of the texture in pixels
+    uint32_t layer_count = 0;                     // number of texture layers
+    TextureFlags flags   = TEXTURE_FLAGS_DEFAULT; // interpolation, sampling, transparency behaviour
 
 public:
     Texture_t& operator=(const Texture_t&) = delete;
@@ -47,31 +61,83 @@ public:
     ~Texture_t();
 
     /**
-     * query the current size of the loaded texture.
+     * @brief query the current size of the texture
      *
-     * @returns int vector containing the current allocated texture size in pixels
+     * @returns vector representing texture size in pixels
      */
     IVec2 getSize() const;
+    /**
+     * @brief query the number of layers in the texture
+     *
+     * @returns layer count, always one for non-array textures
+     */
     uint32_t getLayers() const;
     /**
-     * upload new texture data to the GPU resource. size of the new data does not need to match the size of
-     * the existing resource.
+     * @brief upload new texture data to the GPU resource
      *
-     * @param pixels pointer to pixel data to be loaded, in 0-255 RGBA format
-     * @param width width of the pixel data in pixels
-     * @param height height of the pixel data in pixels
-     * @param layers number of layers in the pixel data
+     * the size of the new data does not need to match the size of the existing resource. `layers` can be
+     * used to upload texture arrays, in which case data should be arranged with layers laid out
+     * one-after-another vertically:
+     * \code
+     * +---------+
+     * | layer 1 |
+     * +---------+
+     * | layer 2 |
+     * +---------+
+     * | etc...  |
+     * \endcode
+     * if `layers` is left as default or set to 1, the data is treated as a regular texture.
+     *
+     * @param pixels pixel data to be loaded, in R8G8B8A8 format
+     * @param width width of each texture in pixels
+     * @param height height of each texture in pixels
+     * @param layers number of texture layers in the pixel data, or zero
      */
     void upload(const uint8_t* pixels, uint32_t width, uint32_t height, uint32_t layers = 0);
-    void setFlags(TextureFlags config);
-    TextureFlags getFlags() const;
-    void setInterpolation(bool pixel_perfect);
-    void setSampler(bool repeating);
-    void setBehaviour(bool alpha_blended);
     /**
-     * bind this texture resource in a given slot to be used by a shader.
+     * @brief configure rendering behaviour of the texture
      *
-     * @param slot OpenGL texture slot index to bind to
+     * can be used to configure all rendering behaviour in one call. note that each category of flags
+     * (interpolation, sampler, blending) can only take on one value.
+     *
+     * @param config combination of behaviour flags
+     */
+    void setFlags(TextureFlags config);
+    /**
+     * @brief query the current texture rendering configuration
+     *
+     * @returns bitflags describing rendering behaviour
+     */
+    TextureFlags getFlags() const;
+    /**
+     * @brief set interpolation mode of the texture
+     *
+     * @param pixel_perfect if `true`, nearest/pixel interpolation is used, otherwise linear interpolation
+     * will be used
+     */
+    void setInterpolation(bool pixel_perfect);
+    /**
+     * @brief set sampler behaviour for the texture
+     *
+     * @param repeating if `true`, texture sampling will repeat in the X and Y axes, otherwise UV
+     * coordinates will be clamped to the edges of the texture
+     */
+    void setSampler(bool repeating);
+    /**
+     * @brief set alpha blending behaviour for the texture
+     *
+     * if the texture is translucent, then draw calls using it will be executed in the order they are
+     * requested in, however if the texture is set to be opaque the alpha value will be clipped or dithered,
+     * and draw calls may be re-ordered. this should only happen when re-ordering preserves final results.
+     *
+     * @param translucent if `true`, all draw calls with the texture will be treated as alpha-blended,
+     * otherwise alpha will be dithered
+     */
+    void setBlending(bool translucent);
+    /**
+     * @brief bind the texture resource in a specified slot to be used by a shader
+     *
+     * @param slot OpenGL texture slot index to bind against
      */
     void bind(uint32_t slot);
 
@@ -80,52 +146,60 @@ private:
 };
 
 /**
- * describes the vertex structure used for meshes and by the internal shader.
+ * @brief describes vertex structure used for meshes and by the internal shader
+ *
+ * currently all meshes are required to use the same vertex layout.
  */
 struct Vertex final
 {
-    FVec4 position_and_flags; // first three fields, vertex position
-                              // last field, uint-to-float encoded bitflags for controlling shader
+public:
+    FVec4 position_and_flags; // XY -> position; Z -> vertical order; W -> uint-to-float encoded bitflags
     FVec4 colour_foreground;  // foreground/high/colour parameter
     FVec4 colour_background;  // background/low/secondary colour parameter
-    FVec4 uv_and_size;        // first two fields UV coordinates
-                              // last two fields quad size in pixels (or secondary UV for text)
+    FVec4 uv_and_size;        // XY -> UV coordinates; ZW -> quad size in pixels, or secondary UV for text
 };
 
 /**
- * describes a GPU mesh object. constructed by calling `Graphics_t::createMesh`.
+ * @brief describes a renderable mesh object
+ *
+ * constructed by calling `Graphics_t::createMesh`. currently only used internally. vertex data format
+ * follows the structure of `Vertex`.
  */
-class Mesh_t final
+class QuadMesh_t final
 {
     friend class Graphics_t;
 
 private:
-    APIObject vertex_array_object; // actual API-specific mesh objects
-    APIObject vertex_buffer;
-    APIObject index_buffer;
-    int index_count; // number of indices stored in the index buffer
+    APIObject vertex_array_object; // API-specific mesh array object
+    APIObject vertex_buffer;       // API-specific vertex buffer
+    APIObject index_buffer;        // API-specific index buffer
+    int index_count;               // number of indices stored in the index buffer
 
 public:
-    Mesh_t& operator=(const Mesh_t&) = delete;
-    Mesh_t(const Mesh_t&)            = delete;
-    ~Mesh_t();
+    QuadMesh_t& operator=(const QuadMesh_t&) = delete;
+    QuadMesh_t(const QuadMesh_t&)            = delete;
+    ~QuadMesh_t();
 
     /**
-     * upload new mesh data to the GPU. instead of specifying indices separately, the input array is assumed
-     * to be an array of quads, with each quad consisting of four consecutive vertices in the array in the
-     * following order, which then have an index array generated automatically:
-     * ```
+     * @brief upload new mesh data to the GPU
+     *
+     * instead of specifying indices separately, the input array is assumed to be an array of quads, with
+     * each quad formed by four consecutive entries in the array in the following order. the index array
+     * is then generated automatically:
+     * \code
      * 0---1
      * | \ |
      * 2---3
-     * ```
+     * \endcode
      *
-     * @param vertices_as_quads array of quads, each expressed as four consecutive vertices
+     * @param vertices_as_quads array of quads, each expressed as four vertices
      */
     void upload(const std::vector<Vertex>& vertices_as_quads);
     /**
-     * submits a draw call with whatever shader/pipeline is currently bound, with a specified chunk of the
-     * mesh data.
+     * @brief submit a draw call using the mesh data
+     *
+     * rendering is performed with whatever shader/pipeline is currently bound. an individual chunk of the
+     * mesh data can be specified, or the whole mesh can be drawn at once.
      *
      * @param first_element the offset of the first **quad** to include in the draw
      * @param num_elements the number of **quads** to include starting from `first_element`
@@ -133,27 +207,36 @@ public:
     void draw(uint32_t first_element = 0, uint32_t num_elements = UINT32_MAX);
 
 private:
-    Mesh_t();
-};
-
-enum PrimitiveModifyFlags : uint8_t
-{
-    PRIMITIVE_UNMODIFIED          = 0b000,
-    PRIMITIVE_MODIFIED_IN_PLACE   = 0b001,
-    PRIMITIVE_MODIFIED_QUAD_COUNT = 0b010,
-    PRIMITIVE_MODIFIED_ORDER      = 0b100
+    QuadMesh_t();
 };
 
 /**
- * describes a single chunk of renderable material. constructed by calling `Graphics_t::createPrimitive`.
+ * @brief enumerates modification types for `Primitive_t` objects
  *
- * during rendering, each primitive (ordered according to the ordering index) is asked to generate some
- * geometry via the generator function. clipping, visibility, and transformations are handled automatically.
+ * different modification flags are used to indicate the severity of modification applied to the primitive,
+ * and thus the amount of effort spent to update its mesh data can be minimised.
+ */
+enum PrimitiveModifyFlags : uint8_t
+{
+    PRIMITIVE_UNMODIFIED          = 0b000, // the primitive has not been modified at all
+    PRIMITIVE_MODIFIED_IN_PLACE   = 0b001, // geometry was modified, but quad count has not changed
+    PRIMITIVE_MODIFIED_QUAD_COUNT = 0b010, // quad count changed, more/less space may need to be allocated
+    PRIMITIVE_MODIFIED_ORDER      = 0b100  // the draw order of primitives has changed
+};
+
+/**
+ * @brief describes the simplest renderable object
+ *
+ * constructed by calling `Graphics_t::createPrimitive`. during rendering, each primitive (ordered according
+ * to the ordering index) is asked to generate some geometry via the generator function. clipping,
+ * visibility, and transformations are handled automatically. `Widget_t` types should allocate and configure
+ * primitives in order to contribute things to the screen.
  */
 class Primitive_t final
 {
     friend class Graphics_t;
-
+    // TODO: documentation
+    // here==========================================================================================
 public:
     /**
      * prototype for the geometry generator function, which can be user specified.
@@ -455,5 +538,7 @@ void makeImage(Primitive& primitive, FVec4 tint, Texture texture);
 void alphaBitstreamDecompress(uint32_t* bitstream, size_t bitstream_length, uint8_t* output);
 void greyscaleAlphaRLEDecompress(uint32_t* rle, size_t rle_grey_length, size_t rle_alpha_length,
     uint8_t* output);
+
+/**@}*/
 
 } // namespace rgk

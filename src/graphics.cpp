@@ -39,7 +39,7 @@ Primitive Graphics_t::createPrimitive()
 
 Texture Graphics_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
 
-Mesh Graphics_t::createMesh() { return std::shared_ptr<Mesh_t>(new Mesh_t()); }
+Mesh Graphics_t::createMesh() { return std::shared_ptr<QuadMesh_t>(new QuadMesh_t()); }
 
 Texture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
 
@@ -259,7 +259,7 @@ void Graphics_t::render()
     SuperBatch current_batch;
     for (const auto& draw : draws)
     {
-        bool opaque = !(draw.texture->getFlags() & TEXTURE_BEHAVIOUR_BLENDED);
+        bool opaque = !(draw.texture->getFlags() & TEXTURE_BLENDING_TRANSLUCENT);
         if (opaque != current_batch.opaque)
         {
             if (current_batch.end_index - current_batch.start_index > 0)
@@ -409,19 +409,19 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length,
             atlas95_slices_alpha_length, temp_buffer);
         default_slice_atlas->upload(temp_buffer, 48, 48, 4);
-        default_slice_atlas->setBehaviour(false);
+        default_slice_atlas->setBlending(false);
         delete[] temp_buffer;
 
         default_font_atlas = createTexture();
         temp_buffer        = new uint8_t[atlas95_font_unpacked_size];
         alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
         default_font_atlas->upload(temp_buffer, 320, 144, 1);
-        default_font_atlas->setBehaviour(false);
+        default_font_atlas->setBlending(false);
         delete[] temp_buffer;
 
         blend_texture = createTexture();
         blend_texture->upload(reinterpret_cast<uint8_t*>(blend_data), 64, 4, 1);
-        blend_texture->setBehaviour(true);
+        blend_texture->setBlending(true);
     }
 }
 
