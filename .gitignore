@@ -4,3 +4,4 @@ art/generated
 *.kra~
 *.png~
 perf.data*
+.doc
