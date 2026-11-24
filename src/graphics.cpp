@@ -334,17 +334,17 @@ Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
     return g;
 }
 
-extern size_t atlas95_font_bitstream_length;
-extern size_t atlas95_font_unpacked_size;
-extern uint32_t atlas95_font_bitstream[];
+extern const size_t atlas95_font_bitstream_length;
+extern const size_t atlas95_font_unpacked_size;
+extern const uint32_t atlas95_font_bitstream[];
 
-extern size_t atlas95_slices_grey_length;
-extern size_t atlas95_slices_alpha_length;
-extern size_t atlas95_slices_unpacked_size;
-extern uint32_t atlas95_slices_bitstream[];
+extern const size_t atlas95_slices_grey_length;
+extern const size_t atlas95_slices_alpha_length;
+extern const size_t atlas95_slices_unpacked_size;
+extern const uint32_t atlas95_slices_bitstream[];
 
-extern size_t blend_size;
-extern uint32_t blend_data[];
+extern const size_t blend_size;
+extern const uint32_t blend_data[];
 
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
@@ -420,7 +420,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         delete[] temp_buffer;
 
         blend_texture = createTexture();
-        blend_texture->upload(reinterpret_cast<uint8_t*>(blend_data), 64, 4, 1);
+        blend_texture->upload(reinterpret_cast<const uint8_t*>(blend_data), 64, 4, 1);
         blend_texture->setBlending(true);
     }
 }

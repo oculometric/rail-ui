@@ -97,7 +97,7 @@
 - [ ] fix serious issues on Windows
     - [ ] locking up the entire OS (huh?)
     - [ ] compile issues
-    - [ ] generated atlas linkage issue
+    - [x] generated atlas linkage issue
     - [ ] warnings
 
 - [ ] README.md
