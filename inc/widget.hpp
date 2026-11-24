@@ -3,6 +3,7 @@
 #include "vector.hpp"
 
 #include <vector>
+#include <string>
 
 namespace rgk
 {

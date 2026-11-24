@@ -598,8 +598,8 @@ void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 co
 void makeImage(Primitive& primitive, Texture texture);
 void makeImage(Primitive& primitive, FVec4 tint, Texture texture);
 
-void alphaBitstreamDecompress(uint32_t* bitstream, size_t bitstream_length, uint8_t* output);
-void greyscaleAlphaRLEDecompress(uint32_t* rle, size_t rle_grey_length, size_t rle_alpha_length,
+void alphaBitstreamDecompress(const uint32_t* bitstream, size_t bitstream_length, uint8_t* output);
+void greyscaleAlphaRLEDecompress(const uint32_t* rle, size_t rle_grey_length, size_t rle_alpha_length,
     uint8_t* output);
 
 /**@}*/

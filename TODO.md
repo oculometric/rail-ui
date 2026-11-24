@@ -94,6 +94,11 @@
 - [x] make sure we can disable metrics entirely
 - [x] recede focus is not quite working
 - [x] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
+- [ ] fix serious issues on Windows
+    - [ ] locking up the entire OS (huh?)
+    - [ ] compile issues
+    - [ ] generated atlas linkage issue
+    - [ ] warnings
 
 - [ ] README.md
 - [ ] optimisations
