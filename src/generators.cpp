@@ -147,7 +147,7 @@ void rgk::makeText(Primitive& primitive, const char* text, FVec4 foreground, FVe
                 case ALIGN_LEFT:   char_top_left.x += 0.0f; break;
                 case ALIGN_CENTER: char_top_left.x += std::floor((size.x - length) / 2.0f); break;
                 case ALIGN_RIGHT:  char_top_left.x += std::floor(size.x - length); break;
-                default:           RGK_CHECK(true, "invalid rgk::Align enum value");
+                default:           RGK_CHECK(true, "invalid rgk::Align enum value")
                 }
 
                 for (size_t i = line.first; i < line.first + line.second; ++i)

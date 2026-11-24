@@ -16,6 +16,11 @@ typedef Vec4<float> FVec4;
 
 typedef uint32_t APIObject;
 
+/**
+ * \defgroup graphics
+ * @{
+ */
+
 enum TextureFlags : uint8_t;
 typedef std::shared_ptr<class Texture_t> Texture;
 struct Vertex;
@@ -28,6 +33,8 @@ enum TextFlags : uint8_t;
 struct TextFormat;
 struct Atlas;
 typedef std::shared_ptr<class Graphics_t> Graphics;
+
+/**@}*/
 
 enum InputModifier : uint8_t;
 enum InputButtonValue : uint32_t;

@@ -412,7 +412,7 @@ TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
         return { dim.x.toChars(parent_size.x, char_dim.x), dim.y.toChars(parent_size.y, char_dim.y) };
     case UNIT_PERCENT:
         return { dim.x.toPercent(parent_size.x, char_dim.x), dim.y.toPercent(parent_size.y, char_dim.y) };
-    default: RGK_CHECK(true, "invalid rgk::TransformUnit enum value");
+    default: RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
     }
 }
 
