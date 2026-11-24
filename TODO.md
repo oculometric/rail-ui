@@ -99,6 +99,7 @@
     - [ ] compile issues
     - [x] generated atlas linkage issue
     - [ ] warnings
+- [ ] move source files around a bit
 
 - [ ] README.md
 - [ ] optimisations
