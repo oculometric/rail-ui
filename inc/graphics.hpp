@@ -239,7 +239,9 @@ class Primitive_t final
     // here==========================================================================================
 public:
     /**
-     * prototype for the geometry generator function, which can be user specified.
+     * @brief function prototype which generates renderable geometry from primitive parameters
+     *
+     * can be user specified, but has some specific behaviour requirements:
      * - must return the number of quads requested
      * - should assign the texture parameter according to the texture desired for the resulting draw call;
      * if left unmodified a default texture will be bound
@@ -261,15 +263,16 @@ private:
     size_t ordering_index = 0;       // index used for ordering primitives during draw call generation
 
     bool visible                       = true; // if false, dummy geometry will be generated instead
-    PrimitiveModifyFlags modifications = PRIMITIVE_MODIFIED_ORDER;
-    size_t last_known_quad_count       = 0;
-    FVec2 last_known_offset            = { 0, 0 };
-    FVec2 clip_start = { -1e10, -1e10 }; // clipping box top-left specified in local (pre-transform) space
-    FVec2 clip_end   = { 1e10, 1e10 };   // clipping box bottom-right
-    const FVec2* transform_pointer = nullptr; // pointer to a transform (vec2 offset for now) which will be
-                                              // referenced when generating geometry; if `nullptr` no
-                                              // additional transform will be applied
+    PrimitiveModifyFlags modifications = PRIMITIVE_MODIFIED_ORDER; // modification flags
+    size_t last_known_quad_count       = 0;        // used to track when the quad count changes
+    FVec2 last_known_offset            = { 0, 0 }; // used to track when the transform pointer value changes
+    FVec2 clip_start                   = { -1e10, -1e10 }; // clipping box top-left
+    FVec2 clip_end                     = { 1e10, 1e10 };   // clipping box bottom-right
     GeometryGenerator geometry_generator; // generator function for creating renderable geometry; see above
+
+    // pointer to a vec2 offset which will be used as the world-space offset of the primitive's owner when
+    // generating geometry; if `nullptr` this is ignored
+    const FVec2* transform_pointer = nullptr;
 
 public:
     Primitive_t& operator=(const Primitive_t&) = delete;
@@ -277,22 +280,30 @@ public:
     ~Primitive_t();
 
     /**
-     * updates the `visible` state of the primitive. when `is_visible` is `false`, geometry generation is
-     * skipped and dummy ('blank') quads are written automatically.
+     * @brief updates the `visible` state of the primitive
+     *
+     * when `is_visible` is `false`, geometry generation is skipped and dummy (blank, offscreen) quads are
+     * written automatically instead.
      *
      * @param is_visible new visibility state
      */
     void setVisible(bool is_visible);
     /**
-     * specifies a new clipping rectangle for the primitive. clipping can be useful for scrollable views or
-     * other scenarios where it makes sense to cut off geometry according to an arbitrary boundary. the
-     * clipping rectangle is specified in pre-transform space (i.e. relative to the primitive's local
-     * position without the transform applied).
+     * @brief specifies a new clipping rectangle for the primitive
+     *
+     * clipping can be useful for scrollable views or other scenarios where it makes sense to cut off
+     * geometry according to an arbitrary boundary. the clipping rectangle is specified in pre-transform
+     * space (i.e. relative to the primitive's owner before the transform matrix is applied).
+     *
+     * for example, a primitive with `position={0,3}` and `size={10,10}`, and `clip_max={0,8}` would be
+     * cut off halfway down, and only the segment between `3 <= y <= 8` would be visible, even though the
+     * size of the primitive technically ranges between `3 <= y <= 13`.
      *
      * @param clip_min top-left coordinate of the clipping box
      * @param clip_max bottom-right coordinate of the clipping box
      */
     void setClippingRect(FVec2 clip_min, FVec2 clip_max);
+    // TODO: documentation here===========================================================================
     /**
      * clears any currently specified clipping rectangle for the primitive.
      */
