@@ -10,18 +10,26 @@
 namespace rgk
 {
 
+/**
+ * \defgroup input
+ * @{
+ */
+
+/**
+ * @brief enumerates modifier key bitflags for `InputEvent`s
+ */
 enum InputModifier : uint8_t
 {
-    MODIFIER_NONE  = 0b000000,
-    MODIFIER_SHIFT = 0b000001,
-    MODIFIER_CTRL  = 0b000010,
-    MODIFIER_ALT   = 0b000100,
-    MODIFIER_SUPER = 0b001000,
-    MODIFIER_CAPS  = 0b010000,
-    MODIFIER_NUM   = 0b100000,
+    MODIFIER_NONE  = 0,        ///< no modifier keys
+    MODIFIER_SHIFT = (1 << 0), ///< shift (left or right)
+    MODIFIER_CTRL  = (1 << 1), ///< control (left or right)
+    MODIFIER_ALT   = (1 << 2), ///< alt/option (left or right)
+    MODIFIER_SUPER = (1 << 3), ///< super/command/windows
+    MODIFIER_CAPS  = (1 << 4), ///< caps lock currently applied
+    MODIFIER_NUM   = (1 << 5), ///< num lock currently applied
 
-    MODIFIER_PRESSED = 0b1000000,
-    MODIFIER_HELD    = 0b10000000,
+    MODIFIER_PRESSED = (1 << 6), ///< indicates the key started being pressed in this event
+    MODIFIER_HELD    = (1 << 7), ///< indicates the key is being held/repeated
 };
 
 inline InputModifier operator|(InputModifier a, InputModifier b)
@@ -33,9 +41,14 @@ inline InputModifier operator&(InputModifier a, InputModifier b)
 inline InputModifier operator~(InputModifier a)
 { return static_cast<InputModifier>(~static_cast<uint8_t>(a)); }
 
+/**
+ * @brief enumerates `InputEvent` values mouse buttons for special keys
+ *
+ * numbered mouse button keys may vary depending on hardware.
+ */
 enum InputButtonValue : uint32_t
 {
-    KEY_NONE = 0,
+    KEY_NONE = 0, ///< no key is pressed (null)
 
     KEY_ESCAPE        = 256,
     KEY_ENTER         = 257,
@@ -118,9 +131,14 @@ enum InputButtonValue : uint32_t
     MOUSE_8      = 1007,
 };
 
+/**
+ * @brief encapsulates the value (mouse button, keys, unicodes) attached to an `InputEvent`
+ *
+ * provides a bunch of constructors, comparators, and utility methods for convenience.
+ */
 struct InputButton
 {
-    InputButtonValue value = KEY_NONE;
+    InputButtonValue value = KEY_NONE; ///< the underlying button value
 
     InputButton() : value(KEY_NONE) {}
     InputButton(InputButtonValue v) : value(v) {}
@@ -128,43 +146,82 @@ struct InputButton
     InputButton(unsigned int i) : value(static_cast<InputButtonValue>(i)) {}
     InputButton(char c) : value(static_cast<InputButtonValue>(c)) {}
 
-    bool operator==(const InputButton& other) const { return other.value == value; }
-    bool operator<(const InputButton& other) const { return other.value < value; }
-    bool isTextKey() const { return value >= 33 && value <= 126; }
-    bool isMouseButton() const { return value >= MOUSE_LEFT && value <= MOUSE_8; }
+    bool operator==(const InputButton& other) const;
+    bool operator<(const InputButton& other) const;
+    /**
+     * @brief determines if the value is a visible text key within ASCII
+     *
+     * @returns `true` if the value is a visible ASCII text key, otherwise `false`
+     */
+    bool isTextKey() const;
+    /**
+     * @brief determines if the value is a mouse button
+     *
+     * @returns `true` if the value is a mouse button, otherwise `false`
+     */
+    bool isMouseButton() const;
 };
 
+/**
+ * @brief describes an input action/event
+ */
 struct InputEvent final
 {
-    InputButton key         = KEY_NONE;
-    InputModifier modifiers = MODIFIER_NONE;
-    bool is_unicode_point   = false;
-    uint64_t time           = 0;
+    InputButton key         = KEY_NONE;      ///< key, button, or unicode value of the event
+    InputModifier modifiers = MODIFIER_NONE; ///< modifier keys and pressed/held state
+    bool is_unicode_point   = false;         ///< determines how the key should be interpreted
+    uint64_t time           = 0;             ///< nanoseconds time when the event was received
 
-    bool isValid() const { return key.value != KEY_NONE; }
-    bool isPressed() const { return modifiers & MODIFIER_PRESSED; }
-    bool isRepeating() const { return modifiers & MODIFIER_HELD; }
-    bool isUnicodeEvent() const { return is_unicode_point; }
+    /**
+     * @brief checks whether the event was real and valid
+     *
+     * invalid (dummy) events can be returned by some `Input_t` functions.
+     *
+     * @returns `false` if this is a dummy/blank event, or `true` otherwise
+     */
+    bool isValid() const;
+    /**
+     * @brief checks if the event was a started-being-pressed action
+     *
+     * @returns `true` if the key/button just started to be pressed down, otherwise `false`
+     */
+    bool isPressed() const;
+    /**
+     * @brief checks if the event is a key-repeat action
+     *
+     * @returns `true` if the key is being held down and the repeat event is firing, otherwise `false`
+     */
+    bool isRepeating() const;
+    /**
+     * @brief checks is the event is a unicode character input action
+     *
+     * @returns `true` if the event is a UTF8 unicode character, or `false` for regular events
+     */
+    bool isUnicodeEvent() const;
 };
 
+/**
+ * @brief describes a context-global shortcut binding with a callback
+ *
+ * should always be handled via a smart pointer. constructed by calling `Input_t::createShortcut`.
+ */
 class Shortcut_t final
 {
     friend class Input_t;
 
 private:
-    std::weak_ptr<Input_t> owner;
-
-    InputButton trigger_key    = KEY_NONE;
-    InputModifier trigger_mods = MODIFIER_NONE;
-    std::function<bool()> trigger_condition;
-
-    std::function<void()> callback;
+    std::weak_ptr<Input_t> owner;               ///< input context which owns this shortcut
+    InputButton trigger_key    = KEY_NONE;      ///< key event which will be matched to trigger the callback
+    InputModifier trigger_mods = MODIFIER_NONE; ///< modifier keys which must be matched to trigger
+    std::function<bool()> trigger_condition;    ///< optional predicate which is checked before triggering
+    std::function<void()> callback;             ///< callback function called when the shortcut triggers
 
 public:
     Shortcut_t& operator=(const Shortcut_t&) = delete;
     Shortcut_t(const Shortcut_t&)            = delete;
     ~Shortcut_t();
 
+    // TODO: DOCUMENTATION HERE ===========================================================================
     void configure(InputButton trigger, InputModifier mods, std::function<void()> callback_func,
         std::function<bool()> condition = nullptr);
     void setTrigger(InputButton trigger, InputModifier mods);
@@ -222,5 +279,7 @@ private:
     void submitScroll(FVec2 scroll);
     void update(FVec2 mouse_position);
 };
+
+/**@}*/
 
 } // namespace rgk

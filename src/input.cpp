@@ -5,6 +5,22 @@
 
 using namespace rgk;
 
+bool InputButton::operator==(const InputButton& other) const { return other.value == value; }
+
+bool InputButton::operator<(const InputButton& other) const { return other.value < value; }
+
+bool InputButton::isTextKey() const { return value >= '!' && value <= '~'; }
+
+bool InputButton::isMouseButton() const { return value >= MOUSE_LEFT && value <= MOUSE_8; }
+
+bool InputEvent::isValid() const { return key.value != KEY_NONE; }
+
+bool InputEvent::isPressed() const { return modifiers & MODIFIER_PRESSED; }
+
+bool InputEvent::isRepeating() const { return modifiers & MODIFIER_HELD; }
+
+bool InputEvent::isUnicodeEvent() const { return is_unicode_point; }
+
 FVec2 Input_t::getMousePosition() const { return mouse_position_last; }
 
 bool Input_t::isButtonDown(InputButton button) const { return currently_held_buttons.count(button) > 0; }

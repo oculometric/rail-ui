@@ -459,12 +459,12 @@ enum Align : uint8_t
  */
 enum TextFlags : uint8_t
 {
-    TEXT_FLAGS_NONE          = 0b000000, ///< no special formatting
-    TEXT_FLAGS_ITALIC        = 0b000001, ///< apply a skew effect to characters
-    TEXT_FLAGS_UNDERLINE     = 0b000010, ///< show a horizontal line below each character
-    TEXT_FLAGS_STRIKETHROUGH = 0b000100, ///< show a horizontal line through the center of each character
-    TEXT_FLAGS_BOLD          = 0b001000, ///< use the bold text atlas
-    TEXT_FLAGS_WRAP          = 0b010000, ///< wrap text horizontally according to the primitive width
+    TEXT_FLAGS_NONE          = 0,        ///< no special formatting
+    TEXT_FLAGS_ITALIC        = (1 << 0), ///< apply a skew effect to characters
+    TEXT_FLAGS_UNDERLINE     = (1 << 1), ///< show a horizontal line below each character
+    TEXT_FLAGS_STRIKETHROUGH = (1 << 2), ///< show a horizontal line through the center of each character
+    TEXT_FLAGS_BOLD          = (1 << 3), ///< use the bold text atlas
+    TEXT_FLAGS_WRAP          = (1 << 4), ///< wrap text horizontally according to the primitive width
 };
 
 inline TextFlags operator|(TextFlags a, TextFlags b)
