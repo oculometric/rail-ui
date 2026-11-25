@@ -221,62 +221,200 @@ public:
     Shortcut_t(const Shortcut_t&)            = delete;
     ~Shortcut_t();
 
-    // TODO: DOCUMENTATION HERE ===========================================================================
+    /**
+     * @brief setup trigger conditions and callback
+     *
+     * if the specified trigger key is pressed, while the specified modifier keys are held down, and the
+     * condition predicate evaluates to `true`, then the callback function will be executed.
+     *
+     * @param trigger key which is matched for triggering the shortcut
+     * @param mods modifier keys which must be held in addition to the trigger key
+     * @param callback_func code to execute when the triggering conditions are met
+     * @param condition additional predicate for the callback function being fired
+     */
     void configure(InputButton trigger, InputModifier mods, std::function<void()> callback_func,
         std::function<bool()> condition = nullptr);
+    /**
+     * @brief sets the trigger key and modifiers required for the shortcut to fire
+     *
+     * @param trigger key which is matched for triggering the shortcut
+     * @param mods modifier keys which must be held in addition to the trigger key
+     */
     void setTrigger(InputButton trigger, InputModifier mods);
+    /**
+     * @brief sets the callback function to be exected when the triggering conditions are met
+     *
+     * if the specified trigger key is pressed, while the specified modifier keys are held down, and the
+     * condition predicate evaluates to `true`, then the callback function will be executed.
+     *
+     * @param callback_func function pointer or lambda to execute
+     */
     void setCallback(std::function<void()> callback_func);
+    /**
+     * @brief sets an additional predicate condition for deciding whether to trigger the shortcut
+     *
+     * if this parameter is specified, before the shortcut can be fired the condition function must return
+     * `true`. if no condition function is specified then the shortcut will always fire when the trigger key
+     * and modifiers are matched.
+     *
+     * @param condition predicate function
+     */
     void setCondition(std::function<bool()> condition);
 
+    /**
+     * @brief fires the callback function associated with the shortcut
+     *
+     * @param override_condition if `true`, the callback function will be executed immediately, otherwise
+     * the predicate function will first be checked and the callback will only execute if the predicate
+     * returns `true`
+     */
     void fire(bool override_condition = true);
 
 private:
     Shortcut_t(std::weak_ptr<Input_t> context);
 
+    /**
+     * @brief checks if a given `InputEvent` matches the triggering conditions
+     *
+     * the event will only be matched if it is not a unicode event, and the button value matches the trigger
+     * key, and the modifier flags exactly match the trigger modifiers. if the event is matched
+     * successfully, `fire(false)` is called and `true` is returned.
+     *
+     * @param event input event to match against
+     * @returns `true` if the input event matched the trigger conditions and should be considered consumed,
+     * otherwise `false`
+     */
     bool check(const InputEvent& event);
 };
 
+/**
+ * @brief handles all rendering activity for a UI `Context_t`
+ *
+ * should always be handled via a smart pointer. initialised internally upon creating a context.
+ */
 class Input_t final
 {
     friend class Context_t;
     friend class Shortcut_t;
 
 private:
-    std::weak_ptr<Input_t> weak_self;
-    std::weak_ptr<Context_t> owner; // overall context which owns this input context
-    FVec2 mouse_position_last = FVec2{ 0, 0 };
-    FVec2 mouse_delta         = FVec2{ 0, 0 };
-    FVec2 scroll_delta        = FVec2{ 0, 0 };
-    FVec2 scroll_delta_last   = FVec2{ 0, 0 };
-    std::deque<InputEvent> pending_events;
-    std::set<InputButton> currently_held_buttons;
-    std::vector<std::weak_ptr<Shortcut_t>> allocated_shortcuts;
+    std::weak_ptr<Input_t> weak_self;             ///< self reference so shortcuts can know who we are
+    std::weak_ptr<Context_t> owner;               ///< overall context which owns this input context
+    FVec2 mouse_position_last = FVec2{ 0, 0 };    ///< mouse position last frame for calculating delta
+    FVec2 mouse_delta         = FVec2{ 0, 0 };    ///< mouse movement since last frame
+    FVec2 scroll_delta        = FVec2{ 0, 0 };    ///< scrollwheel movement accumulated this frame
+    FVec2 scroll_delta_last   = FVec2{ 0, 0 };    ///< scrollwheel movement since last frame
+    std::deque<InputEvent> pending_events;        ///< used for tracking events which accuulated this frame
+    std::set<InputButton> currently_held_buttons; ///< set of keys/buttons currently known to be pressed
+    std::vector<std::weak_ptr<Shortcut_t>> allocated_shortcuts; ///< shortcut objects currently known about
 
 public:
     Input_t& operator=(const Input_t&) = delete;
     Input_t(const Input_t&)            = delete;
     ~Input_t()                         = default;
 
+    /**
+     * @brief queries the current mouse position
+     *
+     * @returns mouse position in pixels relative to window top left
+     */
     FVec2 getMousePosition() const;
+    /**
+     * @brief checks if a specific button or key is currently pressed down
+     *
+     * @returns `true` if the specified `InputButton` is down, otherwise `false`
+     */
     bool isButtonDown(InputButton button) const;
 
+    /**
+     * @brief queries how far the mouse moved since the last frame
+     *
+     * @returns mouse distance moved in pixels
+     */
     FVec2 getMouseDelta() const;
+    /**
+     * @brief queries vertical scroll distance since the last frame
+     *
+     * @returns scroll distance in pixels
+     */
     float getScrollDelta() const;
+    /**
+     * @brief checks if a button started being pressed down this frame
+     *
+     * @param button key or button value to query for
+     * @returns the corresponding `InputEvent` if the button was pressed down this frame, otherwise a blank
+     * event
+     */
     InputEvent wasButtonPressed(InputButton button) const;
+    /**
+     * @brief checks if a button stopped being pressed down this frame
+     *
+     * @param button key or button value to query for
+     * @returns the corresponding `InputEvent` if the button was released this frame, otherwise an invalid
+     * event
+     */
     InputEvent wasButtonReleased(InputButton button) const;
 
+    /**
+     * @brief initialises a new `Shortcut_t` owned by this input context
+     *
+     * allocated shortcuts will always be checked, and always by this input context.
+     *
+     * @returns newly created blank shortcut
+     */
     Shortcut createShortcut();
 
+    /**
+     * @brief pulls the next available input event from the queue
+     *
+     * the event is removed from the queue (consumed) in the process. the return value of the function
+     * should be checked using `InputEvent::isValid`.
+     *
+     * @returns the next event, or an invalid event if there is none available
+     */
     InputEvent getNextEvent();
-
+    /**
+     * @brief clears all input events in the event queue
+     */
     void clearQueue();
 
 private:
+    /**
+     * @brief initialises a new `Input_t` object
+     *
+     * the constructor must not be used, as the resulting input context will not be fully initialised.
+     *
+     * @param context UI `Context_t` which owns this input context
+     * @returns fully initialised `Input` context belonging to the specified UI context
+     */
     static Input create(std::weak_ptr<Context_t> context);
+
     Input_t(std::weak_ptr<Context_t> context);
 
+    /**
+     * @brief adds an input event to the queue
+     *
+     * should only be called by the owning `Context_t` to deliver window events.
+     *
+     * @param event description of the input event that ocurred
+     */
     void submitEvent(InputEvent event);
+    /**
+     * @brief adds a scroll vector to the accumulating total for this frame
+     *
+     * should only be called by the owning `Context_t` to deliver scroll events.
+     *
+     * @param scroll horizontal and vertical scroll delta
+     */
     void submitScroll(FVec2 scroll);
+    /**
+     * @brief ticks the input context over to the next frame
+     *
+     * input events are organised and shortcuts are processed, and the mouse position, delta, and scroll
+     * delta are updated.
+     *
+     * @param mouse_position new position of the mouse cursor this frame, relative to the window top left
+     */
     void update(FVec2 mouse_position);
 };
 
