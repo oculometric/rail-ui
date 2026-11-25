@@ -22,17 +22,17 @@ typedef uint32_t APIObject;
  */
 
 enum TextureFlags : uint8_t;
-typedef std::shared_ptr<class Texture_t> Texture;
-struct Vertex;
-typedef std::shared_ptr<class QuadMesh_t> Mesh;
 enum PrimitiveModifyFlags : uint8_t;
-typedef std::shared_ptr<class Primitive_t> Primitive;
 enum BorderFlags : uint8_t;
 enum Align : uint8_t;
 enum TextFlags : uint8_t;
+struct Vertex;
 struct TextFormat;
 struct Atlas;
-typedef std::shared_ptr<class Graphics_t> Graphics;
+typedef std::shared_ptr<class Texture_t> Texture;     ///< encapsulated texture instance
+typedef std::shared_ptr<class QuadMesh_t> QuadMesh;   ///< encapsulated quad mesh instance
+typedef std::shared_ptr<class Primitive_t> Primitive; ///< encapsulated primitive instance
+typedef std::shared_ptr<class Graphics_t> Graphics;   ///< encapsulated graphics context instance
 
 /**@}*/
 
@@ -45,21 +45,35 @@ enum InputModifier : uint8_t;
 enum InputButtonValue : uint32_t;
 struct InputButton;
 struct InputEvent;
-typedef std::shared_ptr<class Shortcut_t> Shortcut;
-typedef std::shared_ptr<class Input_t> Input;
+typedef std::shared_ptr<class Shortcut_t> Shortcut; ///< encapsulated shortcut instance
+typedef std::shared_ptr<class Input_t> Input;       ///< encapsulated input context instance
 
 /**@}*/
 
+/**
+ * \defgroup context
+ * @{
+ */
+
 enum CursorShape : uint8_t;
-typedef std::shared_ptr<class Context_t> Context;
+typedef std::shared_ptr<class Context_t> Context; ///< encapsulated UI context instance
+
+/**@}*/
+
+/**
+ * \defgroup widget
+ * @{
+ */
 
 enum TransformAnchor : uint8_t;
 enum TransformArranger : uint8_t;
 enum TransformUnit : uint8_t;
 struct TransformDimension;
-typedef Vec2<struct TransformDimension> TVec2;
 struct Transform;
-typedef std::shared_ptr<class Widget_t> Widget;
+typedef Vec2<struct TransformDimension> TVec2;
+typedef std::shared_ptr<class Widget_t> Widget; ///< encapsulated base widget instance
+
+/**@}*/
 
 /**
  * \defgroup metrics
@@ -67,7 +81,7 @@ typedef std::shared_ptr<class Widget_t> Widget;
  */
 
 enum Metric : int8_t;
-typedef std::shared_ptr<class Metrics_t> Metrics;
+typedef std::shared_ptr<class Metrics_t> Metrics; ///< encapsulated metrics manager instance
 
 /**@}*/
 

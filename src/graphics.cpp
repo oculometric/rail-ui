@@ -39,7 +39,7 @@ Primitive Graphics_t::createPrimitive()
 
 Texture Graphics_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
 
-Mesh Graphics_t::createMesh() { return std::shared_ptr<QuadMesh_t>(new QuadMesh_t()); }
+QuadMesh Graphics_t::createMesh() { return std::shared_ptr<QuadMesh_t>(new QuadMesh_t()); }
 
 Texture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
 

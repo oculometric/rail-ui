@@ -52,7 +52,7 @@ void Context_t::clearAspectRatioLock() { glfwSetWindowAspectRatio(window, GLFW_D
 
 void Context_t::setCursor(CursorShape type)
 {
-    if (type < CURSOR_MAX_ENUM) glfwSetCursor(window, cursors[type]);
+    if (type < CURSOR_DONT_CARE) glfwSetCursor(window, cursors[type]);
 }
 
 void Context_t::setRefreshRateLimit(float milliseconds) { refresh_rate_limit = milliseconds; }

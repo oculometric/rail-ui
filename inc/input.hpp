@@ -306,7 +306,9 @@ private:
     FVec2 scroll_delta_last   = FVec2{ 0, 0 };    ///< scrollwheel movement since last frame
     std::deque<InputEvent> pending_events;        ///< used for tracking events which accuulated this frame
     std::set<InputButton> currently_held_buttons; ///< set of keys/buttons currently known to be pressed
-    std::vector<std::weak_ptr<Shortcut_t>> allocated_shortcuts; ///< shortcut objects currently known about
+    std::vector<std::weak_ptr<Shortcut_t>> allocated_shortcuts; ///< all shortcuts currently known about by
+                                                                ///< this input context; shortcuts remove
+                                                                ///< themselves when deallocated
 
 public:
     Input_t& operator=(const Input_t&) = delete;

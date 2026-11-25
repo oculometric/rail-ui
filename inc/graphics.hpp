@@ -519,7 +519,7 @@ private:
     APIObject unified_shader = 0;                    ///< API object for the everything-shader
     APIObject query_id       = 0;                    ///< used for querying GPU times
     Texture colour_test_texture;                     ///< a simple texture used when nothing is bound
-    Mesh mesh;                                       ///< primitive geometry is uploaded to this
+    QuadMesh mesh;                                       ///< primitive geometry is uploaded to this
     std::vector<Vertex> geometry;                    ///< backing array of primitive geometry
     size_t primitive_index_marker = 0;               ///< index used for `Primitive_t::commitOrdering`
     std::vector<std::weak_ptr<Primitive_t>> allocated_primitives; ///< all primitives owned by this
@@ -587,7 +587,7 @@ public:
      *
      * @returns newly created empty mesh
      */
-    Mesh createMesh();
+    QuadMesh createMesh();
 
     /**
      * @brief retrieves the default texture atlas for rendering sliceboxes
