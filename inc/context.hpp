@@ -98,35 +98,176 @@ public:
     Context_t(const Context_t&)            = delete;
     ~Context_t();
 
-    // TODO: HERE
+    /**
+     * @brief updates the title of the window
+     *
+     * @param new_title text to be used for the title
+     */
     void setTitle(const std::string& new_title);
+    /**
+     * @brief updates the icon of the window
+     *
+     * @param data pointer to RGBA8 pixel data
+     * @param width horizontal size of the data in pixels
+     * @param height vertical size of the data in pixels
+     */
     void setIcon(const uint8_t* data, uint32_t width, uint32_t height);
+    /**
+     * @brief sets the size of the window
+     *
+     * the actual resulting window size may differ due to platform or screen restrictions.
+     *
+     * @param new_size desired window size in pixels
+     */
     void setSize(IVec2 new_size);
+    /**
+     * @brief toggles whether the window is displayed with decorations
+     *
+     * on some platforms, this causes the user to no longer be able to move and resize the window.
+     *
+     * @param borderless if `true`, window decorations are disabled, otherwise they are shown
+     */
     void setBorderless(bool borderless);
+    /**
+     * @brief toggles whether the window can be resized by the user
+     *
+     * @param resizible if `true`, the user is allowed to resize the window, otherwise the window can only
+     * be resized via `setSize`
+     */
     void setResizable(bool resizable);
+    /**
+     * @brief locks the size of the window to follow a specified aspect ratio
+     *
+     * @param width ratio factor representing the width
+     * @param height ratio factor representing the height
+     */
     void setAspectRatioLock(int width, int height);
+    /**
+     * @brief resets the window aspect ratio restriction
+     */
     void clearAspectRatioLock();
+    /**
+     * @brief sets the cursor shape to be displayed
+     *
+     * this will usually be overridden by the whims and demands of the widget hierarchy and should not be
+     * used.
+     *
+     * @param type enum value for the shape of cursor desired
+     */
     void setCursor(CursorShape type);
+    /**
+     * @brief limits the minimum amount of time which can pass from one context update to the next
+     *
+     * this works based on the round-trip time, from the end of one `update` call to the end of the next.
+     * specifying a non-zero value limits the rate at which the UI will try to update, by waiting out the
+     * remainder of the requested duration of the round-trip time (i.e. the time taken for your update code
+     * to run, then all the internal update code). if the round-trip time is already more than the requested
+     * refresh rate target, we return immediately.
+     *
+     * @param milliseconds target frame-time in milliseconds
+     */
     void setRefreshRateLimit(float milliseconds);
 
+    /**
+     * @brief queries the current size of the area usable by the UI tree
+     *
+     * @returns size of the framebuffer in pixels
+     */
     IVec2 getSize() const;
+    /**
+     * @brief checks if the window is actually visible onscreen currently
+     *
+     * @returns `true` if the window is minimised or otherwise hidden, or `false` if the window is visible
+     */
     bool isMinimised() const;
+    /**
+     * @brief queries if the framebuffer is transparent
+     *
+     * @returns `true` if the window has a transparent framebuffer, or `false` if the window is opaque
+     */
     bool hasTransparentFramebuffer() const;
+    /**
+     * @brief checks if the window is waiting to close
+     *
+     * this flag can be set by the program using `requestClose`. if you want to ignore the request for the
+     * window to close (either coming from the user clicking the X or from somewhere else in the program)
+     * and continue execution instead, you should call `rejectClose` to reset the flag.
+     *
+     * @returns `true` if the user or the program requested exit, otherwise `false`
+     */
     bool isClosing() const;
-
-    void writeClipboard(const std::string& value);
-    std::string readClipboard();
-
-    Context spawnChild(bool modal);
-
-    void update();
+    /**
+     * @brief requests that the context should close
+     *
+     * equivalent to the user pressing the close button on the window or using ALT+F4, etc.
+     */
     void requestClose();
+    /**
+     * @brief ignores the waiting-to-close flag and clears it
+     *
+     * useful for aborting a window-close event, such as if you want to ensure the user's changes are saved,
+     * etc.
+     */
     void rejectClose();
 
+    /**
+     * @brief stores a string into the system clipboard
+     *
+     * @param value text value to write into the clipboard
+     */
+    void writeClipboard(const std::string& value);
+    /**
+     * @brief retrieves the current contents of the system clipboard
+     *
+     * @returns value stored in the clipboard, or an empty string if there was no text-convertible value
+     */
+    std::string readClipboard();
+
+    /**
+     * @brief constructs a new window as a child of the current one
+     *
+     * @param modal if `true`, the created child window will block its parent from closing until it has also
+     * closed
+     * @returns new context as a child of this context
+     */
+    Context spawnChild(bool modal);
+
+    /**
+     * @brief executes a complete update of the UI context
+     *
+     * this runs several operations internally:
+     * - check for window events
+     * - check for and process input events
+     * - tick the widget hierarchy and deliver input events
+     * - update audio clips
+     * - render graphics
+     */
+    void update();
+
+    /**
+     * @brief fetches the graphics context handle
+     *
+     * @returns graphics context owned by this UI context
+     */
     Graphics getGraphics() const;
+    /**
+     * @brief fetches the input context handle
+     *
+     * @returns input context owned by this UI context
+     */
     Input getInput() const;
+    /**
+     * @brief fetches the metrics manager handle
+     *
+     * @returns metrics manager owned by this UI context
+     */
     Metrics getMetrics() const;
 
+    /**
+     * @brief constructs a new widget as part of this UI hierarchy and context
+     *
+     * TODO: here - notes and requirements
+     */
     template<typename T> T createWidget();
 
 private:
@@ -150,6 +291,7 @@ private:
 
 template<typename T> inline T Context_t::createWidget()
 {
+    // TODO: static assert!!!!
     T widget = T(new typename T::element_type());
     allocated_widgets.push_back(static_cast<Widget>(widget));
     widget->finaliseInit(widget, weak_self);

@@ -65,6 +65,10 @@ bool Context_t::hasTransparentFramebuffer() const { return has_transparent_frame
 
 bool Context_t::isClosing() const { return window_should_close; }
 
+void Context_t::requestClose() { window_should_close = true; }
+
+void Context_t::rejectClose() { window_should_close = false; }
+
 void Context_t::writeClipboard(const std::string& value) { glfwSetClipboardString(nullptr, value.c_str()); }
 
 std::string Context_t::readClipboard()
@@ -93,10 +97,6 @@ void Context_t::update()
     if (underflow > 0.0f) std::this_thread::sleep_for(std::chrono::duration<float, std::milli>(underflow));
     last_frame_time = std::chrono::high_resolution_clock::now();
 }
-
-void Context_t::requestClose() { window_should_close = true; }
-
-void Context_t::rejectClose() { window_should_close = false; }
 
 Graphics Context_t::getGraphics() const { return graphics_module; }
 
