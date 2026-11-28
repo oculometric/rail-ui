@@ -147,6 +147,6 @@ final += "\n"
 final += exportImage("blend.png", "blend")
 final += "\n#pragma clang diagnostic pop\n"
 
-f = open("../src/atlas95.generated.cpp", "w")
+f = open("../src/graphics/atlas95.generated.cpp", "w")
 f.write(final)
 f.close()
