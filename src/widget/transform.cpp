@@ -47,7 +47,7 @@ TransformDimension TransformDimension::to(TransformUnit unit, float parent_dim, 
     case UNIT_PIXELS:  return toPixels(parent_dim, char_dim);
     case UNIT_CHARS:   return toChars(parent_dim, char_dim);
     case UNIT_PERCENT: return toPercent(parent_dim, char_dim);
-    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value");
+    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
     }
     return pixels(0);
 }
@@ -153,9 +153,9 @@ std::pair<TransformAnchor, TVec2> Transform::getTopLeft() const { return { ancho
 
 std::pair<TransformAnchor, TVec2> Transform::getBottomRight() const { return { pivot_or_br, size_or_br }; }
 
-FVec2 Transform::getEvaluatedPosition() const { return pixels(calculated_position); }
+FVec2 Transform::getEvaluatedPosition() const { return calculated_position; }
 
-FVec2 Transform::getEvaluatedSize() const { return pixels(calculated_size); }
+FVec2 Transform::getEvaluatedSize() const { return calculated_size; }
 
 void Transform::setAnchor(TransformAnchor anchor)
 {
