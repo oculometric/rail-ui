@@ -2,117 +2,168 @@
 
 #include "vector.hpp"
 
-#include <vector>
 #include <string>
+#include <vector>
 
 namespace rgk
 {
 
 /**
- * lists out possible anchor/pivot positions relative to a bounding box (either the bounds of the parent or
- * the bounds of the self).
+ * @addtogroup widget
+ * @{
+ */
+
+/**
+ * @brief enumerates possible anchor/pivot positions relative to a bounding box
  *
+ * can specify anchoring relative to either the bounds of the parent or the bounds of the self.
+ *
+ * @code
  * TL - TC - TR
  * |    |    |
  * ML - MC - MR
  * |    |    |
  * BL - BC - BR
+ * @endcode
  */
 enum TransformAnchor : uint8_t
 {
-    ANCHOR_TOP_LEFT      = 0b0000,
-    ANCHOR_TOP_CENTER    = 0b0001,
-    ANCHOR_TOP_RIGHT     = 0b0010,
-    ANCHOR_MIDDLE_LEFT   = 0b0100,
-    ANCHOR_MIDDLE_CENTER = 0b0101,
-    ANCHOR_MIDDLE_RIGHT  = 0b0110,
-    ANCHOR_BOTTOM_LEFT   = 0b1000,
-    ANCHOR_BOTTOM_CENTER = 0b1001,
-    ANCHOR_BOTTOM_RIGHT  = 0b1010
+    ANCHOR_TOP_LEFT      = 0b0000, ///< top left anchor
+    ANCHOR_TOP_CENTER    = 0b0001, ///< top center anchor
+    ANCHOR_TOP_RIGHT     = 0b0010, ///< top right anchor
+    ANCHOR_MIDDLE_LEFT   = 0b0100, ///< middle left anchor
+    ANCHOR_MIDDLE_CENTER = 0b0101, ///< true center anchor
+    ANCHOR_MIDDLE_RIGHT  = 0b0110, ///< middle right anchor
+    ANCHOR_BOTTOM_LEFT   = 0b1000, ///< bottom left anchor
+    ANCHOR_BOTTOM_CENTER = 0b1001, ///< bottom center anchor
+    ANCHOR_BOTTOM_RIGHT  = 0b1010  ///< bottom right anchor
 };
 
+/**
+ * @brief enumerates transform arrangement techniques
+ */
 enum TransformArranger : uint8_t
 {
-    ARRANGER_POSITION_SIZE,
-    ARRANGER_ANCHOR_OFFSET
+    ARRANGER_POSITION_SIZE, ///< specify a desired position and size for the transform, a choice of where in
+                            ///< the parent the position should be relative to, and how the transform should
+                            ///< be offset relative to its own size
+    ARRANGER_ANCHOR_OFFSET  ///< specify a pair of offsets for the top-left and bottom-right corners of the
+                            ///< transform, as well as anchors in the parent for where those offsets should
+                            ///< be calculated relative to
 };
 
+/**
+ * @brief enumerates possible unit values for transform sizes/positions/offsets
+ */
 enum TransformUnit : uint8_t
 {
-    UNIT_PIXELS,
-    UNIT_CHARS,
-    UNIT_PERCENT
+    UNIT_PIXELS, ///< measured in pixels (base value)
+    UNIT_CHARS,  ///< measured in text character size (X, Y)
+    UNIT_PERCENT ///< measured as a percentage of the parent's size (X, Y)
 };
 
+/**
+ * @brief describes a measure of size/position/offset with a value and a unit scale
+ */
 struct TransformDimension final
 {
-    float value;
-    TransformUnit units;
+    float value;         ///< dimension value
+    TransformUnit units; ///< dimension unit
 
+    /**
+     * @brief converts the stored value to be measured in pixels
+     *
+     * @param parent_dim size of the parent in the relevant axis, for percentage units
+     * @param char_dim size of text characters in the relevant axis, for character units
+     * @returns new dimension measured in pixels, with the same physical size as the existing one
+     */
     TransformDimension toPixels(float parent_dim, float char_dim) const;
+    /**
+     * @brief converts the stored value to be measured in text characters
+     *
+     * @param parent_dim size of the parent in the relevant axis, for percentage units
+     * @param char_dim size of text characters in the relevant axis, for character units
+     * @returns new dimension measured in characters, with the same physical size as the existing one
+     */
     TransformDimension toChars(float parent_dim, float char_dim) const;
+    /**
+     * @brief converts the stored value to be measured in percentage of the parent
+     *
+     * @param parent_dim size of the parent in the relevant axis, for percentage units
+     * @param char_dim size of text characters in the relevant axis, for character units
+     * @returns new dimension measured in percent, with the same physical size as the existing one
+     */
     TransformDimension toPercent(float parent_dim, float char_dim) const;
+    /**
+     * @brief converts the stored value to be measured in a different unit
+     *
+     * @param unit new unit type to convert to
+     * @param parent_dim size of the parent in the relevant axis, for percentage units
+     * @param char_dim size of text characters in the relevant axis, for character units
+     * @returns new dimension measured in the desired units, with the same physical size as the existing one
+     */
+    TransformDimension to(TransformUnit unit, float parent_dim, float char_dim) const;
+    /**
+     * @brief evaluates the physical size of the dimension
+     *
+     * @param parent_dim size of the parent in the relevant axis, for percentage units
+     * @param char_dim size of text characters in the relevant axis, for character units
+     * @returns dimension size converted to pixels
+     */
     float evaluate(float parent_dim, float char_dim) const { return toPixels(parent_dim, char_dim).value; }
 };
 
+///< @cond
 constexpr TransformDimension pixels(float p) { return { p, UNIT_PIXELS }; }
-constexpr TransformDimension chars(float c) { return { c, UNIT_CHARS }; }
-constexpr TransformDimension percent(float p) { return { p, UNIT_PERCENT }; }
-
-constexpr TVec2 pixels(float x, float y)
-{
-    return {
-        { x, UNIT_PIXELS },
-        { y, UNIT_PIXELS }
-    };
-}
+constexpr TVec2 pixels(float x, float y) { return { pixels(x), pixels(y) }; }
 constexpr TVec2 pixels(FVec2 v) { return pixels(v.x, v.y); }
-
-constexpr TVec2 chars(float x, float y)
-{
-    return {
-        { x, UNIT_CHARS },
-        { y, UNIT_CHARS }
-    };
-}
+constexpr TransformDimension chars(float c) { return { c, UNIT_CHARS }; }
+constexpr TVec2 chars(float x, float y) { return { chars(x), chars(y) }; }
 constexpr TVec2 chars(FVec2 v) { return chars(v.x, v.y); }
-constexpr TVec2 percent(float x, float y)
-{
-    return {
-        { x, UNIT_PERCENT },
-        { y, UNIT_PERCENT }
-    };
-}
+constexpr TransformDimension percent(float p) { return { p, UNIT_PERCENT }; }
+constexpr TVec2 percent(float x, float y) { return { percent(x), percent(y) }; }
 constexpr TVec2 percent(FVec2 v) { return percent(v.x, v.y); }
+///< @endcond
 
+/**
+ * @brief handles positioning, sizing, and hierarchy management for `Widget`s
+ *
+ * can also be used outside widgets to transfer/store positioning and sizing information, but hierarchy
+ * information is discarded in such cases.
+ */
 struct Transform final
 {
     friend class Widget_t;
 
 private:
-    std::weak_ptr<Widget_t> owner;
-    std::weak_ptr<Widget_t> parent;
-    std::vector<Widget> children;
+    std::weak_ptr<Widget_t> owner;  ///< widget which owns this transform (optional)
+    std::weak_ptr<Widget_t> parent; ///< parent widget of the owner widget
+    std::vector<Widget> children;   ///< child widgets of the owner widget
 
-    TransformArranger transform_mode = ARRANGER_POSITION_SIZE;
+    TransformArranger transform_mode = ARRANGER_POSITION_SIZE; ///< technique used for arranging
 
-    // used differently if in position-size mode or anchor-offset mode
-    TransformAnchor anchor_or_tl = ANCHOR_TOP_LEFT;
-    TransformAnchor pivot_or_br  = ANCHOR_TOP_LEFT;
-    TVec2 position_or_tl         = pixels(0, 0);
-    TVec2 size_or_br             = pixels(10, 10);
+    TransformAnchor anchor_or_tl = ANCHOR_TOP_LEFT; ///< in P/S mode, point in the parent to anchor to;
+                                                    ///< in A/O mode, parent anchor for top-left corner
+    TransformAnchor pivot_or_br  = ANCHOR_TOP_LEFT; ///< in P/S mode, point in the self to pivot around;
+                                                    ///< in A/O mode, parent anchor for bottom-right corner
+    TVec2 position_or_tl         = pixels(0, 0);    ///< in P/S mode, offset between parent anchor and
+                                                    ///< self pivot; in A/O mode, offset between
+                                                    ///< top-left anchor of parent and top left rect corner
+    TVec2 size_or_br             = pixels(10, 10);  ///< in P/S mode, size of transform; in A/O mode, offset
+                                                    ///< between bottom-left anchor of parent and
+                                                    ///< bottom-left rect corner
 
-    // handed out when we query the 'post-arrange' values, calculated from the parent's position+size or
-    // provided by the parent if using a custom arranger
-    FVec2 calculated_offset   = { 0, 0 };
-    FVec2 calculated_position = { 0, 0 };
-    FVec2 calculated_size     = { 0, 0 };
-    FVec2 previous_size       = { 0, 0 };
+    FVec2 calculated_offset   = { 0, 0 }; ///< world-space calculated position in pixels (after arrange)
+    FVec2 calculated_position = { 0, 0 }; ///< position-size mode equivalent of anchor-offset params
+    FVec2 calculated_size     = { 0, 0 }; ///< position-size mode equivalent of anchor-offset params
+    FVec2 previous_size       = { 0, 0 }; ///< last size of the transform for modification tracking
 
 public:
     Transform() = default;
+    ///< @cond
     Transform& operator=(const Transform& other);
     Transform(const Transform& other);
+    ///< @endcond
     ~Transform() = default;
 
     const FVec2* getTransformPointer() const;
@@ -165,13 +216,19 @@ private:
     void takeOwnership(std::weak_ptr<Widget_t> new_owner);
 };
 
+/**
+ * @brief enumerates input passing behaviour for widgets
+ *
+ * allows different types of widgets to specify how and when input should be sent to them, their parent, and
+ * their children.
+ */
 enum WidgetInputMode
 {
-    INPUT_IGNORE,                // widget will not receive events, they will be sent to the parent
-    INPUT_RECEIVE_AND_CONSUME,   // widget will receive events, and keep them to itself
-    INPUT_RECEIVE_AND_PASS_UP,   // widget will receive events, but they will also be sent to the parent
-    INPUT_RECEIVE_FROM_CHILDREN, // widget will always receive events from focused children
-    INPUT_RECEIVE_IF_HOVERED,    // widget will always receive if the cursor is inside it
+    INPUT_IGNORE,                ///< widget will not receive events, they will be sent to the parent
+    INPUT_RECEIVE_AND_CONSUME,   ///< widget will receive events, and keep them to itself
+    INPUT_RECEIVE_AND_PASS_UP,   ///< widget will receive events, but they will also be sent to the parent
+    INPUT_RECEIVE_FROM_CHILDREN, ///< widget will always receive events from focused children
+    INPUT_RECEIVE_IF_HOVERED,    ///< widget will always receive if the cursor is inside it
 };
 
 class Widget_t
@@ -257,6 +314,9 @@ private:
     void finaliseInit(std::weak_ptr<Widget_t> self, std::weak_ptr<Context_t> context);
 };
 
+// TODO: clean up these widgets, move them somewhere more sensible
+
+///< @cond
 typedef std::shared_ptr<class Label_t> Label;
 class Label_t final : public Widget_t
 {
@@ -296,5 +356,8 @@ protected:
     bool isFocusable() override;
     void focusedChanged() override;
 };
+///< @endcond
+
+/**@}*/
 
 } // namespace rgk

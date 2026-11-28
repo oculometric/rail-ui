@@ -5,9 +5,11 @@
 
 using namespace rgk;
 
+///< @cond
 bool InputButton::operator==(const InputButton& other) const { return other.value == value; }
 
 bool InputButton::operator<(const InputButton& other) const { return other.value < value; }
+///< @endcond
 
 bool InputButton::isTextKey() const { return value >= '!' && value <= '~'; }
 

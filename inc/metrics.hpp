@@ -9,7 +9,7 @@ namespace rgk
 {
 
 /**
- * \defgroup metrics
+ * @addtogroup metrics
  * @{
  */
 
@@ -102,9 +102,9 @@ public:
      * @brief queries the average round-trip frame time for the last few frames in milliseconds
      *
      * every frame, the delta time history is updated with the following formula:
-     * \code
+     * @code
      * smoothed = (0.9 * smoothed) + (0.1 * last)
-     * \endcode
+     * @endcode
      *
      * @returns average round-trip frame time
      */

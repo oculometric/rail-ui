@@ -17,7 +17,7 @@ typedef Vec4<float> FVec4;
 typedef uint32_t APIObject;
 
 /**
- * \defgroup graphics
+ * @defgroup graphics  graphics module
  * @{
  */
 
@@ -37,7 +37,7 @@ typedef std::shared_ptr<class Graphics_t> Graphics;   ///< encapsulated graphics
 /**@}*/
 
 /**
- * \defgroup input
+ * @defgroup input  input module
  * @{
  */
 
@@ -51,7 +51,7 @@ typedef std::shared_ptr<class Input_t> Input;       ///< encapsulated input cont
 /**@}*/
 
 /**
- * \defgroup context
+ * @defgroup context  context module
  * @{
  */
 
@@ -61,7 +61,7 @@ typedef std::shared_ptr<class Context_t> Context; ///< encapsulated UI context i
 /**@}*/
 
 /**
- * \defgroup widget
+ * @defgroup widget  widget module
  * @{
  */
 
@@ -76,7 +76,7 @@ typedef std::shared_ptr<class Widget_t> Widget; ///< encapsulated base widget in
 /**@}*/
 
 /**
- * \defgroup metrics
+ * @defgroup metrics  metrics module
  * @{
  */
 

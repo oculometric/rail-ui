@@ -13,6 +13,7 @@ TransformDimension TransformDimension::toPixels(float parent_dim, float char_dim
     case UNIT_PERCENT: return { value * (parent_dim / 100.0f), UNIT_PIXELS };
     default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
     }
+    return pixels(0);
 }
 
 TransformDimension TransformDimension::toChars(float parent_dim, float char_dim) const
@@ -24,6 +25,7 @@ TransformDimension TransformDimension::toChars(float parent_dim, float char_dim)
     case UNIT_PERCENT: return { (value / char_dim) * (parent_dim / 100.0f), UNIT_CHARS };
     default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
     }
+    return pixels(0);
 }
 
 TransformDimension TransformDimension::toPercent(float parent_dim, float char_dim) const
@@ -35,6 +37,19 @@ TransformDimension TransformDimension::toPercent(float parent_dim, float char_di
     case UNIT_PERCENT: return { value, UNIT_PERCENT };
     default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
     }
+    return pixels(0);
+}
+
+TransformDimension TransformDimension::to(TransformUnit unit, float parent_dim, float char_dim) const
+{
+    switch (unit)
+    {
+    case UNIT_PIXELS:  return toPixels(parent_dim, char_dim);
+    case UNIT_CHARS:   return toChars(parent_dim, char_dim);
+    case UNIT_PERCENT: return toPercent(parent_dim, char_dim);
+    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value");
+    }
+    return pixels(0);
 }
 
 Transform& Transform::operator=(const Transform& other)

@@ -11,7 +11,7 @@ namespace rgk
 {
 
 /**
- * \defgroup input
+ * @addtogroup input
  * @{
  */
 
@@ -32,14 +32,14 @@ enum InputModifier : uint8_t
     MODIFIER_HELD    = (1 << 7), ///< indicates the key is being held/repeated
 };
 
+///< @cond
 inline InputModifier operator|(InputModifier a, InputModifier b)
 { return static_cast<InputModifier>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
-
 inline InputModifier operator&(InputModifier a, InputModifier b)
 { return static_cast<InputModifier>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
-
 inline InputModifier operator~(InputModifier a)
 { return static_cast<InputModifier>(~static_cast<uint8_t>(a)); }
+///< @endcond
 
 /**
  * @brief enumerates `InputEvent` values mouse buttons for special keys
@@ -50,6 +50,7 @@ enum InputButtonValue : uint32_t
 {
     KEY_NONE = 0, ///< no key is pressed (null)
 
+    ///< @cond
     KEY_ESCAPE        = 256,
     KEY_ENTER         = 257,
     KEY_TAB           = 258,
@@ -129,6 +130,7 @@ enum InputButtonValue : uint32_t
     MOUSE_6      = 1005,
     MOUSE_7      = 1006,
     MOUSE_8      = 1007,
+    ///< @endcond
 };
 
 /**
@@ -141,6 +143,8 @@ struct InputButton
     InputButtonValue value = KEY_NONE; ///< the underlying button value
 
     InputButton() : value(KEY_NONE) {}
+
+    ///< @cond
     InputButton(InputButtonValue v) : value(v) {}
     InputButton(int i) : value(static_cast<InputButtonValue>(i)) {}
     InputButton(unsigned int i) : value(static_cast<InputButtonValue>(i)) {}
@@ -148,6 +152,8 @@ struct InputButton
 
     bool operator==(const InputButton& other) const;
     bool operator<(const InputButton& other) const;
+    ///< @endcond
+
     /**
      * @brief determines if the value is a visible text key within ASCII
      *
@@ -324,6 +330,7 @@ public:
     /**
      * @brief checks if a specific button or key is currently pressed down
      *
+     * @param button key or button to check for
      * @returns `true` if the specified `InputButton` is down, otherwise `false`
      */
     bool isButtonDown(InputButton button) const;

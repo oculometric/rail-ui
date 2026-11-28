@@ -164,6 +164,11 @@ add_custom_target(rgk_export
     COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_BINARY_DIR}/staging ${CMAKE_COMMAND} -E tar cfv ${TAR_OUTPUT} --format=zip .
 )
 
+add_custom_target(rgk_documentation
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    COMMENT Generating docs....
+    COMMAND doxygen
+)
 
 # ========================== SAMPLE PROJECT TARGET ================================================================
 project(sample)

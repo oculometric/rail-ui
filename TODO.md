@@ -148,6 +148,8 @@
 - [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
     - [ ] also focus advance/recede/makefocus needs to respect this
 - [ ] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
+- [ ] focus recede crash
+- [ ] vector classes overhaul
 
 # milestone 4
 - [ ] ui widgets

@@ -17,7 +17,7 @@ namespace rgk
 {
 
 /**
- * \defgroup context
+ * @addtogroup context
  * @{
  */
 
@@ -273,6 +273,8 @@ public:
      * the template parameter for this function allows you to choose what type of widget you're
      * constructing. this must be the **encapsaulted** type, (i.e. already inside a smart pointer template).
      * for example, you would call `createWidget<Button>()`, not `createWidget<Button_t>()`.
+     *
+     * @returns newly initialised widget belonging to the current context
      */
     template<typename T> T createWidget();
     // TODO: create widget with parameters
