@@ -74,6 +74,9 @@ int main()
         b2->getTransform() = rgk::Transform::make(rgk::pixels(0, 0),
             { rgk::percent(50.0f), rgk::chars(10) }, rgk::ANCHOR_BOTTOM_CENTER, rgk::ANCHOR_BOTTOM_CENTER);
 
+        // auto fake  = c->createWidget<float>();
+        // auto fake2 = c->createWidget<std::shared_ptr<float>>();
+
         // for (size_t i = 0; i < 100; ++i)
         // {
         //     rgk::Button bn = c->createWidget<rgk::Button>();

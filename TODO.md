@@ -70,7 +70,7 @@
 
 - [x] can we generate the atlases dynamically at runtime to save on exe size?
 - [x] clean up use of weak/raw ptrs
-- [ ] documentation
+- [x] documentation
 
 - [ ] widget system
     - [x] fix heirarchy system with transform (ptrs, ownership)
@@ -146,6 +146,7 @@
 - [x] that framerate limiter sucks.
 - [ ] metrics as their own window
 - [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
+    - [ ] also focus advance/recede/makefocus needs to respect this
 - [ ] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
 
 # milestone 4
@@ -177,3 +178,4 @@
 - [ ] widget heirarchy builder tool (kind of immediate mode ish)
 - [ ] move glfw out of the project
 - [ ] per-widget or per-primitive pixel-perfect flag
+- [ ] simple tools for creating selection (text and box), right click menus, and tooltips

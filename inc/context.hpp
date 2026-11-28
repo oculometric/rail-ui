@@ -131,7 +131,7 @@ public:
     /**
      * @brief toggles whether the window can be resized by the user
      *
-     * @param resizible if `true`, the user is allowed to resize the window, otherwise the window can only
+     * @param resizable if `true`, the user is allowed to resize the window, otherwise the window can only
      * be resized via `setSize`
      */
     void setResizable(bool resizable);
@@ -264,23 +264,71 @@ public:
     Metrics getMetrics() const;
 
     /**
-     * @brief constructs a new widget as part of this UI hierarchy and context
+     * @brief constructs a new `Widget_t` as part of this UI hierarchy and context
      *
-     * TODO: here - notes and requirements
+     * widgets must belong to a UI context, in order to have access to the input and rendering contexts
+     * associated. widgets can be arranged into a hierarchy using `Widget_t::setParent` and
+     * `Widget_t::addChild`, but they must be created first via this creation function.
+     *
+     * the template parameter for this function allows you to choose what type of widget you're
+     * constructing. this must be the **encapsaulted** type, (i.e. already inside a smart pointer template).
+     * for example, you would call `createWidget<Button>()`, not `createWidget<Button_t>()`.
      */
     template<typename T> T createWidget();
+    // TODO: create widget with parameters
 
 private:
     Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent = {});
 
+    /**
+     * @brief checks for window updates and runs updates for child contexts
+     *
+     * @returns `true` if the current context or one of its children is modal, otherwise `false`
+     */
     bool doWindowEvents();
+    /**
+     * @brief checks for and handles input events
+     */
     void doInput();
+    /**
+     * @brief ticks the widget hierarchy, sending input events and re-drawing them if needed
+     */
     void doWidgetUpdate();
+    /**
+     * @brief progresses audio clip rendering
+     */
     void doAudio();
+    /**
+     * @brief performs visual rendering
+     */
     void doGraphics();
 
+    /**
+     * @brief try to find the next focusable element in the UI hierarchy
+     *
+     * respects `Widget_t::isFocusable` and so on. if there's nothing else to focus on, we loop back to the
+     * top.
+     *
+     * focus is advanced by first stepping into the first focusable child widget. if there isn't one, then
+     * we step to our next sibling. if there are no more siblings, then we step up to our parent's next
+     * sibling (continuing until we find something focusable).
+     */
     void advanceFocus();
+    /**
+     * @brief try to find the previous focusable element in the UI hierarchy
+     *
+     * follows the same rules and behaviours as advance focus, so calling `advanceFocus` and then
+     * `recedeFocus` should *always* result in being back where you started.
+     */
     void recedeFocus();
+    /**
+     * @brief jump current focus to the given `Widget`
+     *
+     * automatically notifies previous focus and next focus about changes in focus state. if the target is
+     * not focusable, focus will be cleared.
+     *
+     * @param w widget which should gain focus
+     */
     void makeFocus(Widget w);
 
     static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);
@@ -289,9 +337,19 @@ private:
     static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset);
 };
 
+template<typename S> struct is_shared_ptr : std::false_type
+{
+};
+template<typename S> struct is_shared_ptr<std::shared_ptr<S>> : std::true_type
+{
+};
+
 template<typename T> inline T Context_t::createWidget()
 {
-    // TODO: static assert!!!!
+    static_assert(is_shared_ptr<T>::value == true, "template parameter T must be a smart pointer type");
+    static_assert(std::is_base_of_v<Widget_t, typename T::element_type> == true,
+        "template parameter T must encapsulate a subclass of rgk::Widget_t");
+
     T widget = T(new typename T::element_type());
     allocated_widgets.push_back(static_cast<Widget>(widget));
     widget->finaliseInit(widget, weak_self);
