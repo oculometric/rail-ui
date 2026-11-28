@@ -52,6 +52,7 @@ TransformDimension TransformDimension::to(TransformUnit unit, float parent_dim, 
     return pixels(0);
 }
 
+///< @cond
 Transform& Transform::operator=(const Transform& other)
 {
     transform_mode = other.transform_mode;
@@ -70,6 +71,7 @@ Transform& Transform::operator=(const Transform& other)
 
     return *this;
 }
+///< @endcond
 
 Transform::Transform(const Transform& other) { *this = other; }
 
@@ -147,9 +149,13 @@ TVec2 Transform::getSize() const
     return pixels(0, 0);
 }
 
-FVec2 Transform::getEvaluatedPosition() const { return evaluateDimension(getPosition()); }
+std::pair<TransformAnchor, TVec2> Transform::getTopLeft() const { return { anchor_or_tl, position_or_tl }; }
 
-FVec2 Transform::getEvaluatedSize() const { return evaluateDimension(getSize()); }
+std::pair<TransformAnchor, TVec2> Transform::getBottomRight() const { return { pivot_or_br, size_or_br }; }
+
+FVec2 Transform::getEvaluatedPosition() const { return pixels(calculated_position); }
+
+FVec2 Transform::getEvaluatedSize() const { return pixels(calculated_size); }
 
 void Transform::setAnchor(TransformAnchor anchor)
 {
@@ -227,10 +233,6 @@ Transform Transform::make(TVec2 position, TVec2 size, TransformAnchor parent_anc
     t.configure(position, size, parent_anchor, self_pivot);
     return t;
 }
-
-std::pair<TransformAnchor, TVec2> Transform::getTopLeft() const { return { anchor_or_tl, position_or_tl }; }
-
-std::pair<TransformAnchor, TVec2> Transform::getBottomRight() const { return { pivot_or_br, size_or_br }; }
 
 void Transform::setTopLeft(TransformAnchor anchor, TVec2 offset)
 {
@@ -419,16 +421,7 @@ TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
     const FVec2 parent_size = getParentSize();
     const FVec2 char_dim    = chararacter_dimension_temp;
     TVec2 dim               = pixels(dim_pixels.x, dim_pixels.y);
-    switch (unit)
-    {
-    case UNIT_PIXELS:
-        return { dim.x.toPixels(parent_size.x, char_dim.x), dim.y.toPixels(parent_size.y, char_dim.y) };
-    case UNIT_CHARS:
-        return { dim.x.toChars(parent_size.x, char_dim.x), dim.y.toChars(parent_size.y, char_dim.y) };
-    case UNIT_PERCENT:
-        return { dim.x.toPercent(parent_size.x, char_dim.x), dim.y.toPercent(parent_size.y, char_dim.y) };
-    default: RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
-    }
+    return { dim.x.to(unit, parent_size.x, char_dim.x), dim.y.to(unit, parent_size.y, char_dim.y) };
 }
 
 void Transform::takeOwnership(std::weak_ptr<Widget_t> new_owner)

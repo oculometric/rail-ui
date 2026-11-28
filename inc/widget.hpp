@@ -129,7 +129,8 @@ constexpr TVec2 percent(FVec2 v) { return percent(v.x, v.y); }
  * @brief handles positioning, sizing, and hierarchy management for `Widget`s
  *
  * can also be used outside widgets to transfer/store positioning and sizing information, but hierarchy
- * information is discarded in such cases.
+ * information is discarded in such cases. offers two different methods for positioning/sizing the transform
+ * rect, see `ARRANGER_POSITION_SIZE` and `ARRANGER_ANCHOR_OFFSET` for more info.
  */
 struct Transform final
 {
@@ -166,53 +167,335 @@ public:
     ///< @endcond
     ~Transform() = default;
 
+    /**
+     * @brief fetches a fixed pointer to the location of the world-space transform vector
+     *
+     * can be passed to `Primitive`s owned by `Widget`s. don't bother trying to modify it.
+     *
+     * @returns pointer to the calculated world-space transform
+     */
     const FVec2* getTransformPointer() const;
 
+    /**
+     * @brief queries the current arrangement method in use
+     *
+     * @returns current arrange technique
+     */
     TransformArranger getArrangeMode() const;
+    /**
+     * @brief updates the arrangement method, optionally preserving the current calculated dimensions
+     *
+     * @param arrange_mode new arrange technique
+     * @param preserve_calculated if `true`, will attempt to preserve the calculated position and size
+     */
     void setArrangeMode(TransformArranger arrange_mode, bool preserve_calculated = true);
 
+    /**
+     * @brief queries the parent anchor currently in use, if using `ARRANGER_POSITION_SIZE`
+     *
+     * may not give meaningful results if the transform is not currently using the position-size arrangement
+     * technique. see `setAnchor` for more info.
+     *
+     * @returns current parent anchor
+     */
     TransformAnchor getAnchor() const;
+    /**
+     * @brief queries the self pivot currently in use, if using `ARRANGER_POSITION_SIZE`
+     *
+     * may not give meaningful results if the transform is not currently using the position-size arrangement
+     * technique. see `setAnchor` for more info.
+     *
+     * @returns current self pivot
+     */
     TransformAnchor getPivot() const;
+    /**
+     * @brief queries the current position of the transform rect
+     *
+     * @returns desired position dimension, if using `ARRANGER_POSITION_SIZE`, otherwise the calculated
+     * local position in pixels
+     */
     TVec2 getPosition() const;
+    /**
+     * @brief queries the current size of the transform rect
+     *
+     * @returns desired size dimension, if using `ARRANGER_POSITION_SIZE`, otherwise the calculated size in
+     * pixels
+     */
     TVec2 getSize() const;
+    /**
+     * @brief queries the top-left anchor and offset currently in use, if using `ARRANGER_ANCHOR_OFFSET`
+     *
+     * may not give meaningful results if the transform is not currently using the anchor-offset arrangement
+     * technique. see `setTopLeft` for more info.
+     *
+     * @returns pair containing the anchor and offset
+     */
+    std::pair<TransformAnchor, TVec2> getTopLeft() const;
+    /**
+     * @brief queries the bottom-right anchor and offset currently in use, if using `ARRANGER_ANCHOR_OFFSET`
+     *
+     * may not give meaningful results if the transform is not currently using the anchor-offset arrangement
+     * technique. see `setBottomRight` for more info.
+     *
+     * @returns pair containing the anchor and offset
+     */
+    std::pair<TransformAnchor, TVec2> getBottomRight() const;
 
+    /**
+     * @brief queries the local physical position of the transform in pixels
+     *
+     * the value returned is in local space relative to the parent's top-left corner.
+     *
+     * @returns calculated local position in pixels
+     */
     FVec2 getEvaluatedPosition() const;
+    /**
+     * @brief queries the physical size of the transform in pixels
+     *
+     * @returns calculated size in pixels
+     */
     FVec2 getEvaluatedSize() const;
 
+    /**
+     * @brief updates the current parent anchor
+     *
+     * the anchor defines the point within the parent `Widget` which the position parameter is relative to.
+     * so a transform with `position={0, 0}` and `anchor=ANCHOR_TOP_CENTER` will have its top-left corner
+     * mapped to the top-center of the parent transform. this can be combined with the pivot parameter to
+     * control widget positioning however you like.
+     *
+     * automatically switches to `ARRANGER_POSITION_SIZE` mode if this is not the current mode.
+     *
+     * @param anchor new parent anchor to apply
+     */
     void setAnchor(TransformAnchor anchor);
+    /**
+     * @brief updates the current self pivot
+     *
+     * the pivot defines the point within the self `Widget` which the position parameter is relative to.
+     * so a transform with `position={0, 0}` and `pivot=ANCHOR_TOP_CENTER` will have its top-center mapped
+     * to the top-left corner of the parent transform. this can be combined with the anchor parameter to
+     * control widget positioning however you like.
+     *
+     * automatically switches to `ARRANGER_POSITION_SIZE` mode if this is not the current mode.
+     *
+     * @param pivot new self pivot to apply
+     */
     void setPivot(TransformAnchor pivot);
+    /**
+     * @brief updates the current position
+     *
+     * the position defines the offset between the parent anchor and the self pivot.
+     *
+     * automatically switches to `ARRANGER_POSITION_SIZE` mode if this is not the current mode.
+     *
+     * @param position new position to apply
+     */
     void setPosition(TVec2 position);
+    /**
+     * @brief updates the current size
+     *
+     * the size defines the size of the transform rect, and is used to help position the rect for some pivot
+     * modes.
+     *
+     * automatically switches to `ARRANGER_POSITION_SIZE` mode if this is not the current mode.
+     *
+     * @param size new size to apply
+     */
     void setSize(TVec2 size);
+    /**
+     * @brief offsets the current position of the transform, only in `ARRANGER_POSITION_SIZE` mode
+     *
+     * the units of the internal and `offset` dimensions do not have to match.
+     *
+     * @param offset dimension to offset the position by
+     */
     void translate(TVec2 offset);
+    /**
+     * @brief scales the current size of the transform, only in `ARRANGER_POSITION_SIZE` mode
+     *
+     * the units of the internal and `factor` dimensions do not have to match.
+     *
+     * @param factor dimension to scale the size by
+     */
     void scale(FVec2 factor);
+    /**
+     * @brief configures all parameters of the transform for `ARRANGER_POSITION_SIZE` mode
+     *
+     * useful for configuring an entire transform in place, streamlining initialisation and avoiding
+     * pointless math internally. sets the arrangement technique to position-size internally. see
+     * `setPosition`, `setSize`, `setAnchor` and `setPivot` for more details on arrangement behaviour.
+     *
+     * @param position offset between the parent anchor and self pivot
+     * @param size size of the transform rect
+     * @param parent_anchor which part of the parent transform to anchor relative to
+     * @param self_pivot which part of the self rect to anchor relative to
+     */
     void configure(TVec2 position, TVec2 size, TransformAnchor parent_anchor = ANCHOR_TOP_LEFT,
         TransformAnchor self_pivot = ANCHOR_TOP_LEFT);
+    /**
+     * @brief configures all parameters of the transform for `ARRANGER_POSITION_SIZE` mode
+     *
+     * constructs a fully configured transform, streamlining initialisation and avoiding pointless math
+     * internally. sets the arrangement technique to position-size internally. see `setPosition`, `setSize`,
+     * `setAnchor` and `setPivot` for more details on arrangement behaviour.
+     *
+     * @param position offset between the parent anchor and self pivot
+     * @param size size of the transform rect
+     * @param parent_anchor which part of the parent transform to anchor relative to
+     * @param self_pivot which part of the self rect to anchor relative to
+     * @returns fully configured transform object
+     */
     static Transform make(TVec2 position, TVec2 size, TransformAnchor parent_anchor = ANCHOR_TOP_LEFT,
         TransformAnchor self_pivot = ANCHOR_TOP_LEFT);
 
-    std::pair<TransformAnchor, TVec2> getTopLeft() const;
-    std::pair<TransformAnchor, TVec2> getBottomRight() const;
-
+    /**
+     * @brief updates the current top-left anchor and offset
+     *
+     * the anchor defines the point in the parent transform to anchor relative to, and the offset describes
+     * the offset between it and the top-left of the self rect.
+     *
+     * automatically switches to `ARRANGER_ANCHOR_OFFSET` mode if this is not the current mode.
+     *
+     * @param anchor new anchor to apply
+     * @param offset new offset to apply
+     */
     void setTopLeft(TransformAnchor anchor, TVec2 offset);
+    /**
+     * @brief updates the current bottom-right anchor and offset
+     *
+     * the anchor defines the point in the parent transform to anchor relative to, and the offset describes
+     * the offset between it and the bottom-right of the self rect.
+     *
+     * automatically switches to `ARRANGER_ANCHOR_OFFSET` mode if this is not the current mode.
+     *
+     * @param anchor new anchor to apply
+     * @param offset new offset to apply
+     */
     void setBottomRight(TransformAnchor anchor, TVec2 offset);
+    /**
+     * @brief configures all parameters of the transform for `ARRANGER_ANCHOR_OFFSET` mode
+     *
+     * useful for configuring an entire transform in place, streamlining initialisation and avoiding
+     * pointless math internally. sets the arrangement technique to anchor-offset internally. see
+     * `setTopLeft` and `setBottomRight` for more details on arrangement behaviour.
+     *
+     * @param anchor_tl parent anchor for the top-left corner
+     * @param offset_tl offset from top-left anchor to top-left corner
+     * @param anchor_br parent anchor for the bottom-right corner
+     * @param offset_br offset from bottom-right anchor to bottom-right corner
+     */
     void configure(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br, TVec2 offset_br);
+    /**
+     * @brief configures all parameters of the transform for `ARRANGER_ANCHOR_OFFSET` mode
+     *
+     * constructs a fully configured transform, streamlining initialisation and avoiding pointless math
+     * internally. sets the arrangement technique to anchor-offset internally. see `setTopLeft` and
+     * `setBottomRight` for more details on arrangement behaviour.
+     *
+     * @param anchor_tl parent anchor for the top-left corner
+     * @param offset_tl offset from top-left anchor to top-left corner
+     * @param anchor_br parent anchor for the bottom-right corner
+     * @param offset_br offset from bottom-right anchor to bottom-right corner
+     * @returns fully configured transform object
+     */
     static Transform make(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br,
         TVec2 offset_br);
 
+    /**
+     * @brief retrieves the widget (if any) to which this transform belongs
+     *
+     * @returns owning widget, or `nullptr` if this is an orphaned transform
+     */
     Widget getOwner() const;
+    /**
+     * @brief retrieves the parent widget above the owner
+     *
+     * @returns parent widget, or `nullptr` if this is an orphaned transform
+     */
     Widget getParent() const;
+    /**
+     * @brief retrieves the number of children the owner has
+     *
+     * @returns number of children, or 0 if this is an orphaned transform
+     */
     size_t countChildren() const;
+    /**
+     * @brief retrieves a child widget at a given index
+     *
+     * @param index index of the child to retrieve
+     * @returns child widget, or `nullptr` if this is an orphaned transform or the specified index is out of
+     * range
+     */
     Widget getChild(size_t index) const;
 
+    /**
+     * @brief moves the owning `Widget` to be a child of the specified widget
+     *
+     * the owning widget will be removed from its existing parent, if there is one.
+     *
+     * does nothing under several possible conditions:
+     * - `other` is already the parent of `owner`
+     * - `other` is `owner`
+     * - `other` belongs to a different context than `owner`
+     * - `other` is an orphaned transform
+     * - `owner` is an orphaned transform
+     *
+     * @param other desired parent widget, or `nullptr` to parent to the canvas root instead
+     */
     void setParent(Widget other);
+    /**
+     * @brief adds a new widget as a child of our owner
+     *
+     * obeys the same rules for validity as `setParent`.
+     *
+     * @param other new child widget to adopt, `nullptr` is not allowed here
+     */
     void addChild(Widget other);
 
 private:
+    /**
+     * @brief executes position/size calculation logic
+     *
+     * derives the actual real physical size and parent-local and global-space positions of the rect which
+     * the transform represents. also triggers children to be re-arranged as well.
+     *
+     * minimise calls to this where possible, as it may become computationally intensive.
+     */
     void arrange();
+    /**
+     * @brief queries the parent's calculated size
+     *
+     * @returns parent's size in pixels, or a default size if there is no parent (or this is an orphaned
+     * transform)
+     */
     FVec2 getParentSize() const;
+    /**
+     * @brief evaluates a given dimension into pixels
+     *
+     * depends on the current parent size and character size being accurate, which we must assume they are.
+     *
+     * @param dimension 2D dimension vector in any unit format
+     * @returns evaluated dimension in pixels
+     */
     FVec2 evaluateDimension(TVec2 dimension) const;
+    /**
+     * @brief evaluates a given dimension in pixels into a different unit space
+     *
+     * depends on the current parent size and character size being accurate, which we must assume they are.
+     *
+     * @param dim_pixels dimension in pixels
+     * @returns reconstructed 2D dimension vector in the given unit format
+     */
     TVec2 reverseDimension(FVec2 dim_pixels, TransformUnit unit) const;
 
+    /**
+     * @brief allows a widget to take ownership of this transform during construction
+     *
+     * should only be called once, and only by a `Widget`.
+     *
+     * @param new_owner widget to which this transform will belong
+     */
     void takeOwnership(std::weak_ptr<Widget_t> new_owner);
 };
 
@@ -231,86 +514,327 @@ enum WidgetInputMode
     INPUT_RECEIVE_IF_HOVERED,    ///< widget will always receive if the cursor is inside it
 };
 
+/**
+ * @brief describes the fundamental unit of the UI hierarchy, a generic widget with no visuals or behaviour
+ *
+ * should always be handled via a smart pointer. must only be initialised via the `Context::createWidget`
+ * method. this goes for all derived classes too! all meaningful `Widget` types derive from this class,
+ * using the virtual methods to provide visuals, sound, input behaviour, etc. no `Widget_t` derived class is
+ * allowed to use the constructor. bad things will happen.
+ */
 class Widget_t
 {
     friend class Context_t;
     friend struct Transform;
 
 private:
-    std::weak_ptr<Widget_t> weak_self;
-    std::weak_ptr<Context_t> owner;
-    bool is_constructed = false;
-    Transform transform;
-    bool enabled = true;
-    bool focused = false;
+    std::weak_ptr<Widget_t> weak_self; ///< self reference so transforms/widgets can know who we are
+    std::weak_ptr<Context_t> owner;    ///< overall context which owns this widget
+    bool is_constructed = false;       ///< if `false` the widget is in an invalid/incomplete state
+    Transform transform;               ///< manages position/size and hierarchy for us
+    bool enabled = true;               ///< if `true`, the widget is visible and receives input events
+    bool focused = false;              ///< if `true`, the widget is currently focused by keyboard input
 
 public:
     Widget_t& operator=(const Widget_t& other) = delete;
     Widget_t(const Widget_t& other)            = delete;
     virtual ~Widget_t();
 
+    /**
+     * @brief retrieves the UI context to which this widget belongs
+     *
+     * @returns owning UI context
+     */
     Context getContext() const;
+    /**
+     * @brief retrieves the transform object describing the position/size of the widget
+     *
+     * @returns const reference to the transform
+     */
     const Transform& getTransform() const;
+    /**
+     * @brief retrieves the transform object describing the position/size of the widget
+     *
+     * @returns reference to the transform
+     */
     Transform& getTransform();
 
+    /**
+     * @brief retrieves the parent widget above this one
+     *
+     * utility function; calls `Transform::getParent` internally.
+     *
+     * @returns parent widget, or `nullptr` if there is none
+     */
     Widget getParent() const;
+    /**
+     * @brief counts the child widgets below this one
+     *
+     * utility function; calls `Transform::countChildren` internally.
+     *
+     * @returns number of child widgets
+     */
     size_t countChildren() const;
+    /**
+     * @brief retrieves a child widget at a given index
+     *
+     * utility function; calls `Transform::getChild` internally.
+     *
+     * @param index index of the child to retrieve
+     * @returns child widget, or `nullptr` if the index was out of range
+     */
     Widget getChild(size_t index) const;
 
+    /**
+     * @brief moves the widget to be a child of the specified parent
+     *
+     * utility function; calls `Transform::setParent` internally.
+     *
+     * @param parent new parent widget to be adopted by, or `nullptr` to free us from the hierarchy
+     */
     void setParent(Widget parent);
+    /**
+     * @brief adds another widget as a child of the current widget
+     *
+     * utility function; calls `Transform::addChild` internally.
+     *
+     * @param child new widget to adopt
+     */
     void addChild(Widget child);
 
+    /**
+     * @brief queries if the widget is currently enabled
+     *
+     * if the widget is not enabled, it is ignored for input/focus purposes, and is expected to make itself
+     * invisible, kind of like a victorian child.
+     *
+     * @returns `true` if the widget is visible/active/enabled, or `false` if not
+     */
     bool isEnabled() const;
+    /**
+     * @brief toggles the widget's enabled state
+     *
+     * disabling the widget means it is hidden and becomes inactive for input/focus. calls `enabledChanged`
+     * if the value differs from the current state.
+     *
+     * @param new_state if `true` the widget will become enabled, otherwise it will become disabled
+     */
     void setEnabled(bool new_state);
+    /**
+     * @brief queries if the widget currently has keyboard focus
+     *
+     * @returns `true` if the widget is currently focused and receiving keyboard events, otherwise `false`
+     */
     bool isFocused() const;
 
 protected:
-    // child classes use this to set up their primitives, etc
+    /**
+     * @brief called to initialise the widget
+     *
+     * child classes must override this and do all of their initialisation here, such as creating
+     * primitives.
+     */
     virtual void construct();
     // TODO: void fromParams(...) {} // child classes construct from a bunch of arguments
     // TODO: virtual void fromNamedParams(std::map<std:string, type>) // used to mirror fromParams, but with
     // string names instead (for deserisation)
 
-    virtual void doUpdate(); // basic update code runs here
-    virtual void doRedraw(); // update primitives and ordering
+    /**
+     * @brief called once per frame
+     *
+     * child classes may override this to run code on hierarchy tick, but be wary of performance cost and
+     * whether it's actually needed (it probably isn't). execution order is top-down. this function runs
+     * after input processing but before redrawing.
+     */
+    virtual void doUpdate();
+    /**
+     * @brief called to re-order graphics primitives
+     *
+     * child classes should override this to reorder its primitives by calling
+     * `Primitive_t::commitOrdering`.
+     */
+    virtual void doRedraw();
 
-    // mouse button started being pressed down inside this widget
+    /**
+     * @brief called when the mouse button starts being pressed down within the widget
+     *
+     * child classes may override this to handle mouse-down events.
+     *
+     * @param button mouse button for which the event is happening
+     * @param local_position position within the widget where the event happened
+     */
     virtual void mousePressed(InputButton button, FVec2 local_position);
-    // mouse button released inside this widget
+    /**
+     * @brief called when the mouse button stops being pressed down within the widget
+     *
+     * child classes may override this to handle mouse-up events.
+     *
+     * @param button mouse button for which the event is happening
+     * @param local_position position within the widget where the event happened
+     */
     virtual void mouseReleased(InputButton button, FVec2 local_position);
-    // mouse button pressed and released inside the widget (may have moved in between)
+    /**
+     * @brief called when the mouse button is clicked (down then up) within the widget
+     *
+     * child classes may override this to handle mouse-click events.
+     *
+     * @param button mouse button for which the event is happening
+     * @param local_position position within the widget where the event happened
+     */
     virtual void mouseClicked(InputButton button, FVec2 local_position);
 
-    virtual void mouseEntered();          // mouse cursor moved into the widget this frame
-    virtual void mouseExited();           // mouse cursor moved out of the widget this frame
-    virtual void mouseMoved(FVec2 delta); // mouse cursor moved this frame
-    // mouse cursor moved while a button was down this frame
+    /**
+     * @brief called when the mouse enters the widget rectangle
+     *
+     * child classes may override this to handle mouse-enter events.
+     */
+    virtual void mouseEntered();
+    /**
+     * @brief called when the mouse exits the widget rectangle
+     *
+     * child classes may override this to handle mouse-exit events.
+     */
+    virtual void mouseExited();
+    /**
+     * @brief called when the mouse moved within the widget rectangle
+     *
+     * child classes may override this to handle mouse-moved events.
+     *
+     * @param delta movement distance this frame in pixels
+     */
+    virtual void mouseMoved(FVec2 delta);
+    /**
+     * @brief called when the mouse moved while pressed down within the widget rectangle
+     *
+     * child classes may override this to handle mouse-dragged events.
+     *
+     * @param delta movement distance this frame in pixels
+     * @param button mouse button currently held down
+     */
     virtual void mouseDragged(FVec2 delta, InputButton button);
+    /**
+     * @brief called when scroll-wheel within the widget rectangle
+     *
+     * child classes may override this to handle scroll events.
+     *
+     * @param delta scroll distance this frame in meaningless units
+     */
     virtual void scrollInput(FVec2 delta);
 
-    virtual void keyPressed(InputButton key);  // key started being pressed down with the widget focused
-    virtual void keyReleased(InputButton key); // key stopped being pressed down with the widget focused
-    virtual void keyRepeated(InputButton key); // key held/repeated with the widget focused
+    /**
+     * @brief called when a keyboard key starts being pressed down with the widget focused
+     *
+     * child classes may override this to handle key-down events. for accurate text input, `charInput`
+     * should be used instead.
+     *
+     * @param key keyboard key for which the event is happening
+     */
+    virtual void keyPressed(InputButton key);
+    /**
+     * @brief called when a keyboard key stops being pressed down with the widget focused
+     *
+     * child classes may override this to handle key-up events. for accurate text input, `charInput`
+     * should be used instead.
+     *
+     * @param key keyboard key for which the event is happening
+     */
+    virtual void keyReleased(InputButton key);
+    /**
+     * @brief called when a keyboard key is held down with the widget focused
+     *
+     * child classes may override this to handle key-repeat events. for accurate text input, `charInput`
+     * should be used instead.
+     *
+     * @param key keyboard key for which the event is happening
+     */
+    virtual void keyRepeated(InputButton key);
 
-    virtual void charInput(unsigned int character); // character input fired (use for typing/text entry)
+    /**
+     * @brief called when a text character is entered with the widget focused
+     *
+     * child classes may override this to handle text input events. text characters should be accurate to
+     * the actual symbols being pressed on the keyboard.
+     *
+     * @param character unicode character point which was entered
+     */
+    virtual void charInput(unsigned int character);
 
-    virtual void sizeChanged();    // called when the transform's size changes
-    virtual void enabledChanged(); // called when the widget's enabled state changes
-    virtual void focusedChanged(); // widget became/lost the primary focus of the UI heirarchy
+    /**
+     * @brief called when the size of the widget rectangle changes
+     *
+     * child classes may override this to modify primitives or other properties.
+     */
+    virtual void sizeChanged();
+    /**
+     * @brief called when the enabled state of the widget changes
+     *
+     * child classes should override this to hide their primitives.
+     */
+    virtual void enabledChanged();
+    /**
+     * @brief called when the widget gains or loses keyboard focus
+     *
+     * child classes may override this to change their appearance or play sounds.
+     */
+    virtual void focusedChanged();
 
+    /**
+     * @brief called to query the desired shape of the cursor when the mouse is inside the widget
+     *
+     * child classes may override this to request a specific cursor shape, including requesting different
+     * shapes depending on where the cursor is within the widget.
+     *
+     * @returns desired cursor shape
+     */
     virtual CursorShape getDesiredCursor();
+    /**
+     * @brief called to query if the widget is able to receive keyboard focus
+     *
+     * child classes may override this to specify whether they can be focused with the keyboard.
+     *
+     * @returns `true` if the widget should be focusable, or `false` if it should behave as a passive
+     * element
+     */
     virtual bool isFocusable();
+    /**
+     * @brief called to query if the widget will consume focus-advance input, such as pressing tab/shift+tab
+     *
+     * child classes may override this if they want to perform internal focus-advance behaviour, or receive
+     * tab input events, such as multi-line text components.
+     *
+     * @returns `true` if the widget wants to handle the focus event itself, or `false` to allow the
+     * `Context` to perform focus advance automatically
+     */
     virtual bool consumeFocusAdvance();
+    /**
+     * @brief called to query the input handling behaviour for the widget
+     *
+     * child classes may override this to specify how and when they want to receive input events.
+     *
+     * @returns enum describing the input behaviour for the widget
+     */
     virtual WidgetInputMode receivesInput();
     // TODO: arrange - preferred size, custom arrange
 
-    // child classes are not allowed to use this! the context/self will not have been specified yet!
+    /**
+     * **child classes are not permitted to override/use/declare constructors!** base initialisation will be
+     * incomplete at this stage. initialisation behaviour should instead be performed in the virtual
+     * `construct` method.
+     */
     Widget_t() = default;
 
 private:
-    // this has to be called by the owning context. the widget is not fully initialised until it has a
-    // self-pointer and an owning context. you will cause fuckies if a widget gets constructed without this
-    // being called
+    /**
+     * @brief internal function to finish setting up the widget
+     *
+     * assigns self pointer and context pointer from the `Context` which is creating us. this has to be
+     * called by the owning context. the widget is not fully initialised until it has a self-pointer and an
+     * owning context. you will cause fuckies if a widget somehow gets constructed without this being
+     * called.
+     *
+     * @param self weak self pointer which can be passed to children, transform, etc
+     * @param context UI context to which this widget belongs
+     */
     void finaliseInit(std::weak_ptr<Widget_t> self, std::weak_ptr<Context_t> context);
 };
 

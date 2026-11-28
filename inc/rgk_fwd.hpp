@@ -3,18 +3,18 @@
 #include <cstdint>
 #include <memory>
 
-namespace rgk
+namespace rgk ///< contains all types, functions, and constants for RGK
 {
 
 template<typename T> struct Vec2;
 template<typename T> struct Vec3;
 template<typename T> struct Vec4;
-typedef Vec2<int> IVec2;
-typedef Vec2<float> FVec2;
-typedef Vec3<float> FVec3;
-typedef Vec4<float> FVec4;
+typedef Vec2<int> IVec2;   ///< 2-component vector of integers
+typedef Vec2<float> FVec2; ///< 2-component vector of floats
+typedef Vec3<float> FVec3; ///< 3-component vector of floats
+typedef Vec4<float> FVec4; ///< 4-component vector of floats
 
-typedef uint32_t APIObject;
+typedef uint32_t APIObject; ///< generic API object handle abstraction
 
 /**
  * @defgroup graphics  graphics module
@@ -70,7 +70,7 @@ enum TransformArranger : uint8_t;
 enum TransformUnit : uint8_t;
 struct TransformDimension;
 struct Transform;
-typedef Vec2<struct TransformDimension> TVec2;
+typedef Vec2<struct TransformDimension> TVec2;  ///< 2-component vector of transform dimensions
 typedef std::shared_ptr<class Widget_t> Widget; ///< encapsulated base widget instance
 
 /**@}*/

@@ -657,6 +657,8 @@ private:
     Graphics_t(std::weak_ptr<Context_t> context);
 };
 
+///< @cond
+
 void makeSlicebox(Primitive& primitive, Texture atlas, uint32_t layer);
 void makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas, uint32_t layer);
 void makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas, uint32_t layer);
@@ -684,7 +686,31 @@ void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 co
 void makeImage(Primitive& primitive, Texture texture);
 void makeImage(Primitive& primitive, FVec4 tint, Texture texture);
 
+///< @endcond
+
+/**
+ * @brief decodes an alpha bitstream-compressed image into an RGBA8 image
+ *
+ * set bits in the bitstream correspond to { 255, 255, 255, 255 } pixels in the output, and unset bits
+ * correspond to { 0, 0, 0, 0 }.
+ *
+ * @param bitstream pointer to the raw bitstream data
+ * @param bitstream_length length of the bitstream data in 32-bit elements
+ * @param output pre-allocated buffer into which the result will be written
+ */
 void alphaBitstreamDecompress(const uint32_t* bitstream, size_t bitstream_length, uint8_t* output);
+/**
+ * @brief decodes a 2-plane grey-alpha RLE-compressed image into an RGBA8 image
+ *
+ * the image is encoded as two planes, a greyscale plane and an alpha plane. each one is stored as a series
+ * of 16-bit entries, where the first 8 bits represent the run length, and the seconds 8 bits represent the
+ * value.
+ *
+ * @param rle pointer to raw input data
+ * @param rle_grey_length length of the compressed greyscale plane in 32-bit elements
+ * @param rle_alpha_length length of the compressed alpha plane in 32-bit elements
+ * @param output pre-allocated buffer into which the result will be written
+ */
 void greyscaleAlphaRLEDecompress(const uint32_t* rle, size_t rle_grey_length, size_t rle_alpha_length,
     uint8_t* output);
 

@@ -5,3 +5,4 @@ art/generated
 *.png~
 perf.data*
 .doc
+.VSCodeCounter

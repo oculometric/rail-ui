@@ -50,7 +50,7 @@
     - internal matrix which is calculated by the component during arrange
     - primitives get a pointer to the internal matrix
 
-# milestone 2
+# milestone 2 (complete)
 - [x] clipboard read-write support
 - [x] complexity debug buffer, timing and debug counters
 - [x] 3D uv coordinates for 3D textures?
@@ -72,7 +72,7 @@
 - [x] clean up use of weak/raw ptrs
 - [x] documentation
 
-- [ ] widget system
+- [x] widget system
     - [x] fix heirarchy system with transform (ptrs, ownership)
     - create, destroy
     - mouse up, down, click, scroll, drag, move, enter, exit
@@ -82,7 +82,7 @@
     - set active, visible
     - child add, remove, list
     - get desired cursor
-    - [ ] documentation
+    - [x] documentation
     - [x] fix crash when destructing
     - [x] context needs to handle running input checks, draw re-ordering, etc
 

@@ -5,6 +5,8 @@
 
 using namespace rgk;
 
+///< @cond
+
 void Button_t::construct()
 {
     box = getContext()->getGraphics()->createPrimitive();
@@ -89,3 +91,5 @@ void Button_t::focusedChanged() { focuser->setVisible(isEnabled() && isFocused()
 CursorShape Button_t::getDesiredCursor() { return CURSOR_HAND; }
 
 bool Button_t::isFocusable() { return true; }
+
+///< @endcond

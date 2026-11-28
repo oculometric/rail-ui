@@ -7,6 +7,8 @@
 namespace rgk
 {
 
+///< @cond
+
 template<typename T> struct Vec2
 {
     union
@@ -366,5 +368,7 @@ inline bool doesIntersect(const FVec2& rect_a_base, const FVec2& rect_a_size, co
 
     return true;
 }
+
+///< @endcond
 
 } // namespace rgk

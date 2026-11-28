@@ -5,6 +5,8 @@
 
 using namespace rgk;
 
+///< @cond
+
 void Label_t::setText(const std::string& str)
 {
     makeText(text, str, { 0, 0, 0, 1 }, TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
@@ -32,3 +34,5 @@ void Label_t::sizeChanged()
 }
 
 void Label_t::enabledChanged() { text->setVisible(isEnabled()); }
+
+///< @endcond

@@ -2,6 +2,8 @@
 
 using namespace rgk;
 
+///< @cond
+
 void rgk::makeSlicebox(Primitive& primitive, Texture atlas, uint32_t layer)
 { makeSlicebox(primitive, BORDERS_ALL, { 1, 1, 1, 1 }, { 0, 0, 0, 0 }, atlas, layer); }
 
@@ -377,3 +379,5 @@ void rgk::makeImage(Primitive& primitive, FVec4 tint, Texture texture)
             return 1;
         });
 }
+
+///< @endcond

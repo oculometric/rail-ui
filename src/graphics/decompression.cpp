@@ -2,7 +2,6 @@
 
 using namespace rgk;
 
-// a 1-bit alpha-only input gets turned into an RGBA 32bpp alpha image
 void rgk::alphaBitstreamDecompress(const uint32_t* bitstream, size_t bitstream_length, uint8_t* output)
 {
     RGK_NEVER(bitstream == nullptr || output == nullptr,
@@ -27,7 +26,6 @@ void rgk::alphaBitstreamDecompress(const uint32_t* bitstream, size_t bitstream_l
     }
 }
 
-// 2 planes, a greyscale plane and an alpha plane. each is compressed as 16bpp (8 bit run, 8 bit value)
 void rgk::greyscaleAlphaRLEDecompress(const uint32_t* rle, size_t rle_grey_length, size_t rle_alpha_length,
     uint8_t* output)
 {
