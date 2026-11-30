@@ -335,10 +335,7 @@ struct CustomAtlas final
 
 struct PrimitiveData final
 {
-    FVec2 position         = { 0, 0 };       ///< desired base position of the primitive
-    FVec2 size             = { 32, 32 };     ///< desired overall size of the primitive
-    FVec4 blend_max_colour = { 1, 1, 1, 1 }; ///< multiplied against colour in the sampled texture
-    FVec4 blend_min_colour = { 0, 0, 0, 0 }; ///< multiplied against one-minus colour in the sampled texture
+private:
     union // TODO: the destruction AND ASSIGNMENT issue!
     {
         SimpleAtlas texture;
@@ -356,6 +353,31 @@ struct PrimitiveData final
         float line_thickness;
         std::string text;
     };
+    uint8_t using_atlas = 0;
+    bool using_text = false;
+
+public:
+    FVec2 position         = { 0, 0 };       ///< desired base position of the primitive
+    FVec2 size             = { 32, 32 };     ///< desired overall size of the primitive
+    FVec4 blend_max_colour = { 1, 1, 1, 1 }; ///< multiplied against colour in the sampled texture
+    FVec4 blend_min_colour = { 0, 0, 0, 0 }; ///< multiplied against one-minus colour in the sampled texture
+
+    // TODO: should ensure the right thing is constructed (if in the wrong mode, destroy string/atlas etc, init requested)
+    // TODO: const versions which dont modify, and return blank if in the wrong mode instead
+    SimpleAtlas& getSimpleAtlas();
+    GridAtlas& getGridAtlas();
+    CustomAtlas& getCustomAtlas();
+    BorderFlags& getBorderFlags();
+    TextFormat& getTextFormat();
+    uint16_t& getIconIndex();
+    float& getLineThickness();
+    std::string& getText();
+
+    // TODO: constructors and destructors
+    // TODO: move things around in the struct
+    PrimitiveData();
+    PrimitiveData operator=(const PrimitiveData& other);
+    ~PrimitiveData();
 };
 
 /**
