@@ -339,7 +339,7 @@ struct PrimitiveData final
     FVec2 size             = { 32, 32 };     ///< desired overall size of the primitive
     FVec4 blend_max_colour = { 1, 1, 1, 1 }; ///< multiplied against colour in the sampled texture
     FVec4 blend_min_colour = { 0, 0, 0, 0 }; ///< multiplied against one-minus colour in the sampled texture
-    union
+    union // TODO: the destruction AND ASSIGNMENT issue!
     {
         SimpleAtlas texture;
         GridAtlas grid_atlas;
@@ -721,6 +721,7 @@ private:
     Graphics_t(std::weak_ptr<Context_t> context);
 };
 
+// TODO: move these into graphics_t as static funcs
 /**
  * @brief decodes an alpha bitstream-compressed image into an RGBA8 image
  *
