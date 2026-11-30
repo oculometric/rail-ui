@@ -28,7 +28,9 @@ enum Align : uint8_t;
 enum TextFlags : uint8_t;
 struct Vertex;
 struct TextFormat;
-struct Atlas;
+struct GridAtlas;
+struct CustomAtlas;
+struct PrimitiveData;
 typedef std::shared_ptr<class Texture_t> Texture;     ///< encapsulated texture instance
 typedef std::shared_ptr<class QuadMesh_t> QuadMesh;   ///< encapsulated quad mesh instance
 typedef std::shared_ptr<class Primitive_t> Primitive; ///< encapsulated primitive instance

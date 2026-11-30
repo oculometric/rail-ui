@@ -129,8 +129,8 @@
         - consecutive primitives with the same texture get combined together into one mesh
         - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
     - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
-        - [ ] properties stored directly in the primitive (data-store, fixed size?)
-        - [ ] thus, more granular control of modified-in-place flag
+        - [x] properties stored directly in the primitive (data-store, fixed size?)
+        - [x] thus, more granular control of modified-in-place flag
     - [x] dirty flagging system for widgets/transforms/primitives
     - [x] multiple textures in the shader for fewer rebinds/draws?
 - [ ] missing features
@@ -150,6 +150,7 @@
 - [ ] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
 - [ ] focus recede crash
 - [ ] vector classes overhaul
+- [ ] documentation sweep mark 2
 
 # milestone 4
 - [ ] ui widgets
@@ -173,6 +174,7 @@
     - [ ] modifiable character dimension for transform
 - [ ] custom transform arrange behaviour overridden by widget
 - [ ] audio
+    - [ ] synthesiser...
 - [ ] C++ STL jettison! make it as standalone as possible
 - [ ] high-performance vulkan backend
 - [ ] CPU-only backend
@@ -181,3 +183,4 @@
 - [ ] move glfw out of the project
 - [ ] per-widget or per-primitive pixel-perfect flag
 - [ ] simple tools for creating selection (text and box), right click menus, and tooltips
+- [ ] pool-based allocation for primitives, shortcuts, etc

@@ -43,12 +43,13 @@ QuadMesh Graphics_t::createMesh() { return std::shared_ptr<QuadMesh_t>(new QuadM
 
 Texture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
 
-Atlas Graphics_t::getDefaultFontAtlas() const
+GridAtlas Graphics_t::getDefaultFontAtlas() const
 {
     return {
-        default_font_atlas, { 10, 18 },
-         {  8, 16 },
-         {  1,  1 }
+        { default_font_atlas,  0 },
+        {                 10, 18 },
+        {                  8, 16 },
+        {                  1,  1 }
     };
 }
 
@@ -184,8 +185,8 @@ void Graphics_t::render()
         Texture texture = colour_test_texture;
         Primitive prim  = allocated_primitives[i].lock();
         const FVec2 primitive_bounds_min =
-            (prim->transform_pointer ? (*prim->transform_pointer) : FVec2{ 0, 0 }) + prim->position;
-        const FVec2 primitive_bounds_size = prim->size;
+            (prim->transform_pointer ? (*prim->transform_pointer) : FVec2{ 0, 0 }) + prim->data.position;
+        const FVec2 primitive_bounds_size = prim->data.size;
         const bool intersection_test      = doesIntersect(FVec2{ 0, 0 },
             FVec2{ static_cast<float>(window_size.x), static_cast<float>(window_size.y) },
             primitive_bounds_min, primitive_bounds_size);

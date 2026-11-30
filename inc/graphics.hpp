@@ -227,6 +227,138 @@ enum PrimitiveModifyFlags : uint8_t
 };
 
 /**
+ * @brief enumerates bitflag toggles for slicebox borders
+ *
+ * a border being enabled means that it is shown, otherwise the border on that size is ignored and filled
+ * with material from the middle texture slice.
+ */
+enum BorderFlags : uint8_t
+{
+    BORDERS_ALL        = 0b1111, ///< all borders visible
+    BORDERS_NONE       = 0b0000, ///< center texture slice used for the whole quad
+    BORDERS_TOP        = 0b0001, ///< only the top border
+    BORDERS_BOTTOM     = 0b0010, ///< only the bottom border
+    BORDERS_HORIZONTAL = 0b0011, ///< only top and bottom borders
+    BORDERS_LEFT       = 0b0100, ///< only the left border
+    BORDERS_RIGHT      = 0b1000, ///< only the right border
+    BORDERS_VERTICAL   = 0b1100, ///< only left and right borders
+};
+
+///< @cond
+inline BorderFlags operator|(BorderFlags a, BorderFlags b)
+{ return static_cast<BorderFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+///< @endcond
+
+/**
+ * @brief enumerates alignment modes for text
+ *
+ * alignment is performed per-line when multiple lines are present. calculated alignment offset is snapped
+ * to the nearest whole pixel.
+ */
+enum Align : uint8_t
+{
+    ALIGN_LEFT,   ///< align the left-most character to the left side of the bounding box
+    ALIGN_CENTER, ///< align the center of the line to the center of the bounding box
+    ALIGN_RIGHT   ///< align the right-most character to the right side of the bounding box
+};
+
+/**
+ * @brief enumerates bitflag formatting options for text
+ */
+enum TextFlags : uint8_t
+{
+    TEXT_FLAGS_NONE          = 0,        ///< no special formatting
+    TEXT_FLAGS_ITALIC        = (1 << 0), ///< apply a skew effect to characters
+    TEXT_FLAGS_UNDERLINE     = (1 << 1), ///< show a horizontal line below each character
+    TEXT_FLAGS_STRIKETHROUGH = (1 << 2), ///< show a horizontal line through the center of each character
+    TEXT_FLAGS_BOLD          = (1 << 3), ///< use the bold text atlas
+    TEXT_FLAGS_WRAP          = (1 << 4), ///< wrap text horizontally according to the primitive width
+};
+
+///< @cond
+inline TextFlags operator|(TextFlags a, TextFlags b)
+{ return static_cast<TextFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+///< @endcond
+
+/**
+ * @brief describes formatting configuration for text
+ */
+struct TextFormat final
+{
+    float font_size    = 16.0f;           ///< character height in pixels
+    Align align        = ALIGN_LEFT;      ///< per-line horizontal alignment
+    TextFlags flags    = TEXT_FLAGS_NONE; ///< additional formatting options
+    float char_spacing = 1.0f;            ///< horizontal spacing between characters in pixels
+    float line_spacing = 1.0f;            ///< vertical spacing between lines in pixels
+};
+
+/**
+ * @brief a minimal description of texture and layer selection for rendering
+ */
+struct SimpleAtlas final
+{
+    Texture texture;     ///< texture to be bound during rendering
+    uint16_t base_layer; ///< base layer index of the atlas within the texture
+};
+
+/**
+ * @brief describes the layout of a grid-based texture atlas
+ *
+ * all values are measured in pixels. the pitch, size, and offset values allow for padding to be accounted
+ * for.
+ *
+ * for example an atlas with 8x16 elements arranged with 1 pixel of padding on all sides of each element
+ * would have:
+ * - grid pitch of 10x18 (8+1+1 x 16+1+1)
+ * - element size of 8x16
+ * - element offset of 1x1
+ */
+struct GridAtlas final
+{
+    SimpleAtlas texture;  ///< base atlas descriptor
+    IVec2 grid_pitch;     ///< offset from the top-left of one element to the next
+    IVec2 element_size;   ///< size of an element within a gridcell (excluding padding pixels)
+    IVec2 element_offset; ///< offset of an element within a gridcell
+};
+
+/**
+ * @brief describes the layout of a texture atlas with custom arrangement
+ *
+ * allows custom arrangement (by size and position) of numbered rectangular segments within the texture.
+ * useful for more complex atlassing tasks such as using icons of different sizes.
+ */
+struct CustomAtlas final
+{
+    SimpleAtlas texture;                        ///< base atlas descriptor
+    std::vector<std::pair<IVec2, IVec2>> rects; ///< offset and size of each rect in pixels
+};
+
+struct PrimitiveData final
+{
+    FVec2 position         = { 0, 0 };       ///< desired base position of the primitive
+    FVec2 size             = { 32, 32 };     ///< desired overall size of the primitive
+    FVec4 blend_max_colour = { 1, 1, 1, 1 }; ///< multiplied against colour in the sampled texture
+    FVec4 blend_min_colour = { 0, 0, 0, 0 }; ///< multiplied against one-minus colour in the sampled texture
+    union
+    {
+        SimpleAtlas texture;
+        GridAtlas grid_atlas;
+        CustomAtlas custom_atlas;
+    };
+    union
+    {
+        BorderFlags border_flags;
+        TextFormat text_format;
+    };
+    union
+    {
+        uint16_t icon_index = 0;
+        float line_thickness;
+        std::string text;
+    };
+};
+
+/**
  * @brief describes the simplest renderable object
  *
  * should always be handled via a smart pointer. constructed by calling `Graphics_t::createPrimitive`.
@@ -244,30 +376,21 @@ public:
      *
      * can be user specified, but has some specific behaviour requirements:
      * - must return the number of quads requested
-     * - should assign the texture parameter according to the texture desired for the resulting draw call;
-     * if left unmodified a default texture will be bound
      * - if the vertex buffer parameter is `nullptr`, the function must return immediately, returning the
      * number of quads desired; if vertex buffer is non-null it can be assumed that it has been sized
      * appropriately and you should write your quad/vertex data into it
-     * - the first vector parameter is the position property of the primitive
-     * - the second vector parameter is the size property of the primitive
      * - only one draw call will ever be generated by a single primitive
      *
      * example pseudocode:
      * @code
-     * specify the desired texture via parameter 1
-     * is parameter 2 nullptr?
+     * is parameter 1 nullptr?
      *     if yes, return the desired quad count
      *     if no continue
-     * write out all quads as sequences of four vertices to buffer described by parameter 2
-     * including applying the position (parameter 3) and possibly dependent on the size (parameter 4)
+     * write out all quads as sequences of four vertices to buffer described by parameter 1
+     * including applying the position and size (from parameter 2)
      * @endcode
      */
-    using GeometryGenerator = std::function<size_t(Texture&, Vertex*, FVec2, FVec2)>;
-
-public:
-    FVec2 position = { 0, 0 };   ///< desired base position of the primitive
-    FVec2 size     = { 32, 32 }; ///< desired overall size of the primitive
+    using GeometryGenerator = size_t (*)(Vertex*, const PrimitiveData&);
 
 private:
     std::weak_ptr<Graphics_t> owner;          ///< graphics context which owns this primitive
@@ -284,6 +407,7 @@ private:
     const FVec2* transform_pointer = nullptr; ///< pointer to a vec2 offset which will be used as the
                                               ///< world-space offset of the primitive's owner when
                                               ///< generating geometry; if `nullptr` this is ignored
+    PrimitiveData data;                       ///< primitive graphical configuration data
 
 public:
     Primitive_t& operator=(const Primitive_t&) = delete;
@@ -366,6 +490,32 @@ public:
      */
     PrimitiveModifyFlags getModificationFlags() const;
 
+    void setPosition(FVec2 local_position_pixels);
+    void setSize(FVec2 size_pixels);
+    void setRect(FVec2 local_position_pixels, FVec2 size_pixels);
+    void setTint(FVec4 tint);
+    void setBlend(FVec4 high_colour, FVec4 low_colour);
+
+    ///< @cond
+    void makeSlicebox(BorderFlags borders, SimpleAtlas atlas);
+    void makeSlicebox(FVec4 high_colour, FVec4 low_colour, BorderFlags borders, SimpleAtlas atlas);
+    // TODO: here with reimplementation
+    void makeText(const std::string& text, TextFormat format, GridAtlas atlas);
+    void makeText(FVec4 foreground, FVec4 background, const std::string& text, TextFormat format,
+        GridAtlas atlas);
+    void makeText(const std::string& text, TextFormat format, CustomAtlas atlas);
+    void makeText(FVec4 foreground, FVec4 background, const std::string& text, TextFormat format,
+        CustomAtlas atlas);
+    void makeIcon(size_t icon_index, GridAtlas atlas);
+    void makeIcon(FVec4 high_colour, FVec4 low_colour, size_t icon_index, GridAtlas atlas);
+    void makeIcon(size_t icon_index, CustomAtlas atlas);
+    void makeIcon(FVec4 high_colour, FVec4 low_colour, size_t icon_index, CustomAtlas atlas);
+    void makeLine(float thickness);
+    void makeLine(FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness);
+    void makeImage(SimpleAtlas texture);
+    void makeImage(FVec4 tint, SimpleAtlas texture);
+    ///< @endcond
+
 private:
     Primitive_t(std::weak_ptr<Graphics_t> context);
 
@@ -419,92 +569,6 @@ private:
      * @brief resets the primitive's modification flags
      */
     void resetModificationFlags();
-};
-
-/**
- * @brief enumerates bitflag toggles for slicebox borders
- *
- * a border being enabled means that it is shown, otherwise the border on that size is ignored and filled
- * with material from the middle texture slice.
- */
-enum BorderFlags : uint8_t
-{
-    BORDERS_ALL        = 0b1111, ///< all borders visible
-    BORDERS_NONE       = 0b0000, ///< center texture slice used for the whole quad
-    BORDERS_TOP        = 0b0001, ///< only the top border
-    BORDERS_BOTTOM     = 0b0010, ///< only the bottom border
-    BORDERS_HORIZONTAL = 0b0011, ///< only top and bottom borders
-    BORDERS_LEFT       = 0b0100, ///< only the left border
-    BORDERS_RIGHT      = 0b1000, ///< only the right border
-    BORDERS_VERTICAL   = 0b1100, ///< only left and right borders
-};
-
-///< @cond
-inline BorderFlags operator|(BorderFlags a, BorderFlags b)
-{ return static_cast<BorderFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
-///< @endcond
-
-/**
- * @brief enumerates alignment modes for text
- *
- * alignment is performed per-line when multiple lines are present. calculated alignment offset is snapped
- * to the nearest whole pixel.
- */
-enum Align : uint8_t
-{
-    ALIGN_LEFT,   ///< align the left-most character to the left side of the bounding box
-    ALIGN_CENTER, ///< align the center of the line to the center of the bounding box
-    ALIGN_RIGHT   ///< align the right-most character to the right side of the bounding box
-};
-
-/**
- * @brief enumerates bitflag formatting options for text
- */
-enum TextFlags : uint8_t
-{
-    TEXT_FLAGS_NONE          = 0,        ///< no special formatting
-    TEXT_FLAGS_ITALIC        = (1 << 0), ///< apply a skew effect to characters
-    TEXT_FLAGS_UNDERLINE     = (1 << 1), ///< show a horizontal line below each character
-    TEXT_FLAGS_STRIKETHROUGH = (1 << 2), ///< show a horizontal line through the center of each character
-    TEXT_FLAGS_BOLD          = (1 << 3), ///< use the bold text atlas
-    TEXT_FLAGS_WRAP          = (1 << 4), ///< wrap text horizontally according to the primitive width
-};
-
-///< @cond
-inline TextFlags operator|(TextFlags a, TextFlags b)
-{ return static_cast<TextFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
-///< @endcond
-
-/**
- * @brief describes formatting configuration for text
- */
-struct TextFormat final
-{
-    float font_size    = 16.0f;           ///< character height in pixels
-    Align align        = ALIGN_LEFT;      ///< per-line horizontal alignment
-    TextFlags flags    = TEXT_FLAGS_NONE; ///< additional formatting options
-    float char_spacing = 1.0f;            ///< horizontal spacing between characters in pixels
-    float line_spacing = 1.0f;            ///< vertical spacing between lines in pixels
-};
-
-/**
- * @brief describes the layout of a grid-based texture atlas
- *
- * all values are measured in pixels. the pitch, size, and offset values allow for padding to be accounted
- * for.
- *
- * for example an atlas with 8x16 elements arranged with 1 pixel of padding on all sides of each element
- * would have:
- * - grid pitch of 10x18 (8+1+1 x 16+1+1)
- * - element size of 8x16
- * - element offset of 1x1
- */
-struct Atlas final
-{
-    Texture texture;      ///< texture to be bound during rendering
-    IVec2 grid_pitch;     ///< offset from the top-left of one element to the next
-    IVec2 element_size;   ///< size of an element within a gridcell (excluding padding pixels)
-    IVec2 element_offset; ///< offset of an element within a gridcell
 };
 
 /**
@@ -609,7 +673,7 @@ public:
      *
      * @returns grid atlas which can be used for text rendering by primitives
      */
-    Atlas getDefaultFontAtlas() const;
+    GridAtlas getDefaultFontAtlas() const;
     /**
      * @brief retrieves the default icon atlas for rendering pictograms
      *
@@ -656,37 +720,6 @@ private:
 
     Graphics_t(std::weak_ptr<Context_t> context);
 };
-
-///< @cond
-
-void makeSlicebox(Primitive& primitive, Texture atlas, uint32_t layer);
-void makeSlicebox(Primitive& primitive, FVec4 tint, Texture atlas, uint32_t layer);
-void makeSlicebox(Primitive& primitive, BorderFlags borders, Texture atlas, uint32_t layer);
-void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 tint, Texture atlas, uint32_t layer);
-void makeSlicebox(Primitive& primitive, BorderFlags borders, FVec4 high_colour, FVec4 low_colour,
-    Texture atlas, uint32_t layer);
-
-void makeText(Primitive& primitive, const std::string& text, FVec4 colour, Atlas atlas);
-void makeText(Primitive& primitive, const std::string& text, FVec4 colour, TextFormat format, Atlas atlas);
-void makeText(Primitive& primitive, const std::string& text, FVec4 foreground, FVec4 background,
-    TextFormat format, Atlas atlas);
-void makeText(Primitive& primitive, const char* text, FVec4 foreground, FVec4 background, TextFormat format,
-    Atlas atlas);
-
-void makeIcon(Primitive& primitive, size_t icon_index, Atlas atlas, uint32_t layer);
-void makeIcon(Primitive& primitive, size_t icon_index, FVec4 tint, Atlas atlas, uint32_t layer);
-void makeIcon(Primitive& primitive, size_t icon_index, FVec4 high_colour, FVec4 low_colour, Atlas atlas,
-    uint32_t layer);
-void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 tint, Texture atlas, uint32_t layer);
-void makeIcon(Primitive& primitive, FVec2 uv_min, FVec2 uv_max, FVec4 high_colour, FVec4 low_colour,
-    Texture atlas, uint32_t layer);
-
-void makeLine(Primitive& primitive, FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness);
-
-void makeImage(Primitive& primitive, Texture texture);
-void makeImage(Primitive& primitive, FVec4 tint, Texture texture);
-
-///< @endcond
 
 /**
  * @brief decodes an alpha bitstream-compressed image into an RGBA8 image

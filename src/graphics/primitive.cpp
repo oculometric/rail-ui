@@ -8,41 +8,6 @@ Primitive_t::Primitive_t(std::weak_ptr<Graphics_t> context)
 {
     owner = context;
     commitOrdering();
-    setGenerator(
-        [](Texture& texture, Vertex* vbuffer, FVec2 pos, FVec2 sz) -> size_t
-        {
-            if (!vbuffer) return 1;
-
-            vbuffer[0] = {
-                { pos.x, pos.y,    0,    0 },
-                {     1,     1,    1,    1 },
-                {     0,     0,    0,    0 },
-                {     0,     0, sz.x, sz.y }
-            };
-
-            vbuffer[1] = {
-                { pos.x + sz.x, pos.y,    0,    0 },
-                {            1,     1,    1,    1 },
-                {            0,     0,    0,    0 },
-                {            1,     0, sz.x, sz.y }
-            };
-
-            vbuffer[2] = {
-                { pos.x, pos.y + sz.y,    0,    0 },
-                {     1,            1,    1,    1 },
-                {     0,            0,    0,    0 },
-                {     0,            1, sz.x, sz.y }
-            };
-
-            vbuffer[3] = {
-                { pos.x + sz.x, pos.y + sz.y,    0,    0 },
-                {            1,            1,    1,    1 },
-                {            0,            0,    0,    0 },
-                {            1,            1, sz.x, sz.y }
-            };
-
-            return 1;
-        });
 }
 
 Primitive_t::~Primitive_t()
@@ -87,6 +52,7 @@ void Primitive_t::setTransform(const FVec2* transform_ptr)
 
 void Primitive_t::setGenerator(GeometryGenerator generator)
 {
+    if (geometry_generator == generator) return;
     geometry_generator = generator;
     setParamsChangedFlag();
 }
@@ -117,11 +83,44 @@ void Primitive_t::setOrderChangedFlag()
 
 PrimitiveModifyFlags Primitive_t::getModificationFlags() const { return modifications; }
 
+void Primitive_t::setPosition(FVec2 local_position_pixels)
+{
+    if (data.position == local_position_pixels) return;
+    data.position = local_position_pixels;
+    setParamsChangedFlag();
+}
+
+void Primitive_t::setSize(FVec2 size_pixels)
+{
+    if (data.size == size_pixels) return;
+    data.size = size_pixels;
+    setParamsChangedFlag();
+}
+
+void Primitive_t::setRect(FVec2 local_position_pixels, FVec2 size_pixels)
+{
+    setPosition(local_position_pixels);
+    setSize(size_pixels);
+}
+
+void Primitive_t::setTint(FVec4 tint) { setBlend(tint, { 0, 0, 0, 0 }); }
+
+void Primitive_t::setBlend(FVec4 high_colour, FVec4 low_colour)
+{
+    if (data.blend_max_colour == high_colour && data.blend_min_colour == low_colour) return;
+    data.blend_max_colour = high_colour;
+    data.blend_min_colour = low_colour;
+    setParamsChangedFlag();
+}
+
 size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, bool snap)
 {
     if (!geometry_generator) return 0;
 
-    size_t count = geometry_generator(texture, visible ? buffer : nullptr, position, size);
+    texture = data.texture.texture;
+
+    size_t count = 0;
+    if (geometry_generator) count = geometry_generator(visible ? buffer : nullptr, data);
 
     if (!buffer)
     {
