@@ -77,9 +77,12 @@ int main()
         rgk::Shortcut s4 = c->getInput()->createShortcut();
         bool a           = true;
         bool b           = true;
+        bool cc           = true;
         s4->configure('A', rgk::MODIFIER_NONE, [&]() { panel->setEnabled(a = !a); });
         rgk::Shortcut s5 = c->getInput()->createShortcut();
         s5->configure('B', rgk::MODIFIER_NONE, [&]() { b3->setEnabled(b = !b); });
+        rgk::Shortcut s6 = c->getInput()->createShortcut();
+        s6->configure('C', rgk::MODIFIER_NONE, [&]() { panel->getParent()->setEnabled(cc = !cc); });
 
         // auto fake  = c->createWidget<float>();
         // auto fake2 = c->createWidget<std::shared_ptr<float>>();

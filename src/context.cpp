@@ -385,14 +385,15 @@ void Context_t::doWidgetUpdate()
         }
         else
         {
-            if (chr.isUnicodeEvent() && focused_widget.lock())
+            if (chr.isUnicodeEvent() && focused_widget.lock() && focused_widget.lock()->isEnabled())
                 focused_widget.lock()->charInput(static_cast<unsigned int>(chr.key.value));
             else
             {
                 bool consumed_by_advance = false;
                 if (chr.key.value == KEY_TAB && (chr.isPressed() || chr.isRepeating()))
                 {
-                    if (!focused_widget.lock() || !focused_widget.lock()->consumeFocusAdvance())
+                    if (!focused_widget.lock() || !focused_widget.lock()->isEnabled() ||
+                        !focused_widget.lock()->consumeFocusAdvance())
                     {
                         consumed_by_advance = true;
                         if (chr.modifiers & MODIFIER_SHIFT) recedeFocus();
@@ -401,7 +402,7 @@ void Context_t::doWidgetUpdate()
                     }
                 }
 
-                if (!consumed_by_advance && focused_widget.lock())
+                if (!consumed_by_advance && focused_widget.lock() && focused_widget.lock()->isEnabled())
                 {
                     if (chr.isPressed()) focused_widget.lock()->keyPressed(chr.key);
                     else if (chr.isRepeating())

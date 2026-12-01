@@ -130,6 +130,7 @@
 - [x] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
 
 - [x] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
+    - [x] what about input events for an already focused (now disabled) widget
     - [ ] also focus advance/recede/makefocus needs to respect enabled-ness
 - [ ] shortcut key should not matter upper or lowercase
 - [ ] focus recede crash
