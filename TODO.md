@@ -132,7 +132,7 @@
 - [x] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
     - [x] what about input events for an already focused (now disabled) widget
     - [x] also focus advance/recede/makefocus needs to respect enabled-ness
-- [ ] shortcut key should not matter upper or lowercase
+- [x] shortcut key should not matter upper or lowercase
 - [x] focus recede crash
 - [ ] focus advance/recede still has issues
     - [ ] advance focus can't step to direct children

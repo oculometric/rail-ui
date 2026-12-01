@@ -15,6 +15,13 @@ bool InputButton::isTextKey() const { return value >= '!' && value <= '~'; }
 
 bool InputButton::isMouseButton() const { return value >= MOUSE_LEFT && value <= MOUSE_8; }
 
+InputButton InputButton::uppercase() const
+{
+    if (value >= 'a' && value <= 'z')
+        return value - ('a' - 'A');
+    return *this;
+}
+
 bool InputEvent::isValid() const { return key.value != KEY_NONE; }
 
 bool InputEvent::isPressed() const { return modifiers & MODIFIER_PRESSED; }

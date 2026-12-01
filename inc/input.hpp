@@ -166,6 +166,12 @@ struct InputButton
      * @returns `true` if the value is a mouse button, otherwise `false`
      */
     bool isMouseButton() const;
+    /**
+     * @brief generates an uppercased version of the key
+     *
+     * @returns uppercase version if the event was an alphabetic key, or the existing event
+     */
+    InputButton uppercase() const;
 };
 
 /**

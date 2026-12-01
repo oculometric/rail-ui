@@ -19,7 +19,7 @@ Shortcut_t::~Shortcut_t()
 void Shortcut_t::configure(InputButton trigger, InputModifier mods, std::function<void()> callback_func,
     std::function<bool()> condition)
 {
-    trigger_key       = trigger;
+    trigger_key       = trigger.uppercase();
     trigger_mods      = mods & ~(InputModifier::MODIFIER_PRESSED | InputModifier::MODIFIER_HELD);
     callback          = callback_func;
     trigger_condition = condition;
@@ -27,7 +27,7 @@ void Shortcut_t::configure(InputButton trigger, InputModifier mods, std::functio
 
 void Shortcut_t::setTrigger(InputButton trigger, InputModifier mods)
 {
-    trigger_key  = trigger;
+    trigger_key  = trigger.uppercase();
     trigger_mods = mods & ~(InputModifier::MODIFIER_PRESSED | InputModifier::MODIFIER_HELD);
 }
 

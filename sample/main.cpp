@@ -47,7 +47,7 @@ int main()
             });
 
         rgk::Shortcut s2 = c->getInput()->createShortcut();
-        s->configure('D', rgk::MODIFIER_ALT,
+        s->configure('d', rgk::MODIFIER_ALT,
             [&]() { c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view); });
 
         rgk::Shortcut s3 = c->getInput()->createShortcut();
