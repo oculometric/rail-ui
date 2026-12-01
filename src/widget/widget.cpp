@@ -36,13 +36,41 @@ void Widget_t::setParent(Widget parent) { getTransform().setParent(parent); }
 
 void Widget_t::addChild(Widget child) { getTransform().addChild(child); }
 
-bool Widget_t::isEnabled() const { return enabled; }
+bool Widget_t::isEnabled() const { return enabled == 0b11; }
 
 void Widget_t::setEnabled(bool new_state)
 {
-    if (enabled == new_state) return;
-    enabled = new_state;
-    if (is_constructed) enabledChanged();
+    const bool old_enabled = isEnabled();
+    if (new_state) enabled |= 0b01;
+    else
+        enabled &= ~0b01;
+    const bool new_enabled = isEnabled();
+
+    if (old_enabled != new_enabled)
+    {
+        if (is_constructed) enabledChanged();
+        std::queue<Widget> update_queue;
+        for (size_t child_index = 0; child_index < countChildren(); ++child_index)
+            update_queue.push(getChild(child_index));
+
+        while (!update_queue.empty())
+        {
+            Widget c = update_queue.front();
+            update_queue.pop();
+            const bool c_old_state      = c->isEnabled();
+            const bool c_parent_enabled = c->getParent()->isEnabled();
+            if (c_parent_enabled) c->enabled |= 0b10;
+            else
+                c->enabled &= ~0b10;
+            const bool c_new_state = c->isEnabled();
+            if (c_old_state != c_new_state)
+            {
+                if (c->is_constructed) c->enabledChanged();
+                for (size_t child_index = 0; child_index < c->countChildren(); ++child_index)
+                    update_queue.push(c->getChild(child_index));
+            }
+        }
+    }
 }
 
 bool Widget_t::isFocused() const { return focused; }

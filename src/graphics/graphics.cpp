@@ -250,6 +250,7 @@ void Graphics_t::render()
         {
             it->quad_count += (it + 1)->quad_count;
             it = draws.erase(it + 1);
+            if (it == draws.end()) break;
         }
         else
             ++it;

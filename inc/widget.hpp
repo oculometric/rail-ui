@@ -532,8 +532,9 @@ private:
     std::weak_ptr<Context_t> owner;    ///< overall context which owns this widget
     bool is_constructed = false;       ///< if `false` the widget is in an invalid/incomplete state
     Transform transform;               ///< manages position/size and hierarchy for us
-    bool enabled = true;               ///< if `true`, the widget is visible and receives input events
-    bool focused = false;              ///< if `true`, the widget is currently focused by keyboard input
+    uint8_t enabled = 0b11;            ///< if the widget is visible and receives input events; first bit
+                                       ///< means self enabled, second bit means parent enabled
+    bool focused    = false;           ///< if `true`, the widget is currently focused by keyboard input
 
 public:
     Widget_t& operator=(const Widget_t& other) = delete;

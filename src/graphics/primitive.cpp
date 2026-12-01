@@ -165,6 +165,8 @@ Texture PrimitiveData::getTexture() const
         return grid_atlas.texture.texture;
     else if (using_atlas == 2)
         return custom_atlas.texture.texture;
+    RGK_NEVER(true, "atlas mode for rgk::PrimitiveData was invalid, this likely indicates heap corruption")
+    return nullptr;
 }
 
 Primitive_t::Primitive_t(std::weak_ptr<Graphics_t> context)
@@ -280,26 +282,24 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, 
 {
     if (!geometry_generator) return 0;
 
-    texture = data.getTexture();
+    if (data.getTexture()) texture = data.getTexture();
 
     size_t count = 0;
     if (geometry_generator) count = geometry_generator(visible ? buffer : nullptr, data);
 
-    if (!buffer)
+    if (count != last_known_quad_count)
     {
-        FVec2 offset = transform_pointer ? (*transform_pointer) : FVec2{ 0, 0 };
-        if (count != last_known_quad_count)
-        {
-            last_known_quad_count = count;
-            setQuadCountChangedFlag();
-        }
-        if (offset != last_known_offset)
-        {
-            last_known_offset = offset;
-            setParamsChangedFlag();
-        }
-        return count;
+        last_known_quad_count = count;
+        setQuadCountChangedFlag();
     }
+    const FVec2 offset = transform_pointer ? (*transform_pointer) : FVec2{ 0, 0 };
+    if (offset != last_known_offset)
+    {
+        last_known_offset = offset;
+        setParamsChangedFlag();
+    }
+
+    if (!buffer) { return count; }
     if (!visible)
     {
         for (size_t i = 0; i < count * 4; ++i) buffer[i].position_and_flags.xy(FVec2{ -1e5, -1e5 });
@@ -367,10 +367,9 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, 
         buffer[i + 3].position_and_flags.z = z;
     }
 
-    FVec2 transform = transform_pointer ? *transform_pointer : FVec2{ 0, 0 };
     for (size_t i = 0; i < count * 4; ++i)
     {
-        buffer[i].position_and_flags += { transform.x, transform.y, 0, 0 };
+        buffer[i].position_and_flags += { offset.x, offset.y, 0, 0 };
         if (snap) buffer[i].position_and_flags.xy(buffer[i].position_and_flags.xy().round());
     }
 

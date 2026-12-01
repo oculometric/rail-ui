@@ -93,16 +93,10 @@
 # milestone 3
 - [x] make sure we can disable metrics entirely
 - [x] recede focus is not quite working
+- [x] that framerate limiter sucks.
 - [x] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
-- [ ] fix serious issues on Windows
-    - [ ] locking up the entire OS (huh?)
-    - [x] compile issues
-    - [x] generated atlas linkage issue
-    - [ ] warnings
 - [x] move source files around a bit
-
-- [ ] README.md
-- [ ] optimisations
+- [x] optimisations
     - [x] front-to-back rendering
         - primtives could be rendered in reverse order with a rasteriser config which clips all pixels already written to
         - would not work for transparency though....
@@ -133,22 +127,30 @@
         - [x] thus, more granular control of modified-in-place flag
     - [x] dirty flagging system for widgets/transforms/primitives
     - [x] multiple textures in the shader for fewer rebinds/draws?
+- [x] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
+
+- [x] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
+    - [ ] also focus advance/recede/makefocus needs to respect enabled-ness
+- [ ] shortcut key should not matter upper or lowercase
+- [ ] focus recede crash
+- [ ] fix serious issues on Windows
+    - [ ] locking up the entire OS (huh?)
+    - [x] compile issues
+    - [x] generated atlas linkage issue
+    - [ ] warnings
+- [ ] README.md
 - [ ] missing features
-    - [ ] rounded line support? more advanced line support?
-    - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
     - [x] transform transformation functions (translate, etc)
     - [x] easy transform construction
     - [x] implement pixel-snapping ability for primitives
     - [x] widget improvements & extensions
+    - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
     - [ ] respect widget input handling preferences properly
+    - [ ] rounded line support? more advanced line support?
+
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 - [ ] default icon pack
-- [x] that framerate limiter sucks.
 - [ ] metrics as their own window
-- [ ] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
-    - [ ] also focus advance/recede/makefocus needs to respect this
-- [x] transparency detection for front-to-back needs support for the colours being applied (to determine if it really is an opaque pass or not)
-- [ ] focus recede crash
 - [ ] vector classes overhaul
 - [ ] documentation sweep mark 2
 
