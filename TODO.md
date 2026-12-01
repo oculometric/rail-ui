@@ -131,9 +131,13 @@
 
 - [x] set enabled needs to act as part of the heirarchy (i.e. all child widgets also hide and stop receiving input)
     - [x] what about input events for an already focused (now disabled) widget
-    - [ ] also focus advance/recede/makefocus needs to respect enabled-ness
+    - [x] also focus advance/recede/makefocus needs to respect enabled-ness
 - [ ] shortcut key should not matter upper or lowercase
-- [ ] focus recede crash
+- [x] focus recede crash
+- [ ] focus advance/recede still has issues
+    - [ ] advance focus can't step to direct children
+    - [ ] recede focus skips parent
+    - [ ] recede focus can't step back from the last item in the tree when the tree has no other top-level focusables
 - [ ] fix serious issues on Windows
     - [ ] locking up the entire OS (huh?)
     - [x] compile issues

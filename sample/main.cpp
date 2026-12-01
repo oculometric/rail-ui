@@ -57,6 +57,10 @@ int main()
         // rgk::Button b = c->createWidget<rgk::Button>();
         // b->getTransform().configure(rgk::pixels(50, 50), rgk::chars(20, 2));
 
+        rgk::Button b0     = c->createWidget<rgk::Button>();
+        b0->getTransform() = rgk::Transform::make(rgk::pixels(0, 0),
+            { rgk::percent(50.0f), rgk::chars(10) }, rgk::ANCHOR_TOP_CENTER, rgk::ANCHOR_TOP_CENTER);
+
         rgk::Widget panel = c->createWidget<rgk::Widget>();
         panel->getTransform().configure(rgk::pixels(0, 0), rgk::chars(20, 8), rgk::ANCHOR_MIDDLE_RIGHT,
             rgk::ANCHOR_TOP_RIGHT);
@@ -69,6 +73,21 @@ int main()
         b4->getTransform().setParent(panel);
         b4->getTransform().setSize(rgk::chars(20, 2));
         b4->getTransform().setPosition(rgk::chars(0, 2));
+
+        rgk::Button b5 = c->createWidget<rgk::Button>();
+        b5->getTransform().setParent(panel);
+        b5->getTransform().setSize(rgk::chars(20, 2));
+        b5->getTransform().setPosition(rgk::chars(0, 4));
+
+        rgk::Button b6 = c->createWidget<rgk::Button>();
+        b6->getTransform().setParent(b5);
+        b6->getTransform().setSize(rgk::chars(10, 2));
+        b6->getTransform().setPosition(rgk::chars(0, 1));
+
+        rgk::Button b7 = c->createWidget<rgk::Button>();
+        b7->getTransform().setParent(b5);
+        b7->getTransform().setSize(rgk::chars(10, 2));
+        b7->getTransform().setPosition(rgk::chars(10, 1));
 
         rgk::Button b2     = c->createWidget<rgk::Button>();
         b2->getTransform() = rgk::Transform::make(rgk::pixels(0, 0),

@@ -506,7 +506,7 @@ void Context_t::advanceFocus()
 
         Widget current = traversal_parent->getChild(static_cast<size_t>(traversal_target));
         // if we've arrived at a focusable widget, we have found our target
-        if (current->isFocusable())
+        if (current->isFocusable() && current->isEnabled())
         {
             makeFocus(current);
             return;
@@ -624,14 +624,14 @@ void Context_t::recedeFocus()
 
         Widget current = traversal_parent->getChild(static_cast<size_t>(traversal_target));
         // if we've arrived at a focusable widget, we have found our target
-        if (current->isFocusable())
+        if (current->isFocusable() && current->isEnabled())
         {
             makeFocus(current);
             return;
         }
 
         // otherwise, traverse to the next sibling
-        ++traversal_target;
+        --traversal_target;
     }
 }
 
