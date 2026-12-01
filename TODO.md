@@ -96,7 +96,7 @@
 - [x] add some assertions for stuff that should never happen (not being able to find a parent/owner/shortcut/primitive)
 - [ ] fix serious issues on Windows
     - [ ] locking up the entire OS (huh?)
-    - [ ] compile issues
+    - [x] compile issues
     - [x] generated atlas linkage issue
     - [ ] warnings
 - [x] move source files around a bit

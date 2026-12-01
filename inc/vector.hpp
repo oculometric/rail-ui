@@ -9,6 +9,30 @@ namespace rgk
 
 ///< @cond
 
+inline float sqrt(float f)
+{
+#if _WIN32
+    return ::sqrt(f);
+#else
+    return std::sqrt(f);
+#endif
+}
+
+inline float abs(float f) { return std::abs(f); }
+
+inline float round(float f)
+{
+#if _WIN32
+    return ::round(f);
+#else
+    return std::round(f);
+#endif
+}
+
+inline float min(float a, float b) { return std::min(a, b); }
+
+inline float max(float a, float b) { return std::max(a, b); }
+
 template<typename T> struct Vec2
 {
     union
@@ -85,17 +109,15 @@ template<typename T> struct Vec2
         y /= other;
         return *this;
     }
-    inline Vec2 min(const Vec2& other)
-    { return { (x < other.x) ? x : other.x, (y < other.y) ? y : other.y }; }
-    inline Vec2 max(const Vec2& other)
-    { return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y }; }
+    inline Vec2 min(const Vec2& other) { return { rgk::min(x, other.x), rgk::min(y, other.y) }; }
+    inline Vec2 max(const Vec2& other) { return { rgk::max(x, other.x), rgk::max(y, other.y) }; }
     inline Vec2 clamp(const Vec2& minimum, const Vec2& maximum) { return min(maximum).max(minimum); }
-    inline Vec2 abs() { return { std::abs(x), std::abs(y) }; }
-    inline T length() { return std::sqrt((x * x) + (y * y)); }
+    inline Vec2 abs() { return { rgk::abs(x), rgk::abs(y) }; }
+    inline T length() { return rgk::sqrt((x * x) + (y * y)); }
     inline Vec2 normalise() { return FVec2{ x, y } / length(); }
     inline bool operator==(const Vec2& other) const { return (*this - other).length() <= 0; }
     inline bool operator!=(const Vec2& other) const { return !(*this == other); }
-    inline Vec2 round() { return Vec2{ std::round(x), std::round(y) }; }
+    inline Vec2 round() { return Vec2{ rgk::round(x), rgk::round(y) }; }
 };
 
 template<typename T> struct Vec3
@@ -193,11 +215,11 @@ template<typename T> struct Vec3
         return *this;
     }
     inline Vec3 min(const Vec3& other)
-    { return { (x < other.x) ? x : other.x, (y < other.y) ? y : other.y, (z < other.z) ? z : other.z }; }
+    { return { rgk::min(x, other.x), rgk::min(y, other.y), rgk::min(z, other.z) }; }
     inline Vec3 max(const Vec3& other)
-    { return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y, (z > other.z) ? z : other.z }; }
+    { return { rgk::max(x, other.x), rgk::max(y, other.y), rgk::max(z, other.z) }; }
     inline Vec3 clamp(const Vec3& minimum, const Vec3& maximum) { return min(maximum).max(minimum); }
-    inline Vec3 abs() { return { std::abs(x), std::abs(y), std::abs(z) }; }
+    inline Vec3 abs() { return { rgk::abs(x), rgk::abs(y), rgk::abs(z) }; }
     inline bool operator==(const Vec3& other) const { return (*this - other).length() <= 0; }
     inline bool operator!=(const Vec3& other) const { return !(*this == other); }
 };
@@ -315,17 +337,11 @@ template<typename T> struct Vec4
         return *this;
     }
     inline Vec4 min(const Vec4& other)
-    {
-        return { (x < other.x) ? x : other.x, (y < other.y) ? y : other.y, (z < other.z) ? z : other.z,
-            (w < other.w) ? w : other.w };
-    }
+    { return { rgk::min(x, other.x), rgk::min(y, other.y), rgk::min(z, other.z), rgk::min(w, other.w) }; }
     inline Vec4 max(const Vec4& other)
-    {
-        return { (x > other.x) ? x : other.x, (y > other.y) ? y : other.y, (z > other.z) ? z : other.z,
-            (w > other.w) ? w : other.w };
-    }
+    { return { rgk::max(x, other.x), rgk::max(y, other.y), rgk::max(z, other.z), rgk::max(w, other.w) }; }
     inline Vec4 clamp(const Vec4& minimum, const Vec4& maximum) { return min(maximum).max(minimum); }
-    inline Vec4 abs() { return { std::abs(x), std::abs(y), std::abs(z), std::abs(w) }; }
+    inline Vec4 abs() { return { rgk::abs(x), rgk::abs(y), rgk::abs(z), rgk::abs(w) }; }
 
     inline Vec2<T> xy() { return { x, y }; }
     inline Vec2<T> xy(Vec2<T> v)
@@ -348,7 +364,7 @@ template<typename T> struct Vec4
         w = v.y;
         return v;
     }
-    inline T length() { return std::sqrt((x * x) + (y * y) + (z * z) + (w * w)); }
+    inline T length() { return rgk::sqrt((x * x) + (y * y) + (z * z) + (w * w)); }
     inline bool operator==(const Vec4& other) const { return (*this - other).length() <= 0; }
     inline bool operator!=(const Vec4& other) const { return !(*this == other); }
 };

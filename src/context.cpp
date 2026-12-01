@@ -191,11 +191,15 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
     {
         // initialise OpenGL
         glfwMakeContextCurrent(window);
+#if !_WIN32
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wcast-function-type-strict"
+#endif
         if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
             RGK_NEVER(true, "failed to initialize GLAD")
+#if !_WIN32
 #pragma clang diagnostic pop
+#endif
     }
 }
 
