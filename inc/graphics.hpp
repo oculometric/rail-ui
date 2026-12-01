@@ -333,10 +333,23 @@ struct CustomAtlas final
     std::vector<std::pair<IVec2, IVec2>> rects; ///< offset and size of each rect in pixels
 };
 
+/**
+ * @brief stores generator parameter data for `Primitive_t`
+ *
+ * contains some generator-specific parameters, which although it might look jank, reduces the amount of
+ * work we have to do in regard to re-generating primitives significantly (and allows me to eliminate
+ * lambdas from the basic types and avoid needless allocation).
+ */
 struct PrimitiveData final
 {
+public:
+    FVec2 position         = { 0, 0 };       ///< desired base position of the primitive
+    FVec2 size             = { 32, 32 };     ///< desired overall size of the primitive
+    FVec4 blend_max_colour = { 1, 1, 1, 1 }; ///< multiplied against colour in the sampled texture
+    FVec4 blend_min_colour = { 0, 0, 0, 0 }; ///< multiplied against one-minus colour in the sampled texture
+
 private:
-    union // TODO: the destruction AND ASSIGNMENT issue!
+    union
     {
         SimpleAtlas texture;
         GridAtlas grid_atlas;
@@ -354,30 +367,33 @@ private:
         std::string text;
     };
     uint8_t using_atlas = 0;
-    bool using_text = false;
+    bool using_text     = false;
 
 public:
-    FVec2 position         = { 0, 0 };       ///< desired base position of the primitive
-    FVec2 size             = { 32, 32 };     ///< desired overall size of the primitive
-    FVec4 blend_max_colour = { 1, 1, 1, 1 }; ///< multiplied against colour in the sampled texture
-    FVec4 blend_min_colour = { 0, 0, 0, 0 }; ///< multiplied against one-minus colour in the sampled texture
-
-    // TODO: should ensure the right thing is constructed (if in the wrong mode, destroy string/atlas etc, init requested)
-    // TODO: const versions which dont modify, and return blank if in the wrong mode instead
-    SimpleAtlas& getSimpleAtlas();
-    GridAtlas& getGridAtlas();
-    CustomAtlas& getCustomAtlas();
-    BorderFlags& getBorderFlags();
-    TextFormat& getTextFormat();
-    uint16_t& getIconIndex();
-    float& getLineThickness();
-    std::string& getText();
-
     // TODO: constructors and destructors
-    // TODO: move things around in the struct
     PrimitiveData();
     PrimitiveData operator=(const PrimitiveData& other);
     ~PrimitiveData();
+
+    // TODO: should ensure the right thing is constructed (if in the wrong mode, destroy string/atlas etc,
+    // init requested)
+    // TODO: const versions which dont modify, and return blank if in the wrong mode instead
+    SimpleAtlas& getSimpleAtlas();
+    SimpleAtlas getSimpleAtlas() const;
+    GridAtlas& getGridAtlas();
+    GridAtlas getGridAtlas() const;
+    CustomAtlas& getCustomAtlas();
+    CustomAtlas getCustomAtlas() const;
+    BorderFlags& getBorderFlags();
+    BorderFlags getBorderFlags() const;
+    TextFormat& getTextFormat();
+    TextFormat getTextFormat() const;
+    uint16_t& getIconIndex();
+    uint16_t getIconIndex() const;
+    float& getLineThickness();
+    float getLineThickness() const;
+    std::string& getText();
+    std::string getText() const;
 };
 
 /**

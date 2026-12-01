@@ -230,7 +230,7 @@ template<typename T> struct Vec4
 
     inline constexpr Vec4() : x(0), y(0), z(0), w(0) {}
     inline constexpr Vec4(T _x, T _y, T _z, T _w) : x(_x), y(_y), z(_z), w(_w) {}
-    inline constexpr Vec4(Vec2<T> xy, Vec2<T> zw) : x(xy.x), y(xy.y), z(zw.w), w(zw.w) {}
+    inline constexpr Vec4(Vec2<T> xy, Vec2<T> zw) : x(xy.x), y(xy.y), z(zw.x), w(zw.y) {}
     template<typename S> inline Vec4(Vec4<S> other)
     {
         x = static_cast<T>(other.x);
@@ -348,6 +348,7 @@ template<typename T> struct Vec4
         w = v.y;
         return v;
     }
+    inline T length() { return std::sqrt((x * x) + (y * y) + (z * z) + (w * w)); }
     inline bool operator==(const Vec4& other) const { return (*this - other).length() <= 0; }
     inline bool operator!=(const Vec4& other) const { return !(*this == other); }
 };

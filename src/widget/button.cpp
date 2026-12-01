@@ -11,57 +11,56 @@ void Button_t::construct()
 {
     box = getContext()->getGraphics()->createPrimitive();
     box->setTransform(getTransform().getTransformPointer());
-    box->position = { 0, 0 };
-    box->size     = getTransform().getEvaluatedSize();
-    makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 0);
+    box->setRect({ 0, 0 }, getTransform().getEvaluatedSize());
+    box->makeSlicebox(BORDERS_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 0 });
 
     text = getContext()->getGraphics()->createPrimitive();
     text->setTransform(getTransform().getTransformPointer());
-    text->position = { 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f };
-    text->size     = getTransform().getEvaluatedSize();
-    makeText(text, "Button", { 0, 0, 0, 1 },
+    text->setRect({ 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f },
+        getTransform().getEvaluatedSize());
+    text->makeText({ 0, 0, 0, 1 }, { 0, 0, 0, 0 }, "Button",
         TextFormat{ .font_size = 16.0f, .align = ALIGN_CENTER, .flags = TEXT_FLAGS_BOLD },
         getContext()->getGraphics()->getDefaultFontAtlas());
 
     focuser = getContext()->getGraphics()->createPrimitive();
     focuser->setTransform(getTransform().getTransformPointer());
-    focuser->position = { 4, 4 };
-    focuser->size     = getTransform().getEvaluatedSize() - FVec2{ 8, 8 };
+    focuser->setRect({ 4, 4 }, getTransform().getEvaluatedSize() - FVec2{ 8, 8 });
     focuser->setVisible(false);
-    makeSlicebox(focuser, { 0.05f, 0.05f, 0.05f, 0.5f },
-        getContext()->getGraphics()->getDefaultSliceAtlas(), 3);
+    focuser->makeSlicebox({ 0.05f, 0.05f, 0.05f, 0.5f }, { 0, 0, 0, 0 }, BORDERS_ALL,
+        { getContext()->getGraphics()->getDefaultSliceAtlas(), 3 });
 }
 
 void Button_t::mousePressed(InputButton button, FVec2 local_position)
 {
-    if (button == MOUSE_LEFT) makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 1);
+    if (button == MOUSE_LEFT)
+        box->makeSlicebox(BORDERS_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 1 });
 }
 
 void Button_t::mouseReleased(InputButton button, FVec2 local_position)
 {
-    if (button == MOUSE_LEFT) makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 0);
+    if (button == MOUSE_LEFT)
+        box->makeSlicebox(BORDERS_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 0 });
 }
 
 void Button_t::mouseEntered()
 {
     if (getContext()->getInput()->isButtonDown(MOUSE_LEFT))
-        makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 1);
+        box->makeSlicebox(BORDERS_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 1 });
 }
 
-void Button_t::mouseExited() { makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 0); }
+void Button_t::mouseExited()
+{ box->makeSlicebox(BORDERS_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 0 }); }
 
 void Button_t::keyPressed(InputButton key)
 {
     if (key == KEY_ENTER || key == KEY_KP_ENTER || key == ' ')
-        makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 1);
+        box->makeSlicebox(BORDERS_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 1 });
 }
 
 void Button_t::keyReleased(InputButton key)
 {
     if (key == KEY_ENTER || key == KEY_KP_ENTER || key == ' ')
-    {
-        makeSlicebox(box, getContext()->getGraphics()->getDefaultSliceAtlas(), 0);
-    }
+        box->makeSlicebox(BORDERS_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 0 });
 }
 
 void Button_t::doRedraw()
@@ -73,10 +72,10 @@ void Button_t::doRedraw()
 
 void Button_t::sizeChanged()
 {
-    box->size      = getTransform().getEvaluatedSize();
-    text->position = { 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f };
-    text->size     = getTransform().getEvaluatedSize();
-    focuser->size  = getTransform().getEvaluatedSize() - FVec2{ 8, 8 };
+    box->setSize(getTransform().getEvaluatedSize());
+    text->setRect({ 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f },
+        getTransform().getEvaluatedSize());
+    focuser->setSize(getTransform().getEvaluatedSize() - FVec2{ 8, 8 });
 }
 
 void Button_t::enabledChanged()

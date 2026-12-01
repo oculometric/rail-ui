@@ -117,7 +117,7 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, 
 {
     if (!geometry_generator) return 0;
 
-    texture = data.texture.texture;
+    texture = data.getSimpleAtlas().texture;
 
     size_t count = 0;
     if (geometry_generator) count = geometry_generator(visible ? buffer : nullptr, data);

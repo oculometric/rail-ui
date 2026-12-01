@@ -9,7 +9,7 @@ using namespace rgk;
 
 void Label_t::setText(const std::string& str)
 {
-    makeText(text, str, { 0, 0, 0, 1 }, TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
+    text->makeText(str, TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
         getContext()->getGraphics()->getDefaultFontAtlas());
 }
 
@@ -19,9 +19,9 @@ void Label_t::construct()
 
     text = getContext()->getGraphics()->createPrimitive();
     text->setTransform(getTransform().getTransformPointer());
-    text->position = FVec2{ 2, 2 };
-    text->size     = getTransform().getEvaluatedSize() - FVec2{ 4, 4 };
-    makeText(text, "Label", { 0, 0, 0, 1 }, TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
+    text->setRect(FVec2{ 2, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f },
+        getTransform().getEvaluatedSize() - FVec2{ 4, 4 });
+    text->makeText("Label", TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
         getContext()->getGraphics()->getDefaultFontAtlas());
 }
 
@@ -29,8 +29,8 @@ void Label_t::doRedraw() { text->commitOrdering(); }
 
 void Label_t::sizeChanged()
 {
-    text->position = { 2, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f };
-    text->size     = getTransform().getEvaluatedSize();
+    text->setRect(FVec2{ 2, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f },
+        getTransform().getEvaluatedSize() - FVec2{ 4, 4 });
 }
 
 void Label_t::enabledChanged() { text->setVisible(isEnabled()); }

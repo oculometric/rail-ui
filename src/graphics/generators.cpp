@@ -4,12 +4,14 @@ using namespace rgk;
 
 ///< @cond
 
-size_t sliceGenerator(Vertex* vbuffer, const PrimitiveData& data)
+static size_t sliceGenerator(Vertex* vbuffer, const PrimitiveData& data)
 {
     if (!vbuffer) return 1;
 
-    float bits = static_cast<float>(
-        (data.texture.base_layer << 5) | static_cast<uint32_t>(data.border_flags << 1) | 1);
+    uint32_t ibits = 1;                                                    // slice enable flag
+    ibits |= static_cast<uint32_t>(data.getBorderFlags()) << 1;            // border flags
+    ibits |= static_cast<uint32_t>(data.getSimpleAtlas().base_layer) << 5; // layer
+    float bits = static_cast<float>(ibits);
 
     vbuffer[0] = {
         { data.position, { 0, bits } }, // position, 0, bits
@@ -44,8 +46,8 @@ size_t sliceGenerator(Vertex* vbuffer, const PrimitiveData& data)
 
 void Primitive_t::makeSlicebox(BorderFlags borders, SimpleAtlas atlas)
 {
-    data.texture      = atlas;
-    data.border_flags = borders;
+    data.getSimpleAtlas() = atlas;
+    data.getBorderFlags() = borders;
     setParamsChangedFlag();
     setGenerator(sliceGenerator);
 }
