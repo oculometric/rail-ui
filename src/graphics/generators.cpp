@@ -185,7 +185,7 @@ static size_t textGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
 static size_t textGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& data)
 {
     // TODO: custom atlas text generator
-    RGK_NEVER(true, "unimplemented function");
+    RGK_NEVER(true, "unimplemented function")
     return 0;
 }
 
@@ -246,7 +246,7 @@ static size_t iconGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
 static size_t iconGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& data)
 {
     // TODO: custom atlas icon generator
-    RGK_NEVER(true, "unimplemented function");
+    RGK_NEVER(true, "unimplemented function")
     return 0;
 }
 

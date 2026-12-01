@@ -176,6 +176,7 @@ void Graphics_t::render()
         Texture texture;
         uint32_t quad_start = 0;
         uint32_t quad_count = 0;
+        bool is_opaque      = true;
     };
     std::vector<DrawInstruction> draws;
     size_t quad_start = 0;
@@ -220,7 +221,14 @@ void Graphics_t::render()
 #if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
         z += 1.0f;
 #endif
-        draws.emplace_back(texture, static_cast<uint32_t>(quad_start), static_cast<uint32_t>(quad_count));
+        bool draw_transparent = texture->getFlags() & TEXTURE_BLENDING_TRANSLUCENT;
+        draw_transparent |=
+            !((prim->data.blend_max_colour.w == 1.0f) || (prim->data.blend_max_colour.w == 0.0f));
+        draw_transparent |=
+            !((prim->data.blend_min_colour.w == 1.0f) || (prim->data.blend_min_colour.w == 0.0f));
+
+        draws.emplace_back(texture, static_cast<uint32_t>(quad_start), static_cast<uint32_t>(quad_count),
+            !draw_transparent);
         quad_start += quad_count;
         owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_PROCESSED);
         if (intersection_test) owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_ONSCREEN);
@@ -260,14 +268,13 @@ void Graphics_t::render()
     SuperBatch current_batch;
     for (const auto& draw : draws)
     {
-        bool opaque = !(draw.texture->getFlags() & TEXTURE_BLENDING_TRANSLUCENT);
-        if (opaque != current_batch.opaque)
+        if (draw.is_opaque != current_batch.opaque)
         {
             if (current_batch.end_index - current_batch.start_index > 0)
                 super_batches.push_back(current_batch);
             current_batch.start_index = current_batch.end_index;
             current_batch.end_index   = current_batch.start_index + 1;
-            current_batch.opaque      = opaque;
+            current_batch.opaque      = draw.is_opaque;
         }
         else
         {
