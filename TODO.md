@@ -128,7 +128,7 @@
     - [x] draw call batching
         - consecutive primitives with the same texture get combined together into one mesh
         - primitives arranged together into a single GPU buffer i think? (or maybe one per batch)
-    - [ ] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
+    - [x] more efficient primitive regen solution (frequently changing string, etc), avoiding lambdas
         - [x] properties stored directly in the primitive (data-store, fixed size?)
         - [x] thus, more granular control of modified-in-place flag
     - [x] dirty flagging system for widgets/transforms/primitives

@@ -9,7 +9,8 @@ using namespace rgk;
 
 void Label_t::setText(const std::string& str)
 {
-    text->makeText(str, TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
+    text->makeText({ 0, 0, 0, 1 }, { 0, 0, 0, 0 }, str,
+        TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
         getContext()->getGraphics()->getDefaultFontAtlas());
 }
 

@@ -297,8 +297,8 @@ struct TextFormat final
  */
 struct SimpleAtlas final
 {
-    Texture texture;     ///< texture to be bound during rendering
-    uint16_t base_layer; ///< base layer index of the atlas within the texture
+    Texture texture;         ///< texture to be bound during rendering
+    uint16_t base_layer = 0; ///< base layer index of the atlas within the texture
 };
 
 /**
@@ -315,10 +315,10 @@ struct SimpleAtlas final
  */
 struct GridAtlas final
 {
-    SimpleAtlas texture;  ///< base atlas descriptor
-    IVec2 grid_pitch;     ///< offset from the top-left of one element to the next
-    IVec2 element_size;   ///< size of an element within a gridcell (excluding padding pixels)
-    IVec2 element_offset; ///< offset of an element within a gridcell
+    SimpleAtlas texture;                  ///< base atlas descriptor
+    IVec2 grid_pitch     = IVec2{ 0, 0 }; ///< offset from the top-left of one element to the next
+    IVec2 element_size   = IVec2{ 0, 0 }; ///< size of an element within a gridcell (excluding padding)
+    IVec2 element_offset = IVec2{ 0, 0 }; ///< offset of an element within a gridcell
 };
 
 /**
@@ -370,14 +370,9 @@ private:
     bool using_text     = false;
 
 public:
-    // TODO: constructors and destructors
     PrimitiveData();
-    PrimitiveData operator=(const PrimitiveData& other);
     ~PrimitiveData();
 
-    // TODO: should ensure the right thing is constructed (if in the wrong mode, destroy string/atlas etc,
-    // init requested)
-    // TODO: const versions which dont modify, and return blank if in the wrong mode instead
     SimpleAtlas& getSimpleAtlas();
     SimpleAtlas getSimpleAtlas() const;
     GridAtlas& getGridAtlas();
@@ -394,6 +389,8 @@ public:
     float getLineThickness() const;
     std::string& getText();
     std::string getText() const;
+
+    Texture getTexture() const;
 };
 
 /**
@@ -535,23 +532,22 @@ public:
     void setBlend(FVec4 high_colour, FVec4 low_colour);
 
     ///< @cond
-    void makeSlicebox(BorderFlags borders, SimpleAtlas atlas);
-    void makeSlicebox(FVec4 high_colour, FVec4 low_colour, BorderFlags borders, SimpleAtlas atlas);
-    // TODO: here with reimplementation
-    void makeText(const std::string& text, TextFormat format, GridAtlas atlas);
-    void makeText(FVec4 foreground, FVec4 background, const std::string& text, TextFormat format,
-        GridAtlas atlas);
-    void makeText(const std::string& text, TextFormat format, CustomAtlas atlas);
-    void makeText(FVec4 foreground, FVec4 background, const std::string& text, TextFormat format,
-        CustomAtlas atlas);
-    void makeIcon(size_t icon_index, GridAtlas atlas);
-    void makeIcon(FVec4 high_colour, FVec4 low_colour, size_t icon_index, GridAtlas atlas);
-    void makeIcon(size_t icon_index, CustomAtlas atlas);
-    void makeIcon(FVec4 high_colour, FVec4 low_colour, size_t icon_index, CustomAtlas atlas);
+    void makeSlicebox(BorderFlags borders, const SimpleAtlas& atlas);
+    void makeSlicebox(FVec4 high_colour, FVec4 low_colour, BorderFlags borders, const SimpleAtlas& atlas);
+    void makeText(const std::string& text, const TextFormat& format, const GridAtlas& atlas);
+    void makeText(FVec4 foreground, FVec4 background, const std::string& text, const TextFormat& format,
+        const GridAtlas& atlas);
+    void makeText(const std::string& text, const TextFormat& format, const CustomAtlas& atlas);
+    void makeText(FVec4 foreground, FVec4 background, const std::string& text, const TextFormat& format,
+        const CustomAtlas& atlas);
+    void makeIcon(uint16_t icon_index, const GridAtlas& atlas);
+    void makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const GridAtlas& atlas);
+    void makeIcon(uint16_t icon_index, const CustomAtlas& atlas);
+    void makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const CustomAtlas& atlas);
     void makeLine(float thickness);
     void makeLine(FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness);
-    void makeImage(SimpleAtlas texture);
-    void makeImage(FVec4 tint, SimpleAtlas texture);
+    void makeImage(const SimpleAtlas& texture);
+    void makeImage(FVec4 tint, const SimpleAtlas& texture);
     ///< @endcond
 
 private:

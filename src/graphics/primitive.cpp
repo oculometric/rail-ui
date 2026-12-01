@@ -4,6 +4,169 @@
 
 using namespace rgk;
 
+PrimitiveData::PrimitiveData()
+{
+    using_atlas = 0;
+    new (&texture) SimpleAtlas();
+    using_text   = false;
+    border_flags = BORDERS_ALL;
+    icon_index   = 0;
+}
+
+PrimitiveData::~PrimitiveData()
+{
+    if (using_atlas == 0) texture.~SimpleAtlas();
+    else if (using_atlas == 1)
+        grid_atlas.~GridAtlas();
+    else if (using_atlas == 2)
+        custom_atlas.~CustomAtlas();
+
+    if (using_text)
+    {
+        text_format.~TextFormat();
+        text.~basic_string();
+    }
+}
+
+SimpleAtlas& PrimitiveData::getSimpleAtlas()
+{
+    if (using_atlas == 0) return texture;
+    else if (using_atlas == 1)
+        grid_atlas.~GridAtlas();
+    else if (using_atlas == 2)
+        custom_atlas.~CustomAtlas();
+    using_atlas = 0;
+    new (&texture) SimpleAtlas();
+    return texture;
+}
+
+SimpleAtlas PrimitiveData::getSimpleAtlas() const
+{
+    if (using_atlas == 0) return texture;
+    return SimpleAtlas();
+}
+
+GridAtlas& PrimitiveData::getGridAtlas()
+{
+    if (using_atlas == 1) return grid_atlas;
+    else if (using_atlas == 0)
+        texture.~SimpleAtlas();
+    else if (using_atlas == 2)
+        custom_atlas.~CustomAtlas();
+    using_atlas = 1;
+    new (&grid_atlas) GridAtlas();
+    return grid_atlas;
+}
+
+GridAtlas PrimitiveData::getGridAtlas() const
+{
+    if (using_atlas == 1) return grid_atlas;
+    return GridAtlas();
+}
+
+CustomAtlas& PrimitiveData::getCustomAtlas()
+{
+    if (using_atlas == 2) return custom_atlas;
+    else if (using_atlas == 0)
+        texture.~SimpleAtlas();
+    else if (using_atlas == 1)
+        grid_atlas.~GridAtlas();
+    using_atlas = 2;
+    new (&custom_atlas) CustomAtlas();
+    return custom_atlas;
+}
+
+CustomAtlas PrimitiveData::getCustomAtlas() const
+{
+    if (using_atlas == 2) return custom_atlas;
+    return CustomAtlas();
+}
+
+BorderFlags& PrimitiveData::getBorderFlags()
+{
+    if (!using_text) return border_flags;
+    else
+        text_format.~TextFormat();
+    using_text   = false;
+    border_flags = BORDERS_ALL;
+    return border_flags;
+}
+
+BorderFlags PrimitiveData::getBorderFlags() const
+{
+    if (!using_text) return border_flags;
+    return BORDERS_ALL;
+}
+
+TextFormat& PrimitiveData::getTextFormat()
+{
+    if (using_text) return text_format;
+    using_text = true;
+    new (&text_format) TextFormat();
+    return text_format;
+}
+
+TextFormat PrimitiveData::getTextFormat() const
+{
+    if (using_text) return text_format;
+    return TextFormat();
+}
+
+uint16_t& PrimitiveData::getIconIndex()
+{
+    if (!using_text) return icon_index;
+    else
+        text.~basic_string();
+    using_text = false;
+    icon_index = 0;
+    return icon_index;
+}
+
+uint16_t PrimitiveData::getIconIndex() const
+{
+    if (!using_text) return icon_index;
+    return 0;
+}
+
+float& PrimitiveData::getLineThickness()
+{
+    if (!using_text) return line_thickness;
+    else
+        text.~basic_string();
+    using_text     = false;
+    line_thickness = 1.0f;
+    return line_thickness;
+}
+
+float PrimitiveData::getLineThickness() const
+{
+    if (!using_text) return line_thickness;
+    return 1.0f;
+}
+
+std::string& PrimitiveData::getText()
+{
+    if (using_text) return text;
+    using_text = true;
+    new (&text) std::string();
+    return text;
+}
+
+std::string PrimitiveData::getText() const
+{
+    if (using_text) return text;
+    return std::string();
+}
+
+Texture PrimitiveData::getTexture() const
+{
+    if (using_atlas == 0) return texture.texture;
+    else if (using_atlas == 1)
+        return grid_atlas.texture.texture;
+    else if (using_atlas == 2)
+        return custom_atlas.texture.texture;
+}
+
 Primitive_t::Primitive_t(std::weak_ptr<Graphics_t> context)
 {
     owner = context;
@@ -117,7 +280,7 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, 
 {
     if (!geometry_generator) return 0;
 
-    texture = data.getSimpleAtlas().texture;
+    texture = data.getTexture();
 
     size_t count = 0;
     if (geometry_generator) count = geometry_generator(visible ? buffer : nullptr, data);
