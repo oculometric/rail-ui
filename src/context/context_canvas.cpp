@@ -189,7 +189,28 @@ void Context_t::advanceFocus()
     };
     const auto traverseToNext = [&]()
     {
-        // TODO: complex logic goes here
+        if (current->countChildren() > 0)
+        {
+            // if there are children we can step into, do that first and return
+            child_index = 0;
+            parent      = current;
+            current     = parent->getChild(child_index);
+            return;
+        }
+        while (child_index == parent->countChildren() - 1)
+        {
+            // while we are looking at the last sibling, climb to the parent
+            if (!parent->getParent())
+            {
+                // the current parent is already top-level, so we can't step to its parent
+                current = nullptr;
+                return;
+            }
+            findWidgetInParent(parent);
+        }
+        // then go to the next sibling
+        ++child_index;
+        current = parent->getChild(child_index);
     };
 
     if (!current || !current->getParent())
@@ -249,55 +270,6 @@ void Context_t::advanceFocus()
             makeFocus(current);
             return;
         }
-
-        // // if we're looking at an invalid traversal target, traverse up to the parent
-        // if (static_cast<size_t>(traversal_target) >= traversal_parent->countChildren())
-        // {
-        //     Widget last_parent = traversal_parent;
-        //     traversal_parent   = last_parent->getParent();
-        //     // if the current parent was already the highest level widget, traverse to the tree top
-        //     if (!traversal_parent)
-        //     {
-        //         // if we've already looped back to the start, then we're in an infinite focus loop
-        //         if (root_widget_zero_seen)
-        //         {
-        //             makeFocus(nullptr);
-        //             return;
-        //         }
-        //         findSearchStart();
-        //         continue;
-        //     }
-        //     // otherwise, find ourselves within the parent
-        //     for (traversal_target = 0;
-        //         static_cast<size_t>(traversal_target) < traversal_parent->countChildren();
-        //         ++traversal_target)
-        //     {
-        //         if (traversal_parent->getChild(static_cast<size_t>(traversal_target)) == last_parent)
-        //         break;
-        //     }
-        //     // and step to the next sibling
-        //     ++traversal_target;
-        //     continue;
-        // }
-
-        // Widget current = traversal_parent->getChild(static_cast<size_t>(traversal_target));
-        // // if we've arrived at a focusable widget, we have found our target
-        // if (current->isFocusable() && current->isEnabled())
-        // {
-        //     makeFocus(current);
-        //     return;
-        // }
-
-        // // if there are children available, traverse into them
-        // if (current->countChildren() > 0)
-        // {
-        //     traversal_parent = current;
-        //     traversal_target = 0;
-        //     continue;
-        // }
-
-        // // otherwise, traverse to the next sibling
-        // ++traversal_target;
     }
 }
 

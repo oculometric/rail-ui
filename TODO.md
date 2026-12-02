@@ -135,7 +135,7 @@
 - [x] shortcut key should not matter upper or lowercase
 - [x] focus recede crash
 - [ ] focus advance/recede still has issues
-    - [ ] advance focus can't step to direct children
+    - [x] advance focus can't step to direct children
     - [ ] recede focus skips parent
     - [ ] recede focus can't step back from the last item in the tree when the tree has no other top-level focusables
 - [ ] fix serious issues on Windows
