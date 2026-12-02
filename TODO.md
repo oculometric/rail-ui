@@ -134,10 +134,10 @@
     - [x] also focus advance/recede/makefocus needs to respect enabled-ness
 - [x] shortcut key should not matter upper or lowercase
 - [x] focus recede crash
-- [ ] focus advance/recede still has issues
+- [x] focus advance/recede still has issues
     - [x] advance focus can't step to direct children
-    - [ ] recede focus skips parent
-    - [ ] recede focus can't step back from the last item in the tree when the tree has no other top-level focusables
+    - [x] recede focus skips parent
+    - [x] recede focus can't step back from the last item in the tree when the tree has no other top-level focusables
 - [ ] fix serious issues on Windows
     - [ ] locking up the entire OS (huh?)
     - [x] compile issues
