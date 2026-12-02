@@ -245,9 +245,55 @@ static size_t iconGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
 
 static size_t iconGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& data)
 {
-    // TODO: custom atlas icon generator
-    RGK_NEVER(true, "unimplemented function")
-    return 0;
+    if (!vbuffer) return 1;
+
+    const CustomAtlas& atlas   = data.getCustomAtlas();
+    const Texture& texture     = atlas.texture.texture;
+    const uint16_t& icon_index = data.getIconIndex();
+    const FVec2& position      = data.position;
+    const FVec2& size          = data.size;
+    const FVec4& high_colour   = data.blend_max_colour;
+    const FVec4& low_colour    = data.blend_min_colour;
+    const uint16_t& layer      = atlas.texture.base_layer;
+
+    const FVec2 rect_position  = atlas.rects[icon_index].first / FVec2(texture->getSize());
+    const FVec2 rect_size      = atlas.rects[icon_index].second / FVec2(texture->getSize());
+    const FVec2 element_offset = (atlas.element_padding / FVec2(texture->getSize())) / 2.0f;
+    const FVec2 uv_min         = rect_position + element_offset;
+    const FVec2 uv_max         = rect_position + rect_size - element_offset;
+
+    uint32_t ibits   = static_cast<uint32_t>(layer) << 5;
+    const float bits = static_cast<float>(ibits);
+
+    vbuffer[0] = {
+        { position, { 0, bits } },
+        { high_colour },
+        { low_colour },
+        { uv_min, size }
+    };
+
+    vbuffer[1] = {
+        { position + FVec2{ size.x, 0 }, { 0, bits } },
+        { high_colour },
+        { low_colour },
+        { { uv_max.x, uv_min.y }, size }
+    };
+
+    vbuffer[2] = {
+        { position + FVec2{ 0, size.y }, { 0, bits } },
+        { high_colour },
+        { low_colour },
+        { { uv_min.x, uv_max.y }, size }
+    };
+
+    vbuffer[3] = {
+        { position + size, { 0, bits } },
+        { high_colour },
+        { low_colour },
+        { uv_max, size }
+    };
+
+    return 1;
 }
 
 static size_t lineGenerator(Vertex* vbuffer, const PrimitiveData& data)

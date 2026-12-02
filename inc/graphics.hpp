@@ -330,6 +330,7 @@ struct GridAtlas final
 struct CustomAtlas final
 {
     SimpleAtlas texture;                        ///< base atlas descriptor
+    IVec2 element_padding = IVec2{ 0, 0 };      ///< padding of elements within their rects (total)
     std::vector<std::pair<IVec2, IVec2>> rects; ///< offset and size of each rect in pixels
 };
 
