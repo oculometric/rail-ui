@@ -238,6 +238,8 @@ template<typename T, unsigned int data_num, typename R> struct VecN
     // TODO: operator >
     // TODO: operator <
 #pragma endregion comparative
+
+    // TODO: ostream
 };
 
 template<typename T> struct Vec2Test : public VecN<T, 2, Vec2Test<T>>
