@@ -163,84 +163,141 @@ void Context_t::doWidgetUpdate()
 
 void Context_t::advanceFocus()
 {
-    Widget traversal_parent;
-    int32_t traversal_target;
-    bool root_widget_zero_seen = false;
-    auto findSearchStart       = [&]()
+    Widget parent;
+    Widget old_focus           = focused_widget.lock();
+    Widget current             = old_focus;
+    size_t child_index         = 0;
+    bool search_start_visited  = false;
+    const auto goToSearchStart = [&]()
     {
-        traversal_parent      = root_widget;
-        traversal_target      = 0;
-        root_widget_zero_seen = true;
+        parent      = root_widget;
+        child_index = 0;
+        if (child_index < parent->countChildren()) current = parent->getChild(child_index);
+        else
+            current = nullptr;
+        search_start_visited = true;
     };
-    if (!focused_widget.lock() || !focused_widget.lock()->getParent())
+    const auto findWidgetInParent = [&](Widget w)
+    {
+        parent  = w->getParent();
+        current = w;
+        for (child_index = 0; child_index < parent->countChildren(); ++child_index)
+        {
+            if (parent->getChild(child_index) == w) return;
+        }
+        RGK_NEVER(true, "widget hierarchy invalid, child must always be present in its parent's child list")
+    };
+    const auto traverseToNext = [&]()
+    {
+        // TODO: complex logic goes here
+    };
+
+    if (!current || !current->getParent())
     {
         // if there's no focus, or the focus has no parent start searching from the top of the tree
-        findSearchStart();
+        goToSearchStart();
+        // if there aren't any children of the search start (i.e. nothing to traverse to), return
+        if (!current)
+        {
+            makeFocus(nullptr);
+            return;
+        }
     }
     else
     {
         // otherwise, find ourselves within the parent
-        traversal_parent = focused_widget.lock()->getParent();
-        for (traversal_target = 0;
-            static_cast<size_t>(traversal_target) < traversal_parent->countChildren(); ++traversal_target)
-        {
-            if (traversal_parent->getChild(static_cast<size_t>(traversal_target)) == focused_widget.lock())
-                break;
-        }
-        // and step to the next sibling
-        ++traversal_target;
+        findWidgetInParent(current);
+        // traverse to the next target
+        traverseToNext();
     }
 
     // search for a focusable widget
     while (true)
     {
-        // if we're looking at an invalid traversal target, traverse up to the parent
-        if (static_cast<size_t>(traversal_target) >= traversal_parent->countChildren())
+        // if the current widget is null (i.e. we ran out) traverse back to the top
+        if (!current)
         {
-            Widget last_parent = traversal_parent;
-            traversal_parent   = last_parent->getParent();
-            // if the current parent was already the highest level widget, traverse to the tree top
-            if (!traversal_parent)
+            // if we've already seen the start, then there must be no available widgets
+            if (search_start_visited)
             {
-                // if we've already looped back to the start, then we're in an infinite focus loop
-                if (root_widget_zero_seen)
-                {
-                    makeFocus(nullptr);
-                    return;
-                }
-                findSearchStart();
+                makeFocus(old_focus);
+                return;
+            }
+            else
+            {
+                goToSearchStart();
                 continue;
             }
-            // otherwise, find ourselves within the parent
-            for (traversal_target = 0;
-                static_cast<size_t>(traversal_target) < traversal_parent->countChildren();
-                ++traversal_target)
-            {
-                if (traversal_parent->getChild(static_cast<size_t>(traversal_target)) == last_parent) break;
-            }
-            // and step to the next sibling
-            ++traversal_target;
-            continue;
         }
 
-        Widget current = traversal_parent->getChild(static_cast<size_t>(traversal_target));
-        // if we've arrived at a focusable widget, we have found our target
-        if (current->isFocusable() && current->isEnabled())
+        // if our conditions are satisfied, congrats we did it woohoo that was easy damn
+        if (current && current->isFocusable() && current->isEnabled())
         {
             makeFocus(current);
             return;
         }
 
-        // if there are children available, traverse into them
-        if (current->countChildren() > 0)
+        // if the current widget is still the old focus, we've reached back to the beginning
+        if (current == old_focus) return;
+
+        // otherwise, just traverse to the next widget and try again in the next iteration
+        Widget tmp = current;
+        traverseToNext();
+        // if the traversal resulted in us staying on the previous widget, return to prevent infinite loops
+        if (tmp == current)
         {
-            traversal_parent = current;
-            traversal_target = 0;
-            continue;
+            makeFocus(current);
+            return;
         }
 
-        // otherwise, traverse to the next sibling
-        ++traversal_target;
+        // // if we're looking at an invalid traversal target, traverse up to the parent
+        // if (static_cast<size_t>(traversal_target) >= traversal_parent->countChildren())
+        // {
+        //     Widget last_parent = traversal_parent;
+        //     traversal_parent   = last_parent->getParent();
+        //     // if the current parent was already the highest level widget, traverse to the tree top
+        //     if (!traversal_parent)
+        //     {
+        //         // if we've already looped back to the start, then we're in an infinite focus loop
+        //         if (root_widget_zero_seen)
+        //         {
+        //             makeFocus(nullptr);
+        //             return;
+        //         }
+        //         findSearchStart();
+        //         continue;
+        //     }
+        //     // otherwise, find ourselves within the parent
+        //     for (traversal_target = 0;
+        //         static_cast<size_t>(traversal_target) < traversal_parent->countChildren();
+        //         ++traversal_target)
+        //     {
+        //         if (traversal_parent->getChild(static_cast<size_t>(traversal_target)) == last_parent)
+        //         break;
+        //     }
+        //     // and step to the next sibling
+        //     ++traversal_target;
+        //     continue;
+        // }
+
+        // Widget current = traversal_parent->getChild(static_cast<size_t>(traversal_target));
+        // // if we've arrived at a focusable widget, we have found our target
+        // if (current->isFocusable() && current->isEnabled())
+        // {
+        //     makeFocus(current);
+        //     return;
+        // }
+
+        // // if there are children available, traverse into them
+        // if (current->countChildren() > 0)
+        // {
+        //     traversal_parent = current;
+        //     traversal_target = 0;
+        //     continue;
+        // }
+
+        // // otherwise, traverse to the next sibling
+        // ++traversal_target;
     }
 }
 
@@ -356,13 +413,13 @@ void Context_t::recedeFocus()
 
 void Context_t::makeFocus(Widget w)
 {
-    if (w && !w->isFocusable()) w = nullptr;
     if (focused_widget.lock() == w) return;
     if (focused_widget.lock())
     {
         focused_widget.lock()->focused = false;
         focused_widget.lock()->focusedChanged();
     }
+    if (w && !(w->isFocusable() && w->isEnabled())) w = nullptr;
     focused_widget = w;
     if (focused_widget.lock())
     {
