@@ -159,15 +159,18 @@
 - [ ] default icon pack
 - [ ] metrics as their own window
 - [ ] documentation sweep mark 2
-
-# milestone 5
+- [ ] high-performance vulkan backend
 - [ ] ui widgets
     - [ ] label
     - [ ] button
     - [ ] slider
     - [ ] textbox
-    - [ ] checkbox
     - [ ] image
+    - [ ] panel
+
+# milestone 5
+- [ ] ui widgets
+    - [ ] checkbox
     - [ ] radio button
     - [ ] collapsible
     - [ ] vertical box
@@ -184,7 +187,6 @@
 - [ ] audio
     - [ ] synthesiser...
 - [ ] C++ STL jettison! make it as standalone as possible
-- [ ] high-performance vulkan backend
 - [ ] CPU-only backend
 - [ ] layoutscript mark 2!
 - [ ] widget heirarchy builder tool (kind of immediate mode ish)
