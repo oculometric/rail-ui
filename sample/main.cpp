@@ -10,15 +10,17 @@ template<typename T, unsigned int data_num, typename R> struct VecN
 {
     using data_type   = T;
     using result_type = R;
-    // TODO: static_assert(sizeof(result_type) == data_num * sizeof(data_type));
-    // TODO: assert result type inherits VecN
 
     inline constexpr data_type operator[](size_t i) const
     { return (reinterpret_cast<const data_type*>(this))[i]; }
     inline constexpr data_type& operator[](size_t i) { return (reinterpret_cast<data_type*>(this))[i]; }
 
 #pragma region constructors
-    inline constexpr VecN() {}
+    inline constexpr VecN()
+    {
+        static_assert(sizeof(result_type) == data_num * sizeof(data_type));
+        static_assert(std::is_base_of_v<VecN, result_type>);
+    }
     inline constexpr VecN(std::initializer_list<data_type> values)
     {
         size_t i = 0;
