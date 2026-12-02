@@ -282,6 +282,10 @@ public:
 private:
     Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent = {});
 
+    void initWindow();
+    void initGraphicsAPI();
+    void destroyWindow();
+
     /**
      * @brief checks for window updates and runs updates for child contexts
      *

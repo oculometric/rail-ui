@@ -1,0 +1,261 @@
+#include "context.hpp"
+#include "graphics.hpp"
+#include "metrics.hpp"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+#include <glad.h>
+#include <unordered_map>
+
+using namespace rgk;
+
+[[clang::no_destroy]]
+static std::unordered_map<GLFWwindow*, Context_t*> windows;
+
+void Context_t::setTitle(const std::string& new_title) { glfwSetWindowTitle(window, new_title.c_str()); }
+
+void Context_t::setIcon(const uint8_t* data, uint32_t width, uint32_t height)
+{
+    if (data != nullptr)
+    {
+        GLFWimage image{ static_cast<int>(width), static_cast<int>(height), const_cast<uint8_t*>(data) };
+        glfwSetWindowIcon(window, 1, &image);
+    }
+}
+
+void Context_t::setSize(IVec2 new_size) { glfwSetWindowSize(window, new_size.x, new_size.y); }
+
+void Context_t::setBorderless(bool borderless) { glfwSetWindowAttrib(window, GLFW_DECORATED, !borderless); }
+
+void Context_t::setResizable(bool resizable) { glfwSetWindowAttrib(window, GLFW_RESIZABLE, resizable); }
+
+void Context_t::setAspectRatioLock(int width, int height)
+{ glfwSetWindowAspectRatio(window, width, height); }
+
+void Context_t::clearAspectRatioLock() { glfwSetWindowAspectRatio(window, GLFW_DONT_CARE, GLFW_DONT_CARE); }
+
+void Context_t::setCursor(CursorShape type)
+{
+    if (type < CURSOR_DONT_CARE) glfwSetCursor(window, cursors[type]);
+}
+
+void Context_t::writeClipboard(const std::string& value) { glfwSetClipboardString(nullptr, value.c_str()); }
+
+std::string Context_t::readClipboard()
+{
+    const char* str = glfwGetClipboardString(nullptr);
+    if (str) return str;
+    return "";
+}
+
+void Context_t::initWindow()
+{
+    if (windows.empty())
+    {
+        // init GLFW
+#if !_WIN32
+#if RGK_GRAPHICS_DEBUG
+        glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+#endif
+#endif
+        glfwInit();
+    }
+
+    {
+        // create window
+        glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+        glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+        if (has_transparent_framebuffer)
+        {
+#if !RGK_GRAPHICS_DEBUG
+            glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
+#else
+            RGK_NEVER(true, "transparent framebuffer not supported")
+#endif
+        }
+        glfwWindowHint(GLFW_SAMPLES, 4);
+        window = glfwCreateWindow(1024, 1024, "unknown RGK context", nullptr,
+            parent_context.lock() ? parent_context.lock()->window : nullptr);
+        glfwFocusWindow(window);
+        glfwShowWindow(window);
+        glfwMakeContextCurrent(window);
+        glfwSwapInterval(0);
+
+        // get size
+        glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
+
+        // configure window input
+        glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE);
+        glfwSetKeyCallback(window, keyFunction);
+        glfwSetCharCallback(window, charFunction);
+        glfwSetMouseButtonCallback(window, mouseFunction);
+        glfwSetScrollCallback(window, scrollFunction);
+
+        // insert into the window map for input redirection
+        windows[window] = this;
+    }
+
+    {
+        // load cursors
+        cursors[CURSOR_NORMAL]            = nullptr;
+        cursors[CURSOR_RESIZE_HORIZONTAL] = glfwCreateStandardCursor(GLFW_RESIZE_EW_CURSOR);
+        cursors[CURSOR_RESIZE_VERTICAL]   = glfwCreateStandardCursor(GLFW_RESIZE_NS_CURSOR);
+        cursors[CURSOR_RESIZE_TLBR]       = glfwCreateStandardCursor(GLFW_RESIZE_NWSE_CURSOR);
+        cursors[CURSOR_RESIZE_BLTR]       = glfwCreateStandardCursor(GLFW_RESIZE_NESW_CURSOR);
+        cursors[CURSOR_TEXT]              = glfwCreateStandardCursor(GLFW_IBEAM_CURSOR);
+        cursors[CURSOR_CROSSHAIR]         = glfwCreateStandardCursor(GLFW_CROSSHAIR_CURSOR);
+        cursors[CURSOR_HAND]              = glfwCreateStandardCursor(GLFW_POINTING_HAND_CURSOR);
+        cursors[CURSOR_BUSY]              = glfwCreateStandardCursor(GLFW_NOT_ALLOWED_CURSOR);
+    }
+}
+
+void Context_t::initGraphicsAPI()
+{
+    // initialise OpenGL
+    glfwMakeContextCurrent(window);
+#if !_WIN32
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wcast-function-type-strict"
+#endif
+    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
+        RGK_NEVER(true, "failed to initialize GLAD")
+#if !_WIN32
+#pragma clang diagnostic pop
+#endif
+}
+
+void Context_t::destroyWindow()
+{
+    if (window)
+    {
+        glfwDestroyWindow(window);
+
+        windows.erase(window);
+    }
+    glfwPollEvents();
+    if (windows.empty()) glfwTerminate();
+}
+
+bool Context_t::doWindowEvents()
+{
+    glfwPollEvents();
+
+    bool has_modal_child = false;
+    for (auto it = child_contexts.begin(); it != child_contexts.end();)
+    {
+        auto child = *it;
+        has_modal_child |= child->doWindowEvents();
+        if (child->window_should_close)
+        {
+            child->graphics_module.reset();
+            glfwDestroyWindow(child->window);
+            windows.erase(child->window);
+            child->window = nullptr;
+            it            = child_contexts.erase(it);
+            continue;
+        }
+        if (!child->window_is_minimised) child->doInput();
+        child->doAudio();
+        if (!child->window_is_minimised) child->doGraphics();
+        ++it;
+    }
+
+    if ((glfwWindowShouldClose(window) || window_should_close) && !has_modal_child)
+        window_should_close = true;
+    glfwSetWindowShouldClose(window, window_should_close);
+
+    glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
+
+    return has_modal_child | is_modal;
+}
+
+void Context_t::doInput()
+{
+    metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, false);
+
+    double x, y;
+    glfwGetCursorPos(window, &x, &y);
+    input_module->update(FVec2{ static_cast<float>(x), static_cast<float>(y) });
+
+    metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, true);
+}
+
+void Context_t::doAudio()
+{
+    metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, false);
+
+    // TODO: audio
+
+    metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, true);
+}
+
+void Context_t::doGraphics()
+{
+    metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, false);
+
+    glfwMakeContextCurrent(window);
+    graphics_module->render();
+
+    metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, true);
+    glfwSwapBuffers(window);
+}
+
+void Context_t::keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods)
+{
+    InputModifier modifiers = MODIFIER_NONE;
+    if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
+    if (mods & GLFW_MOD_CAPS_LOCK) modifiers = modifiers | MODIFIER_CAPS;
+    if (mods & GLFW_MOD_CONTROL) modifiers = modifiers | MODIFIER_CTRL;
+    if (mods & GLFW_MOD_NUM_LOCK) modifiers = modifiers | MODIFIER_NUM;
+    if (mods & GLFW_MOD_SHIFT) modifiers = modifiers | MODIFIER_SHIFT;
+    if (mods & GLFW_MOD_SUPER) modifiers = modifiers | MODIFIER_SUPER;
+    if (action == GLFW_PRESS) modifiers = modifiers | MODIFIER_PRESSED;
+    if (action == GLFW_REPEAT) modifiers = modifiers | MODIFIER_HELD;
+
+    InputEvent event = { { key }, modifiers, false, static_cast<uint64_t>(time(nullptr)) };
+    windows[window]->input_module->submitEvent(event);
+}
+
+void Context_t::charFunction(GLFWwindow* window, unsigned int codepoint)
+{
+    InputEvent event = { { codepoint }, MODIFIER_PRESSED, true, static_cast<uint64_t>(time(nullptr)) };
+    windows[window]->input_module->submitEvent(event);
+}
+
+void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mods)
+{
+    InputModifier modifiers = MODIFIER_NONE;
+    if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
+    if (mods & GLFW_MOD_CAPS_LOCK) modifiers = modifiers | MODIFIER_CAPS;
+    if (mods & GLFW_MOD_CONTROL) modifiers = modifiers | MODIFIER_CTRL;
+    if (mods & GLFW_MOD_NUM_LOCK) modifiers = modifiers | MODIFIER_NUM;
+    if (mods & GLFW_MOD_SHIFT) modifiers = modifiers | MODIFIER_SHIFT;
+    if (mods & GLFW_MOD_SUPER) modifiers = modifiers | MODIFIER_SUPER;
+    if (action == GLFW_PRESS) modifiers = modifiers | MODIFIER_PRESSED;
+    if (action == GLFW_REPEAT) modifiers = modifiers | MODIFIER_HELD;
+    InputButton but;
+    switch (button)
+    {
+    case GLFW_MOUSE_BUTTON_LEFT:   but = MOUSE_LEFT; break;
+    case GLFW_MOUSE_BUTTON_RIGHT:  but = MOUSE_RIGHT; break;
+    case GLFW_MOUSE_BUTTON_MIDDLE: but = MOUSE_MIDDLE; break;
+    case GLFW_MOUSE_BUTTON_4:      but = MOUSE_4; break;
+    case GLFW_MOUSE_BUTTON_5:      but = MOUSE_5; break;
+    case GLFW_MOUSE_BUTTON_6:      but = MOUSE_6; break;
+    case GLFW_MOUSE_BUTTON_7:      but = MOUSE_7; break;
+    case GLFW_MOUSE_BUTTON_8:      but = MOUSE_8; break;
+    default:                       break;
+    }
+
+    InputEvent event = { but, modifiers, false, static_cast<uint64_t>(time(nullptr)) };
+    windows[window]->input_module->submitEvent(event);
+}
+
+void Context_t::scrollFunction(GLFWwindow* window, double xoffset, double yoffset)
+{
+    windows[window]->input_module->submitScroll(
+        FVec2{ static_cast<float>(xoffset), static_cast<float>(yoffset) });
+}
