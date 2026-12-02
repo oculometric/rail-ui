@@ -138,14 +138,14 @@ def compressImageGreyscaleAlphaRLE(name, data_name):
 
     return result
 
-final = "#include <stddef.h>\n#include <stdint.h>\n\n#pragma clang diagnostic push\n#pragma clang diagnostic ignored \"-Wmissing-variable-declarations\"\n\n"
+final = "#include <stddef.h>\n#include <stdint.h>\n\n#if !_WIN32\n#pragma clang diagnostic push\n#pragma clang diagnostic ignored \"-Wmissing-variable-declarations\"\n#endif\n\n"
 
 final += compressImageAlphaBitstream("atlas95_font.png", "atlas95_font")
 final += "\n"
 final += compressImageGreyscaleAlphaRLE("atlas95_slices.png", "atlas95_slices")
 final += "\n"
 final += exportImage("blend.png", "blend")
-final += "\n#pragma clang diagnostic pop\n"
+final += "\n#if !_WIN32\n#pragma clang diagnostic pop\n#endif\n"
 
 f = open("../src/graphics/atlas95.generated.cpp", "w")
 f.write(final)

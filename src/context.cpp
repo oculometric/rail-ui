@@ -126,8 +126,7 @@ Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> pare
     if (windows.empty())
     {
         // init GLFW
-#if defined(_WIN32)
-#else
+#if !_WIN32
 #if RGK_GRAPHICS_DEBUG
         glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
 #endif
