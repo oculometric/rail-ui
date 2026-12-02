@@ -143,7 +143,6 @@
     - [x] compile issues
     - [x] generated atlas linkage issue
     - [ ] warnings
-- [ ] README.md
 - [ ] missing features
     - [x] transform transformation functions (translate, etc)
     - [x] easy transform construction
@@ -151,15 +150,17 @@
     - [x] widget improvements & extensions
     - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
     - [ ] respect widget input handling preferences properly
-    - [ ] rounded line support? more advanced line support?
+- [ ] vector classes overhaul
 
+# milestone 4
+- [ ] README.md
+- [ ] rounded line support? more advanced line support?
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 - [ ] default icon pack
 - [ ] metrics as their own window
-- [ ] vector classes overhaul
 - [ ] documentation sweep mark 2
 
-# milestone 4
+# milestone 5
 - [ ] ui widgets
     - [ ] label
     - [ ] button

@@ -29,6 +29,24 @@ inline float round(float f)
 #endif
 }
 
+inline float floor(float f)
+{
+#if _WIN32
+    return ::floor(f);
+#else
+    return std::floor(f);
+#endif
+}
+
+inline float ceil(float f)
+{
+#if _WIN32
+    return ::ceil(f);
+#else
+    return std::ceil(f);
+#endif
+}
+
 inline float min(float a, float b) { return std::min(a, b); }
 
 inline float max(float a, float b) { return std::max(a, b); }
