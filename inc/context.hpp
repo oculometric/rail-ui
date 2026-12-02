@@ -57,12 +57,12 @@ private:
     bool has_transparent_framebuffer = false;          ///< if `true` the framebuffer is transparent
     bool window_should_close         = false;          ///< if `true` the user or application wants to exit
     bool window_is_minimised         = false;          ///< if `true` the window is not visible onscreen
+    bool is_modal                    = false;          ///< this context is modal and keeps its parent open
 
     float refresh_rate_limit = 0.0f;                                ///< minimum frame time to target
     std::chrono::high_resolution_clock::time_point last_frame_time; ///< time at the end of the last frame
 
     std::weak_ptr<Context_t> parent_context; ///< parent context (window) if any
-    bool is_modal = false;                   ///< this context is modal and keeps its parent open
     std::vector<Context> child_contexts;     ///< owned child contexts
 
     Graphics graphics_module; ///< graphical context which performs rendering for this UI context

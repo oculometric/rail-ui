@@ -372,6 +372,8 @@ private:
 
 public:
     PrimitiveData();
+    PrimitiveData& operator=(const PrimitiveData&) = delete;
+    PrimitiveData(const PrimitiveData&)            = delete;
     ~PrimitiveData();
 
     SimpleAtlas& getSimpleAtlas();
