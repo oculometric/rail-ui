@@ -150,7 +150,7 @@
     - [x] widget improvements & extensions
     - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
     - [ ] respect widget input handling preferences properly
-- [ ] vector classes overhaul
+- [x] vector classes overhaul
 
 # milestone 4
 - [ ] README.md

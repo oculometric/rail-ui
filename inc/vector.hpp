@@ -17,9 +17,7 @@ inline float sqrt(float f)
     return std::sqrt(f);
 #endif
 }
-
 inline float abs(float f) { return std::abs(f); }
-
 inline float round(float f)
 {
 #if _WIN32
@@ -28,7 +26,6 @@ inline float round(float f)
     return std::round(f);
 #endif
 }
-
 inline float floor(float f)
 {
 #if _WIN32
@@ -37,7 +34,6 @@ inline float floor(float f)
     return std::floor(f);
 #endif
 }
-
 inline float ceil(float f)
 {
 #if _WIN32
@@ -46,345 +42,326 @@ inline float ceil(float f)
     return std::ceil(f);
 #endif
 }
-
 inline float min(float a, float b) { return std::min(a, b); }
-
 inline float max(float a, float b) { return std::max(a, b); }
 
-template<typename T> struct Vec2
+template<typename T, unsigned int data_num, typename R> struct VecN
 {
-    union
+    using data_type   = T;
+    using result_type = R;
+
+    inline constexpr data_type operator[](size_t i) const
+    { return (reinterpret_cast<const data_type*>(this))[i]; }
+    inline constexpr data_type& operator[](size_t i) { return (reinterpret_cast<data_type*>(this))[i]; }
+
+#pragma region constructors
+    inline constexpr VecN()
     {
-        T x;
-        T u;
-    };
+        static_assert(sizeof(result_type) == data_num * sizeof(data_type));
+        static_assert(std::is_base_of_v<VecN, result_type>);
+    }
+    // inline VecN(const std::vector<data_type>& values)
+    // {
+    //     size_t i = 0;
+    //     for (auto v : values)
+    //     {
+    //         if (i >= data_num) break;
+    //         (*this)[i++] = v;
+    //     }
+    // }
+    template<typename other_type> inline constexpr VecN(const other_type& other)
+    {
+        static_assert(std::is_base_of_v<
+            VecN<typename other_type::data_type, data_num, typename other_type::result_type>, other_type>);
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] = static_cast<data_type>(other[i]);
+    }
+    inline constexpr VecN(const VecN& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] = other[i];
+    }
+    inline constexpr operator result_type() const { return *reinterpret_cast<result_type*>(this); }
+    inline constexpr VecN& operator=(const VecN& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] = other[i];
+        return *this;
+    }
+    inline constexpr VecN& operator=(const result_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] = other[i];
+        return *this;
+    }
+#pragma endregion constructors
+
+#pragma region arithmetic
+    inline constexpr result_type operator+(const result_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = (*this)[i] + other[i];
+        return result;
+    }
+    inline constexpr result_type& operator+=(const result_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] += other[i];
+        return *reinterpret_cast<result_type*>(this);
+    }
+    inline constexpr result_type operator+(const data_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = (*this)[i] + other;
+        return result;
+    }
+    inline constexpr result_type& operator+=(const data_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] += other;
+        return *reinterpret_cast<result_type*>(this);
+    }
+    inline constexpr result_type operator-(const result_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = (*this)[i] - other[i];
+        return result;
+    }
+    inline constexpr result_type& operator-=(const result_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] -= other[i];
+        return *reinterpret_cast<result_type*>(this);
+    }
+    inline constexpr result_type operator-(const data_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = (*this)[i] - other;
+        return result;
+    }
+    inline constexpr result_type& operator-=(const data_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] -= other;
+        return *reinterpret_cast<result_type*>(this);
+    }
+    inline constexpr result_type operator-() const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = -(*this)[i];
+        return result;
+    }
+    inline constexpr result_type operator*(const result_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = (*this)[i] * other[i];
+        return result;
+    }
+    inline constexpr result_type& operator*=(const result_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] *= other[i];
+        return *reinterpret_cast<result_type*>(this);
+    }
+    inline constexpr result_type operator*(const data_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = (*this)[i] * other;
+        return result;
+    }
+    inline constexpr result_type& operator*=(const data_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] *= other;
+        return *reinterpret_cast<result_type*>(this);
+    }
+    inline constexpr result_type operator/(const result_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = (*this)[i] / other[i];
+        return result;
+    }
+    inline constexpr result_type& operator/=(const result_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] /= other[i];
+        return *reinterpret_cast<result_type*>(this);
+    }
+    inline constexpr result_type operator/(const data_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = (*this)[i] / other;
+        return result;
+    }
+    inline constexpr result_type& operator/=(const data_type& other)
+    {
+        for (size_t i = 0; i < data_num; ++i) (*this)[i] /= other;
+        return *reinterpret_cast<result_type*>(this);
+    }
+#pragma endregion arithmetic
+
+#pragma region utility
+    inline result_type min(const result_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::min((*this)[i], other[i]);
+        return result;
+    }
+    inline result_type min(const data_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::min((*this)[i], other);
+        return result;
+    }
+    inline data_type min() const
+    {
+        data_type m = (*this)[0];
+        for (size_t i = 1; i < data_num; ++i)
+            if ((*this)[i] < m) m = (*this)[i];
+        return m;
+    }
+    inline result_type max(const result_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::max((*this)[i], other[i]);
+        return result;
+    }
+    inline result_type max(const data_type& other) const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::max((*this)[i], other);
+        return result;
+    }
+    inline data_type max() const
+    {
+        data_type m = (*this)[0];
+        for (size_t i = 1; i < data_num; ++i)
+            if ((*this)[i] > m) m = (*this)[i];
+        return m;
+    }
+    inline result_type clamp(const result_type& minimum, const result_type& maximum)
+    { return min(maximum).max(minimum); }
+    inline result_type clamp(const data_type& minimum, const data_type& maximum)
+    { return min(maximum).max(minimum); }
+    inline result_type abs() const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::abs((*this)[i]);
+        return result;
+    }
+    inline data_type length_sq() const
+    {
+        data_type result = 0;
+        for (size_t i = 0; i < data_num; ++i) result += (*this)[i] * (*this)[i];
+        return result;
+    }
+    inline data_type length() const { return rgk::sqrt(length_sq()); }
+    inline result_type normal() const { return *this / length(); }
+    inline result_type round() const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::round((*this)[i]);
+        return result;
+    }
+    inline result_type floor() const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::floor((*this)[i]);
+        return result;
+    }
+    inline result_type ceil() const
+    {
+        result_type result;
+        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::ceil((*this)[i]);
+        return result;
+    }
+    inline data_type dot(const result_type& other) const
+    {
+        data_type result = 0;
+        for (size_t i = 0; i < data_num; ++i) result += (*this)[i] * other[i];
+        return result;
+    }
+    // TODO: cross product
+#pragma endregion utility
+
+#pragma region comparative
+    inline bool operator==(const result_type& other) const { return (*this - other).length() <= 0; }
+    inline bool operator!=(const result_type& other) const { return !(*this == other); }
+    inline bool operator<(const result_type& other) const
+    {
+        for (size_t i = 0; i < data_num; ++i)
+        {
+            if ((*this)[i] >= other[i]) return false;
+        }
+        return true;
+    }
+#pragma endregion comparative
+};
+
+// template<typename T, unsigned int N, typename R>
+// std::ostream& operator<<(std::ostream& os, const VecN<T, N, R>& v)
+// {
+//     os << "(" << v[0];
+//     for (size_t i = 1; i < N; ++i) os << ", " << v[i];
+//     os << ")";
+//     return os;
+// }
+
+template<typename T> struct Vec2 : public VecN<T, 2, Vec2<T>>
+{
+    using VecN<T, 2, Vec2<T>>::VecN;
 
     union
-    {
-        T y;
-        T v;
-    };
+    { T x, u; };
+    union
+    { T y, v; };
 
     inline constexpr Vec2() : x(0), y(0) {}
     inline constexpr Vec2(T _x, T _y) : x(_x), y(_y) {}
-    template<typename S> inline Vec2(Vec2<S> other)
-    {
-        x = static_cast<T>(other.x);
-        y = static_cast<T>(other.y);
-    }
-    inline constexpr Vec2(const Vec2& other)
-    {
-        x = other.x;
-        y = other.y;
-    }
-
-    inline Vec2& operator=(const Vec2& other)
-    {
-        x = other.x;
-        y = other.y;
-        return *this;
-    }
-    inline constexpr Vec2 operator+(const Vec2& other) const { return { x + other.x, y + other.y }; }
-    inline Vec2& operator+=(const Vec2& other)
-    {
-        x += other.x;
-        y += other.y;
-        return *this;
-    }
-    inline constexpr Vec2 operator-(const Vec2& other) const { return { x - other.x, y - other.y }; }
-    inline constexpr Vec2 operator-() const { return { -x, -y }; }
-    inline Vec2& operator-=(const Vec2& other)
-    {
-        x -= other.x;
-        y -= other.y;
-        return *this;
-    }
-    inline constexpr Vec2 operator*(const Vec2& other) const { return { x * other.x, y * other.y }; }
-    inline Vec2& operator*=(const Vec2& other)
-    {
-        x *= other.x;
-        y *= other.y;
-        return *this;
-    }
-    inline constexpr Vec2 operator/(const Vec2& other) const { return { x / other.x, y / other.y }; }
-    inline Vec2& operator/=(const Vec2& other)
-    {
-        x /= other.x;
-        y /= other.y;
-        return *this;
-    }
-    inline constexpr Vec2 operator*(const T other) const { return { x * other, y * other }; }
-    inline Vec2& operator*=(const T other)
-    {
-        x *= other;
-        y *= other;
-        return *this;
-    }
-    inline constexpr Vec2 operator/(const T other) const { return { x / other, y / other }; }
-    inline Vec2& operator/=(const T other)
-    {
-        x /= other;
-        y /= other;
-        return *this;
-    }
-    inline Vec2 min(const Vec2& other) { return { rgk::min(x, other.x), rgk::min(y, other.y) }; }
-    inline Vec2 max(const Vec2& other) { return { rgk::max(x, other.x), rgk::max(y, other.y) }; }
-    inline Vec2 clamp(const Vec2& minimum, const Vec2& maximum) { return min(maximum).max(minimum); }
-    inline Vec2 abs() { return { rgk::abs(x), rgk::abs(y) }; }
-    inline T length() { return rgk::sqrt((x * x) + (y * y)); }
-    inline Vec2 normalise() { return FVec2{ x, y } / length(); }
-    inline bool operator==(const Vec2& other) const { return (*this - other).length() <= 0; }
-    inline bool operator!=(const Vec2& other) const { return !(*this == other); }
-    inline Vec2 round() { return Vec2{ rgk::round(x), rgk::round(y) }; }
 };
 
-template<typename T> struct Vec3
+template<typename T> struct Vec3 : public VecN<T, 3, Vec3<T>>
 {
-    union
-    {
-        T x;
-        T r;
-    };
+    using VecN<T, 3, Vec3<T>>::VecN;
 
     union
-    {
-        T y;
-        T g;
-    };
-
+    { T x, r; };
     union
-    {
-        T z;
-        T b;
-    };
+    { T y, g; };
+    union
+    { T z, b; };
 
     inline constexpr Vec3() : x(0), y(0), z(0) {}
     inline constexpr Vec3(T _x, T _y, T _z) : x(_x), y(_y), z(_z) {}
-    template<typename S> inline Vec3(Vec3<S> other)
-    {
-        x = static_cast<T>(other.x);
-        y = static_cast<T>(other.y);
-        z = static_cast<T>(other.z);
-    }
-    inline constexpr Vec3(const Vec3& other)
-    {
-        x = other.x;
-        y = other.y;
-        z = other.z;
-    }
-
-    inline Vec3& operator=(const Vec3& other)
-    {
-        x = other.x;
-        y = other.y;
-        z = other.z;
-        return *this;
-    }
-    inline constexpr Vec3 operator+(const Vec3& other) const
-    { return { x + other.x, y + other.y, z + other.z }; }
-    inline Vec3& operator+=(const Vec3& other)
-    {
-        x += other.x;
-        y += other.y;
-        z += other.z;
-        return *this;
-    }
-    inline constexpr Vec3 operator-(const Vec3& other) const
-    { return { x - other.x, y - other.y, z - other.z }; }
-    inline Vec3& operator-=(const Vec3& other)
-    {
-        x -= other.x;
-        y -= other.y;
-        z -= other.z;
-        return *this;
-    }
-    inline constexpr Vec3 operator*(const Vec3& other) const
-    { return { x * other.x, y * other.y, z * other.z }; }
-    inline Vec3& operator*=(const Vec3& other)
-    {
-        x *= other.x;
-        y *= other.y;
-        z *= other.z;
-        return *this;
-    }
-    inline constexpr Vec3 operator/(const Vec3& other) const
-    { return { x / other.x, y / other.y, z / other.z }; }
-    inline Vec3& operator/=(const Vec3& other)
-    {
-        x /= other.x;
-        y /= other.y;
-        z /= other.z;
-        return *this;
-    }
-    inline constexpr Vec3 operator*(const T other) const { return { x * other, y * other, z * other }; }
-    inline Vec3& operator*=(const T other)
-    {
-        x *= other;
-        y *= other;
-        z *= other;
-        return *this;
-    }
-    inline constexpr Vec3 operator/(const T other) const { return { x / other, y / other, z / other }; }
-    inline Vec3& operator/=(const T other)
-    {
-        x /= other;
-        y /= other;
-        z /= other;
-        return *this;
-    }
-    inline Vec3 min(const Vec3& other)
-    { return { rgk::min(x, other.x), rgk::min(y, other.y), rgk::min(z, other.z) }; }
-    inline Vec3 max(const Vec3& other)
-    { return { rgk::max(x, other.x), rgk::max(y, other.y), rgk::max(z, other.z) }; }
-    inline Vec3 clamp(const Vec3& minimum, const Vec3& maximum) { return min(maximum).max(minimum); }
-    inline Vec3 abs() { return { rgk::abs(x), rgk::abs(y), rgk::abs(z) }; }
-    inline bool operator==(const Vec3& other) const { return (*this - other).length() <= 0; }
-    inline bool operator!=(const Vec3& other) const { return !(*this == other); }
 };
 
-template<typename T> struct Vec4
+template<typename T> struct Vec4 : public VecN<T, 4, Vec4<T>>
 {
-    union
-    {
-        T x;
-        T r;
-    };
+    using VecN<T, 4, Vec4<T>>::VecN;
 
     union
-    {
-        T y;
-        T g;
-    };
-
+    { T x, r; };
     union
-    {
-        T z;
-        T b;
-    };
-
+    { T y, g; };
     union
-    {
-        T w;
-        T a;
-    };
+    { T z, b; };
+    union
+    { T w, a; };
 
     inline constexpr Vec4() : x(0), y(0), z(0), w(0) {}
     inline constexpr Vec4(T _x, T _y, T _z, T _w) : x(_x), y(_y), z(_z), w(_w) {}
-    inline constexpr Vec4(Vec2<T> xy, Vec2<T> zw) : x(xy.x), y(xy.y), z(zw.x), w(zw.y) {}
-    template<typename S> inline Vec4(Vec4<S> other)
-    {
-        x = static_cast<T>(other.x);
-        y = static_cast<T>(other.y);
-        z = static_cast<T>(other.z);
-        w = static_cast<T>(other.w);
-    }
-    inline constexpr Vec4(const Vec4& other)
-    {
-        x = other.x;
-        y = other.y;
-        z = other.z;
-        w = other.w;
-    }
+    inline constexpr Vec4(const Vec2<T>& xy, const Vec2<T>& zw) : x(xy.x), y(xy.y), z(zw.x), w(zw.y) {}
 
-    inline Vec4& operator=(const Vec4& other)
-    {
-        x = other.x;
-        y = other.y;
-        z = other.z;
-        w = other.w;
-        return *this;
-    }
-    inline constexpr Vec4 operator+(const Vec4& other) const
-    { return { x + other.x, y + other.y, z + other.z, w + other.w }; }
-    inline Vec4& operator+=(const Vec4& other)
-    {
-        x += other.x;
-        y += other.y;
-        z += other.z;
-        w += other.w;
-        return *this;
-    }
-    inline constexpr Vec4 operator-(const Vec4& other) const
-    { return { x - other.x, y - other.y, z - other.z, w - other.w }; }
-    inline Vec4& operator-=(const Vec4& other)
-    {
-        x -= other.x;
-        y -= other.y;
-        z -= other.z;
-        w -= other.w;
-        return *this;
-    }
-    inline constexpr Vec4 operator*(const Vec4& other) const
-    { return { x * other.x, y * other.y, z * other.z, w * other.w }; }
-    inline Vec4& operator*=(const Vec4& other)
-    {
-        x *= other.x;
-        y *= other.y;
-        z *= other.z;
-        w *= other.w;
-        return *this;
-    }
-    inline constexpr Vec4 operator/(const Vec4& other) const
-    { return { x / other.x, y / other.y, z / other.z, w / other.w }; }
-    inline Vec4& operator/=(const Vec4& other)
-    {
-        x /= other.x;
-        y /= other.y;
-        z /= other.z;
-        w /= other.w;
-        return *this;
-    }
-    inline constexpr Vec4 operator*(const T other) const
-    { return { x * other, y * other, z * other, w * other }; }
-    inline Vec4& operator*=(const T other)
-    {
-        x *= other;
-        y *= other;
-        z *= other;
-        w *= other;
-        return *this;
-    }
-    inline constexpr Vec4 operator/(const T other) const
-    { return { x / other, y / other, z / other, w / other }; }
-    inline Vec4& operator/=(const T other)
-    {
-        x /= other;
-        y /= other;
-        z /= other;
-        w /= other;
-        return *this;
-    }
-    inline Vec4 min(const Vec4& other)
-    { return { rgk::min(x, other.x), rgk::min(y, other.y), rgk::min(z, other.z), rgk::min(w, other.w) }; }
-    inline Vec4 max(const Vec4& other)
-    { return { rgk::max(x, other.x), rgk::max(y, other.y), rgk::max(z, other.z), rgk::max(w, other.w) }; }
-    inline Vec4 clamp(const Vec4& minimum, const Vec4& maximum) { return min(maximum).max(minimum); }
-    inline Vec4 abs() { return { rgk::abs(x), rgk::abs(y), rgk::abs(z), rgk::abs(w) }; }
-
-    inline Vec2<T> xy() { return { x, y }; }
+    inline Vec2<T> xy() const { return { x, y }; }
     inline Vec2<T> xy(Vec2<T> v)
     {
         x = v.x;
         y = v.y;
         return v;
     }
-    inline Vec2<T> yz() { return { y, z }; }
+    inline Vec2<T> yz() const { return { y, z }; }
     inline Vec2<T> yz(Vec2<T> v)
     {
         y = v.x;
         z = v.y;
         return v;
     }
-    inline Vec2<T> zw() { return { z, w }; }
+    inline Vec2<T> zw() const { return { z, w }; }
     inline Vec2<T> zw(Vec2<T> v)
     {
         z = v.x;
         w = v.y;
         return v;
     }
-    inline T length() { return rgk::sqrt((x * x) + (y * y) + (z * z) + (w * w)); }
-    inline bool operator==(const Vec4& other) const { return (*this - other).length() <= 0; }
-    inline bool operator!=(const Vec4& other) const { return !(*this == other); }
 };
 
 inline bool isPointInsideRect(const FVec2& point, const FVec2& rect_base, const FVec2& rect_size)

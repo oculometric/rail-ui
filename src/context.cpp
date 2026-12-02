@@ -258,7 +258,7 @@ void Context_t::doInput()
 
     double x, y;
     glfwGetCursorPos(window, &x, &y);
-    input_module->update(FVec2(static_cast<float>(x), static_cast<float>(y)));
+    input_module->update(FVec2{ static_cast<float>(x), static_cast<float>(y) });
 
     metrics_manager->timer(METRIC_TIME_INPUT_PROCESSING, true);
 }
@@ -705,5 +705,5 @@ void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mo
 void Context_t::scrollFunction(GLFWwindow* window, double xoffset, double yoffset)
 {
     windows[window]->input_module->submitScroll(
-        FVec2(static_cast<float>(xoffset), static_cast<float>(yoffset)));
+        FVec2{ static_cast<float>(xoffset), static_cast<float>(yoffset) });
 }

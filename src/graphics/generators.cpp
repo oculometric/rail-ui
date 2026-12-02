@@ -259,7 +259,7 @@ static size_t lineGenerator(Vertex* vbuffer, const PrimitiveData& data)
     const FVec2& start_point = data.position;
     const FVec2& end_point   = start_point + data.size;
 
-    const FVec2 direction = (end_point - start_point).normalise();
+    const FVec2 direction = (end_point - start_point).normal();
     const float cos_a     = direction.x;
     const float sin_a     = direction.y;
     const float cps       = cos_a + sin_a;
