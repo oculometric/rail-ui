@@ -10,8 +10,8 @@ template<typename T, unsigned int data_num, typename R> struct VecN
 {
     using data_type   = T;
     using result_type = R;
-    // static_assert(sizeof(result_type) == data_num * sizeof(data_type));
-    // assert result type inherits VecN
+    // TODO: static_assert(sizeof(result_type) == data_num * sizeof(data_type));
+    // TODO: assert result type inherits VecN
 
     inline constexpr data_type operator[](size_t i) const
     { return (reinterpret_cast<const data_type*>(this))[i]; }
@@ -199,7 +199,7 @@ template<typename T, unsigned int data_num, typename R> struct VecN
     }
     inline data_type length_sq() const
     {
-        data_type result;
+        data_type result = 0;
         for (size_t i = 0; i < data_num; ++i) result += (*this)[i] * (*this)[i];
         return result;
     }
@@ -225,38 +225,44 @@ template<typename T, unsigned int data_num, typename R> struct VecN
     }
     inline data_type dot(const result_type& other) const
     {
-        data_type result;
+        data_type result = 0;
         for (size_t i = 0; i < data_num; ++i) result += (*this)[i] * other[i];
         return result;
     }
-    // TODO: cross
+    // TODO: cross product
 #pragma endregion utility
 
 #pragma region comparative
-    inline bool operator==(const VecN& other) const { return (*this - other).length() <= 0; }
-    inline bool operator!=(const VecN& other) const { return !(*this == other); }
-    // TODO: operator >
-    // TODO: operator <
+    inline bool operator==(const result_type& other) const { return (*this - other).length() <= 0; }
+    inline bool operator!=(const result_type& other) const { return !(*this == other); }
+    inline bool operator<(const result_type& other) const
+    {
+        for (size_t i = 0; i < data_num; ++i)
+        {
+            if ((*this)[i] >= other[i]) return false;
+        }
+        return true;
+    }
 #pragma endregion comparative
-
-    // TODO: ostream
 };
+
+template<typename T, unsigned int N, typename R>
+std::ostream& operator<<(std::ostream& os, const VecN<T, N, R>& v)
+{
+    os << "(" << v[0];
+    for (size_t i = 1; i < N; ++i) os << ", " << v[i];
+    os << ")";
+    return os;
+}
 
 template<typename T> struct Vec2Test : public VecN<T, 2, Vec2Test<T>>
 {
     using VecN<T, 2, Vec2Test<T>>::VecN;
 
     union
-    {
-        T x;
-        T u;
-    };
-
+    { T x, u; };
     union
-    {
-        T y;
-        T v;
-    };
+    { T y, v; };
 
     inline constexpr Vec2Test() : x(0), y(0) {}
 };
@@ -281,6 +287,7 @@ static void testFunc()
     float t = Vec2Test<float>{ 1, 1 }.dot({ 0.5, 1 });
 
     std::cout << result.x << ", " << result.y << std::endl;
+    std::cout << result << std::endl;
 }
 
 int main()
