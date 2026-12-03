@@ -3,8 +3,15 @@
 #include "metrics.hpp"
 
 #define GLFW_INCLUDE_NONE
+#if RGK_VULKAN_BACKEND
+#define GLFW_INCLUDE_VULKAN
+#endif
 #include <GLFW/glfw3.h>
+#if RGK_VULKAN_BACKEND
+#include <vulkan/vulkan.h>
+#else
 #include <glad.h>
+#endif
 #include <unordered_map>
 
 using namespace rgk;
@@ -62,11 +69,15 @@ void Context_t::initWindow()
     }
 
     {
-        // create window
+// create window
+#if RGK_VULKAN_BACKEND
+        glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+#else
         glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#endif
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
         if (has_transparent_framebuffer)
         {
@@ -81,8 +92,10 @@ void Context_t::initWindow()
             parent_context.lock() ? parent_context.lock()->window : nullptr);
         glfwFocusWindow(window);
         glfwShowWindow(window);
+#if !RGK_VULKAN_BACKEND
         glfwMakeContextCurrent(window);
         glfwSwapInterval(0);
+#endif
 
         // get size
         glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
@@ -114,6 +127,10 @@ void Context_t::initWindow()
 
 void Context_t::initGraphicsAPI()
 {
+#if RGK_VULKAN_BACKEND
+    // TODO: initialise the vulkan API here!
+    RGK_NEVER(true, "unimplemented function");
+#else
     // initialise OpenGL
     glfwMakeContextCurrent(window);
 #if !_WIN32
@@ -124,6 +141,7 @@ void Context_t::initGraphicsAPI()
         RGK_NEVER(true, "failed to initialize GLAD")
 #if !_WIN32
 #pragma clang diagnostic pop
+#endif
 #endif
 }
 
@@ -196,7 +214,9 @@ void Context_t::doGraphics()
 {
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, false);
 
+#if !RGK_VULKAN_BACKEND
     glfwMakeContextCurrent(window);
+#endif
     graphics_module->render();
 
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, true);

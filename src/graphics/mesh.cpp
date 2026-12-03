@@ -1,6 +1,10 @@
 #include "graphics.hpp"
 
+#if RGK_VULKAN_BACKEND
+#include <vulkan/vulkan.h>
+#else
 #include <glad.h>
+#endif
 
 using namespace rgk;
 
