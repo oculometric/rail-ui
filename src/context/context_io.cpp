@@ -127,11 +127,74 @@ void Context_t::initWindow()
     }
 }
 
+#if RGK_VULKAN_BACKEND
+static VkInstance vk_instance = VK_NULL_HANDLE;
+
+#define CHECK_RESULT(call, args)                                                               \
+    {                                                                                          \
+        VkResult _result = call args;                                                          \
+        if (_result != VK_SUCCESS)                                                             \
+        {                                                                                      \
+            RGK_NEVER(true, #call " failed with error " + vk::to_string((vk::Result)_result)); \
+        }                                                                                      \
+    }
+#endif
+
 void Context_t::initGraphicsAPI()
 {
 #if RGK_VULKAN_BACKEND
-    // TODO: initialise the vulkan API here!
-    RGK_NEVER(true, "unimplemented function");
+    if (vk_instance)
+    {
+        // application info
+        VkApplicationInfo app_info{};
+        app_info.sType              = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+        app_info.pApplicationName   = "unknown";
+        app_info.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
+        app_info.pEngineName        = "rgk";
+        app_info.engineVersion      = VK_MAKE_VERSION(1, 0, 0);
+        app_info.apiVersion         = VK_API_VERSION_1_4;
+
+        // use extensions required by GLFW
+        VkInstanceCreateInfo create_info{};
+        create_info.sType            = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+        create_info.pApplicationInfo = &app_info;
+
+        // query which instance extensions are needed by GLFW
+        uint32_t glfw_extension_count;
+        const char** glfw_extensions = glfwGetRequiredInstanceExtensions(&glfw_extension_count);
+        std::vector<const char*> extensions_to_enable(glfw_extension_count);
+        memcpy(extensions_to_enable.data(), glfw_extensions,
+            extensions_to_enable.size() * sizeof(const char*));
+        create_info.enabledExtensionCount   = static_cast<uint32_t>(extensions_to_enable.size());
+        create_info.ppEnabledExtensionNames = extensions_to_enable.data();
+
+        std::vector<std::string> desired_instance_layers;
+        uint32_t instance_layer_count;
+        CHECK_RESULT(vkEnumerateInstanceLayerProperties, (&instance_layer_count, nullptr));
+        std::vector<VkLayerProperties> available_instance_layers(instance_layer_count);
+        vkEnumerateInstanceLayerProperties(&instance_layer_count, available_instance_layers.data());
+        // check if all the required instance layers exist
+        std::vector<const char*> enabled_instance_layers;
+        for (const VkLayerProperties& layer : available_instance_layers)
+        {
+            auto it =
+                std::find(desired_instance_layers.begin(), desired_instance_layers.end(), layer.layerName);
+            if (it == desired_instance_layers.end()) continue;
+            enabled_instance_layers.push_back(layer.layerName);
+            desired_instance_layers.erase(it);
+        }
+        for (const std::string& layer : desired_instance_layers)
+            RGK_NEVER(true, "instance layer not found: " + layer);
+        // enable whichever layers were selected, if available
+        create_info.enabledLayerCount   = static_cast<uint32_t>(enabled_instance_layers.size());
+        create_info.ppEnabledLayerNames = enabled_instance_layers.data();
+
+        // create the vulkan instance
+        CHECK_RESULT(vkCreateInstance,
+            (&create_info, nullptr, reinterpret_cast<VkInstance*>(&vk_instance)));
+        RGK_NEVER(true, "unimplemented function");
+        // TODO: initialise the vulkan API here!
+    }
 #else
     // initialise OpenGL
     glfwMakeContextCurrent(window);
@@ -156,7 +219,13 @@ void Context_t::destroyWindow()
         windows.erase(window);
     }
     glfwPollEvents();
-    if (windows.empty()) glfwTerminate();
+    if (windows.empty())
+    {
+#if RGK_VULKAN_BACKEND
+        // TODO: shut down vulkan!
+#endif
+        glfwTerminate();
+    }
 }
 
 bool Context_t::doWindowEvents()

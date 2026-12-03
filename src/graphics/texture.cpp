@@ -8,9 +8,23 @@
 
 using namespace rgk;
 
-Texture_t::Texture_t() { glGenTextures(1, &texture); }
+Texture_t::Texture_t()
+{
+#if RGK_VULKAN_BACKEND
+    // TODO: vulkan texture initialisation
+#else
+    glGenTextures(1, &texture);
+#endif
+}
 
-Texture_t::~Texture_t() { glDeleteTextures(1, &texture); }
+Texture_t::~Texture_t()
+{
+#if RGK_VULKAN_BACKEND
+    // TODO: vulkan texture destruction
+#else
+    glDeleteTextures(1, &texture);
+#endif
+}
 
 IVec2 Texture_t::getSize() const { return size; }
 
@@ -22,10 +36,14 @@ void Texture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, u
     else
         layer_count = layers;
 
+#if RGK_VULKAN_BACKEND
+    // TODO: vulkan texture upload
+#else
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
     glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, static_cast<GLsizei>(width),
         static_cast<GLsizei>(height), static_cast<GLsizei>(layer_count), 0, GL_RGBA, GL_UNSIGNED_BYTE,
         pixels);
+#endif
     setFlags(flags);
 
     size = { static_cast<int>(width), static_cast<int>(height) };
@@ -35,6 +53,9 @@ void Texture_t::setFlags(TextureFlags config)
 {
     flags = config;
 
+#if RGK_VULKAN_BACKEND
+    // TODO: vulkan texture flags
+#else
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
     if (flags & TEXTURE_INTERPOLATION_LINEAR)
     {
@@ -58,6 +79,7 @@ void Texture_t::setFlags(TextureFlags config)
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     }
+#endif
 }
 
 TextureFlags Texture_t::getFlags() const { return flags; }
@@ -85,6 +107,10 @@ void Texture_t::setBlending(bool translucent)
 
 void Texture_t::bind(uint32_t slot)
 {
+#if RGK_VULKAN_BACKEND
+    // TODO: vulkan texture binding
+#else
     glActiveTexture(GL_TEXTURE0 + slot);
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+#endif
 }

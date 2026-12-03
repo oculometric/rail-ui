@@ -19,8 +19,12 @@ extern const char* unified_fragment_shader;
 
 Graphics_t::~Graphics_t()
 {
+#if RGK_VULKAN_BACKEND
+    // TODO: destruct graphics
+#else
     glDeleteProgram(unified_shader);
     glDeleteQueries(1, &query_id);
+#endif
 }
 
 void Graphics_t::setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
@@ -66,41 +70,8 @@ void Graphics_t::render()
     IVec2 window_size = owner.lock()->getSize();
     bool transparent  = owner.lock()->hasTransparentFramebuffer();
 
-    // viewport and clear
-    glBeginQuery(GL_TIME_ELAPSED, query_id);
-    glViewport(0, 0, window_size.x, window_size.y);
-
-    if (debug_complexity)
-    {
-        float clear2[4] = { 0, 0, 0, 0 };
-        glClearBufferfv(GL_COLOR, 0, clear2);
-        glBlendFunc(GL_ONE, GL_ONE);
-        glUniform1i(glGetUniformLocation(unified_shader, "debug_mode"), 1);
-    }
-    else
-    {
-        float clear[4] = { clear_colour.x, clear_colour.y, clear_colour.z, transparent ? 0.0f : 1.0f };
-        glClearBufferfv(GL_COLOR, 0, clear);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        glUniform1i(glGetUniformLocation(unified_shader, "debug_mode"), 0);
-    }
-
-    glEnable(GL_BLEND);
-    glEnable(GL_MULTISAMPLE);
-#if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
-    glClearDepth(1.0);
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glDepthFunc(GL_LESS);
-#endif
-    glDisable(GL_DEPTH_TEST);
-
-    // bind shader and uniforms
-    glUseProgram(unified_shader);
     float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0, 0, -2.0f / window_size.y, 0, 0, 0, 0, -2.0f,
         0, -1, 1, 1, 1 };
-    glUniformMatrix4fv(glGetUniformLocation(unified_shader, "world_to_clip"), 1, GL_FALSE,
-        reinterpret_cast<float*>(&world_to_clip));
-    glUniform1i(glGetUniformLocation(unified_shader, "atlas"), 0);
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, false);
 
@@ -237,7 +208,6 @@ void Graphics_t::render()
         owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_PROCESSED);
         if (intersection_test) owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_ONSCREEN);
     }
-    glUniform1f(glGetUniformLocation(unified_shader, "max_layer"), z);
     if (!mesh) mesh = createMesh();
 
     // then, if any flags were set at all (i.e. the buffer has been modified) upload it to the GPU
@@ -293,6 +263,44 @@ void Graphics_t::render()
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_DRAW_BATCHING, true);
 
+#if RGK_VULKAN_BACKEND
+    // TODO: drawing process for vulkan
+#else
+    // viewport and clear
+    glBeginQuery(GL_TIME_ELAPSED, query_id);
+    glViewport(0, 0, window_size.x, window_size.y);
+
+    if (debug_complexity)
+    {
+        float clear2[4] = { 0, 0, 0, 0 };
+        glClearBufferfv(GL_COLOR, 0, clear2);
+        glBlendFunc(GL_ONE, GL_ONE);
+        glUniform1i(glGetUniformLocation(unified_shader, "debug_mode"), 1);
+    }
+    else
+    {
+        float clear[4] = { clear_colour.x, clear_colour.y, clear_colour.z, transparent ? 0.0f : 1.0f };
+        glClearBufferfv(GL_COLOR, 0, clear);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glUniform1i(glGetUniformLocation(unified_shader, "debug_mode"), 0);
+    }
+
+    glEnable(GL_BLEND);
+    glEnable(GL_MULTISAMPLE);
+#if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
+    glClearDepth(1.0);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glDepthFunc(GL_LESS);
+#endif
+    glDisable(GL_DEPTH_TEST);
+
+    // bind shader and uniforms
+    glUseProgram(unified_shader);
+    glUniformMatrix4fv(glGetUniformLocation(unified_shader, "world_to_clip"), 1, GL_FALSE,
+        reinterpret_cast<float*>(&world_to_clip));
+    glUniform1i(glGetUniformLocation(unified_shader, "atlas"), 0);
+    glUniform1f(glGetUniformLocation(unified_shader, "max_layer"), z);
+
     // execute draw calls
     for (const auto& batch : super_batches)
     {
@@ -329,13 +337,14 @@ void Graphics_t::render()
         }
     }
 
-    owner.lock()->getMetrics()->counter(METRIC_COUNT_DRAWCALLS_SUBMITTED, draws.size());
-
     glEndQuery(GL_TIME_ELAPSED);
     GLint query_result;
     glQueryCounter(query_id, GL_TIME_ELAPSED);
     glGetQueryObjectiv(query_id, GL_QUERY_RESULT, &query_result);
     owner.lock()->getMetrics()->submitDrawTime(static_cast<float>(query_result) / 1000000.0f);
+#endif
+
+    owner.lock()->getMetrics()->counter(METRIC_COUNT_DRAWCALLS_SUBMITTED, draws.size());
 
     primitive_index_marker = 0;
 }
@@ -362,6 +371,10 @@ extern const uint32_t blend_data[];
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
     owner = context;
+    
+#if RGK_VULKAN_BACKEND
+    // TODO: vulkan initialisation (load shader)
+#else
     {
         unsigned int v_shader  = glCreateShader(GL_VERTEX_SHADER);
         const char* sources[1] = { default_vertex_shader };
@@ -410,6 +423,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     }
 
     glGenQueries(1, &query_id);
+#endif
 
     colour_test_texture                            = createTexture();
     static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,
