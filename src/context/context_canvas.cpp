@@ -311,12 +311,6 @@ void Context_t::recedeFocus()
     };
     const auto traverseToNext = [&]()
     {
-        // TODO: change traversal logic to be backward
-
-        // first, try to step to the previous sibling
-        //   if they have children, step all the way down the hierarchy (like with searchstart)
-        // if there are no previous siblings, step to the parent
-
         if (child_index == 0)
         {
             // if there are no previous siblings to walk to, climb to the parent
