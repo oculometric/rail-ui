@@ -160,6 +160,12 @@
 - [ ] metrics as their own window
 - [ ] documentation sweep mark 2
 - [ ] high-performance vulkan backend
+    - [ ] graphics reimplementation
+    - [ ] mesh reimplementation
+    - [ ] texture reimplementation
+    - [ ] initialisation
+    - [ ] resizing
+    - [ ] render loop
 - [ ] ui widgets
     - [ ] label
     - [ ] button

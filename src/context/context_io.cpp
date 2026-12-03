@@ -128,8 +128,6 @@ void Context_t::initWindow()
 }
 
 #if RGK_VULKAN_BACKEND
-static VkInstance vk_instance = VK_NULL_HANDLE;
-
 #define CHECK_RESULT(call, args)                                                               \
     {                                                                                          \
         VkResult _result = call args;                                                          \
@@ -138,12 +136,15 @@ static VkInstance vk_instance = VK_NULL_HANDLE;
             RGK_NEVER(true, #call " failed with error " + vk::to_string((vk::Result)_result)); \
         }                                                                                      \
     }
+
+static VkInstance vk_instance  = VK_NULL_HANDLE;
+static VkSurfaceKHR vk_surface = VK_NULL_HANDLE;
 #endif
 
 void Context_t::initGraphicsAPI()
 {
 #if RGK_VULKAN_BACKEND
-    if (vk_instance)
+    if (!vk_instance)
     {
         // application info
         VkApplicationInfo app_info{};
@@ -190,10 +191,18 @@ void Context_t::initGraphicsAPI()
         create_info.ppEnabledLayerNames = enabled_instance_layers.data();
 
         // create the vulkan instance
-        CHECK_RESULT(vkCreateInstance,
-            (&create_info, nullptr, reinterpret_cast<VkInstance*>(&vk_instance)));
-        RGK_NEVER(true, "unimplemented function");
+        CHECK_RESULT(vkCreateInstance, (&create_info, nullptr, &vk_instance));
+
+        // create window surface
+        CHECK_RESULT(glfwCreateWindowSurface, (vk_instance, window, nullptr, &vk_surface));
+
+        // TODO: pick physical device (the first one)
+        // TODO: pull out queue families, create queues
+        // TODO: create logical device
+        // TODO: create descriptor pool
+
         // TODO: initialise the vulkan API here!
+        RGK_NEVER(true, "unimplemented function");
     }
 #else
     // initialise OpenGL
