@@ -337,10 +337,10 @@ private:
      */
     void makeFocus(Widget w);
 
-    static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);
-    static void charFunction(GLFWwindow* window, unsigned int codepoint);
-    static void mouseFunction(GLFWwindow* window, int button, int action, int mods);
-    static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset);
+    static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept;
+    static void charFunction(GLFWwindow* window, unsigned int codepoint) noexcept;
+    static void mouseFunction(GLFWwindow* window, int button, int action, int mods) noexcept;
+    static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset) noexcept;
 };
 
 template<typename S> struct is_shared_ptr : std::false_type

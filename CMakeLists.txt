@@ -37,7 +37,9 @@ add_library(rgk SHARED ${SRC_FILES})
 # TODO: move glfw outside the project (as a dependency) so we're not pulling the glfw lib along with us all the time
 if(WIN32)
     target_link_libraries(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/GLFW/lib-vc2019/glfw3.lib)
-    # TODO: link vulkan on windows
+    if(RGK_VULKAN_BACKEND)
+        target_link_libraries(rgk PRIVATE Vulkan::Vulkan)
+    endif()
 else()
     target_link_libraries(rgk PRIVATE glfw pthread)
     if(RGK_VULKAN_BACKEND)
@@ -67,6 +69,7 @@ if(WIN32)
         "/wd5045"
         "/wd4514"
         "/wd4820"
+        "/wd4946"
     )
 else()
     target_compile_options(rgk PRIVATE "-g")
@@ -92,15 +95,23 @@ endif()
 # add a compile define if we're in graphics debugging mode
 if(RGK_GRAPHICS_DEBUG)
     target_compile_definitions(rgk PRIVATE RGK_GRAPHICS_DEBUG=1)
+else()
+    target_compile_definitions(rgk PRIVATE RGK_GRAPHICS_DEBUG=0)
 endif()
 if(RGK_ENABLE_METRICS)
     target_compile_definitions(rgk PRIVATE RGK_ENABLE_METRICS=1)
+else()
+    target_compile_definitions(rgk PRIVATE RGK_ENABLE_METRICS=0)
 endif()
 if(RGK_SAFETY_OFF)
     target_compile_definitions(rgk PRIVATE RGK_SAFETY_OFF=1)
+else()
+    target_compile_definitions(rgk PRIVATE RGK_SAFETY_OFF=0)
 endif()
 if(RGK_VULKAN_BACKEND)
     target_compile_definitions(rgk PRIVATE RGK_VULKAN_BACKEND=1)
+else()
+    target_compile_definitions(rgk PRIVATE RGK_VULKAN_BACKEND=0)
 endif()
 
 if(False)

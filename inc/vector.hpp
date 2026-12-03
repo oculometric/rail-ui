@@ -12,7 +12,7 @@ namespace rgk
 inline float sqrt(float f)
 {
 #if _WIN32
-    return ::sqrt(f);
+    return static_cast<float>(::sqrt(f));
 #else
     return std::sqrt(f);
 #endif
@@ -21,7 +21,7 @@ inline float abs(float f) { return std::abs(f); }
 inline float round(float f)
 {
 #if _WIN32
-    return ::round(f);
+    return static_cast<float>(::round(f));
 #else
     return std::round(f);
 #endif
@@ -29,7 +29,7 @@ inline float round(float f)
 inline float floor(float f)
 {
 #if _WIN32
-    return ::floor(f);
+    return static_cast<float>(::floor(f));
 #else
     return std::floor(f);
 #endif
@@ -37,7 +37,7 @@ inline float floor(float f)
 inline float ceil(float f)
 {
 #if _WIN32
-    return ::ceil(f);
+    return static_cast<float>(::ceil(f));
 #else
     return std::ceil(f);
 #endif

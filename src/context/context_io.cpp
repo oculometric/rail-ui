@@ -16,7 +16,9 @@
 
 using namespace rgk;
 
+#if !_WIN32
 [[clang::no_destroy]]
+#endif
 static std::unordered_map<GLFWwindow*, Context_t*> windows;
 
 void Context_t::setTitle(const std::string& new_title) { glfwSetWindowTitle(window, new_title.c_str()); }
@@ -223,7 +225,7 @@ void Context_t::doGraphics()
     glfwSwapBuffers(window);
 }
 
-void Context_t::keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods)
+void Context_t::keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept
 {
     InputModifier modifiers = MODIFIER_NONE;
     if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
@@ -239,13 +241,13 @@ void Context_t::keyFunction(GLFWwindow* window, int key, int scancode, int actio
     windows[window]->input_module->submitEvent(event);
 }
 
-void Context_t::charFunction(GLFWwindow* window, unsigned int codepoint)
+void Context_t::charFunction(GLFWwindow* window, unsigned int codepoint) noexcept
 {
     InputEvent event = { { codepoint }, MODIFIER_PRESSED, true, static_cast<uint64_t>(time(nullptr)) };
     windows[window]->input_module->submitEvent(event);
 }
 
-void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mods)
+void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mods) noexcept
 {
     InputModifier modifiers = MODIFIER_NONE;
     if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
@@ -274,7 +276,7 @@ void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mo
     windows[window]->input_module->submitEvent(event);
 }
 
-void Context_t::scrollFunction(GLFWwindow* window, double xoffset, double yoffset)
+void Context_t::scrollFunction(GLFWwindow* window, double xoffset, double yoffset) noexcept
 {
     windows[window]->input_module->submitScroll(
         FVec2{ static_cast<float>(xoffset), static_cast<float>(yoffset) });
