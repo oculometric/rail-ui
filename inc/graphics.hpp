@@ -619,15 +619,28 @@ class Graphics_t final
     friend class Primitive_t;
 
 private:
-    std::weak_ptr<Graphics_t> weak_self;             ///< self reference so primitives can know who we are
-    std::weak_ptr<Context_t> owner;                  ///< overall context which owns this graphical context
-    FVec3 clear_colour       = { 0.8f, 0.8f, 0.8f }; ///< colour used to clear the background
-    APIObject unified_shader = 0;                    ///< API object for the everything-shader
-    APIObject query_id       = 0;                    ///< used for querying GPU times
-    Texture colour_test_texture;                     ///< a simple texture used when nothing is bound
-    QuadMesh mesh;                                   ///< primitive geometry is uploaded to this
-    std::vector<Vertex> geometry;                    ///< backing array of primitive geometry
-    size_t primitive_index_marker = 0;               ///< index used for `Primitive_t::commitOrdering`
+    std::weak_ptr<Graphics_t> weak_self;       ///< self reference so primitives can know who we are
+    std::weak_ptr<Context_t> owner;            ///< overall context which owns this graphical context
+    FVec3 clear_colour = { 0.8f, 0.8f, 0.8f }; ///< colour used to clear the background
+#if RGK_VULKAN_BACKEND
+    APIObject vk_command_pool          = nullptr;
+    APIObject vk_command_buffer        = nullptr;
+    APIObject vk_descriptor_pool       = nullptr;
+    APIObject vk_descriptor_set_layout = nullptr;
+    APIObject vk_pipeline_layout       = nullptr;
+    APIObject vk_render_pass           = nullptr;
+    APIObject vk_opaque_pipeline       = nullptr;
+    APIObject vk_translucent_pipeline  = nullptr;
+
+    // TODO: vulkan stuff goes here
+#else
+    APIObject unified_shader = 0; ///< API object for the everything-shader
+    APIObject query_id       = 0; ///< used for querying GPU times
+#endif
+    Texture colour_test_texture;       ///< a simple texture used when nothing is bound
+    QuadMesh mesh;                     ///< primitive geometry is uploaded to this
+    std::vector<Vertex> geometry;      ///< backing array of primitive geometry
+    size_t primitive_index_marker = 0; ///< index used for `Primitive_t::commitOrdering`
     std::vector<std::weak_ptr<Primitive_t>> allocated_primitives; ///< all primitives owned by this
                                                                   ///< graphics context; primitives remove
                                                                   ///< themselves when deallocated

@@ -8,10 +8,11 @@
 #endif
 #include <GLFW/glfw3.h>
 #if RGK_VULKAN_BACKEND
-#include <vulkan/vulkan.h>
+#include "../graphics/vulkan_helper.hpp"
 #else
 #include <glad.h>
 #endif
+#include <cstring>
 #include <unordered_map>
 
 using namespace rgk;
@@ -127,20 +128,6 @@ void Context_t::initWindow()
     }
 }
 
-#if RGK_VULKAN_BACKEND
-#define CHECK_RESULT(call, args)                                                               \
-    {                                                                                          \
-        VkResult _result = call args;                                                          \
-        if (_result != VK_SUCCESS)                                                             \
-        {                                                                                      \
-            RGK_NEVER(true, #call " failed with error " + vk::to_string((vk::Result)_result)); \
-        }                                                                                      \
-    }
-
-static VkInstance vk_instance  = VK_NULL_HANDLE;
-static VkSurfaceKHR vk_surface = VK_NULL_HANDLE;
-#endif
-
 void Context_t::initGraphicsAPI()
 {
 #if RGK_VULKAN_BACKEND
@@ -171,7 +158,7 @@ void Context_t::initGraphicsAPI()
 
         std::vector<std::string> desired_instance_layers;
         uint32_t instance_layer_count;
-        CHECK_RESULT(vkEnumerateInstanceLayerProperties, (&instance_layer_count, nullptr));
+        CHECK_RESULT(vkEnumerateInstanceLayerProperties, (&instance_layer_count, nullptr))
         std::vector<VkLayerProperties> available_instance_layers(instance_layer_count);
         vkEnumerateInstanceLayerProperties(&instance_layer_count, available_instance_layers.data());
         // check if all the required instance layers exist
@@ -184,25 +171,69 @@ void Context_t::initGraphicsAPI()
             enabled_instance_layers.push_back(layer.layerName);
             desired_instance_layers.erase(it);
         }
-        for (const std::string& layer : desired_instance_layers)
-            RGK_NEVER(true, "instance layer not found: " + layer);
+        for (const std::string& _ : desired_instance_layers)
+            RGK_NEVER(true, "required svulkan instance layer not found")
         // enable whichever layers were selected, if available
         create_info.enabledLayerCount   = static_cast<uint32_t>(enabled_instance_layers.size());
         create_info.ppEnabledLayerNames = enabled_instance_layers.data();
 
         // create the vulkan instance
-        CHECK_RESULT(vkCreateInstance, (&create_info, nullptr, &vk_instance));
-
+        CHECK_RESULT(vkCreateInstance, (&create_info, nullptr, &vk_instance))
         // create window surface
-        CHECK_RESULT(glfwCreateWindowSurface, (vk_instance, window, nullptr, &vk_surface));
+        CHECK_RESULT(glfwCreateWindowSurface, (vk_instance, window, nullptr, &vk_surface))
 
-        // TODO: pick physical device (the first one)
-        // TODO: pull out queue families, create queues
-        // TODO: create logical device
-        // TODO: create descriptor pool
+        // pick physical device
+        uint32_t physical_device_count = 0;
+        CHECK_RESULT(vkEnumeratePhysicalDevices, (vk_instance, &physical_device_count, nullptr))
+        RGK_NEVER(physical_device_count == 0, "no devices available for rendering through Vulkan")
+        std::vector<VkPhysicalDevice> physical_devices(physical_device_count);
+        vkEnumeratePhysicalDevices(vk_instance, &physical_device_count, physical_devices.data());
+        vk_physical_device = physical_devices[0];
 
-        // TODO: initialise the vulkan API here!
-        RGK_NEVER(true, "unimplemented function");
+        // get queues
+        uint32_t queue_family_count = 0;
+        vkGetPhysicalDeviceQueueFamilyProperties(vk_physical_device, &queue_family_count, nullptr);
+        std::vector<VkQueueFamilyProperties> queue_families(queue_family_count);
+        vkGetPhysicalDeviceQueueFamilyProperties(vk_physical_device, &queue_family_count,
+            queue_families.data());
+        uint32_t i = 0;
+        for (const auto& queueFamily : queue_families)
+        {
+            if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT) vk_graphics_queue_family = i;
+            VkBool32 queue_has_present_support = false;
+            vkGetPhysicalDeviceSurfaceSupportKHR(vk_physical_device, i, vk_surface,
+                &queue_has_present_support);
+            if (queue_has_present_support) vk_present_queue_family = i;
+            ++i;
+        }
+        std::vector<VkDeviceQueueCreateInfo> queue_create_infos;
+        VkDeviceQueueCreateInfo queue_create_info{};
+        queue_create_info.sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+        queue_create_info.queueFamilyIndex = vk_graphics_queue_family;
+        queue_create_info.queueCount       = 1;
+        const float queue_priority         = 1.0f;
+        queue_create_info.pQueuePriorities = &queue_priority;
+        queue_create_infos.push_back(queue_create_info);
+        if (vk_graphics_queue_family != vk_present_queue_family)
+        {
+            queue_create_info.queueFamilyIndex = vk_present_queue_family;
+            queue_create_infos.push_back(queue_create_info);
+        }
+
+        // actually create the logical device
+        VkDeviceCreateInfo device_create_info{};
+        device_create_info.sType                = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+        device_create_info.pQueueCreateInfos    = queue_create_infos.data();
+        device_create_info.queueCreateInfoCount = static_cast<uint32_t>(queue_create_infos.size());
+        const VkPhysicalDeviceFeatures features{};
+        device_create_info.pEnabledFeatures        = &features;
+        static const char* required_extensions     = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+        device_create_info.ppEnabledExtensionNames = &required_extensions;
+        device_create_info.enabledExtensionCount   = 1;
+
+        CHECK_RESULT(vkCreateDevice, (vk_physical_device, &device_create_info, nullptr, &vk_device))
+        vkGetDeviceQueue(vk_device, vk_graphics_queue_family, 0, &vk_graphics_queue);
+        vkGetDeviceQueue(vk_device, vk_present_queue_family, 0, &vk_present_queue);
     }
 #else
     // initialise OpenGL
@@ -231,7 +262,10 @@ void Context_t::destroyWindow()
     if (windows.empty())
     {
 #if RGK_VULKAN_BACKEND
-        // TODO: shut down vulkan!
+        vkDeviceWaitIdle(vk_device);
+        vkDestroyDevice(vk_device, nullptr);
+        vkDestroyInstance(vk_instance, nullptr);
+        vk_instance = nullptr;
 #endif
         glfwTerminate();
     }

@@ -5,7 +5,7 @@
 
 #include <algorithm>
 #if RGK_VULKAN_BACKEND
-#include <vulkan/vulkan.h>
+#include "vulkan_helper.hpp"
 #else
 #include <glad.h>
 #endif
@@ -20,6 +20,12 @@ extern const char* unified_fragment_shader;
 Graphics_t::~Graphics_t()
 {
 #if RGK_VULKAN_BACKEND
+    vkDestroyCommandPool(vk_device, static_cast<VkCommandPool>(vk_command_pool), nullptr);
+    vkDestroyDescriptorPool(vk_device, static_cast<VkDescriptorPool>(vk_descriptor_pool), nullptr);
+    vkDestroyDescriptorSetLayout(vk_device, static_cast<VkDescriptorSetLayout>(vk_descriptor_set_layout),
+        nullptr);
+    vkDestroyPipelineLayout(vk_device, static_cast<VkPipelineLayout>(vk_pipeline_layout), nullptr);
+    vkDestroyRenderPass(vk_device, static_cast<VkRenderPass>(vk_render_pass), nullptr);
     // TODO: destruct graphics
 #else
     glDeleteProgram(unified_shader);
@@ -67,8 +73,8 @@ Texture Graphics_t::getBlendTexture() const { return blend_texture; }
 
 void Graphics_t::render()
 {
-    IVec2 window_size = owner.lock()->getSize();
-    bool transparent  = owner.lock()->hasTransparentFramebuffer();
+    const IVec2 window_size = owner.lock()->getSize();
+    const bool transparent  = owner.lock()->hasTransparentFramebuffer();
 
     float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0, 0, -2.0f / window_size.y, 0, 0, 0, 0, -2.0f,
         0, -1, 1, 1, 1 };
@@ -371,9 +377,231 @@ extern const uint32_t blend_data[];
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
     owner = context;
-    
+
 #if RGK_VULKAN_BACKEND
-    // TODO: vulkan initialisation (load shader)
+    // create command pool and buffer
+    VkCommandPoolCreateInfo pool_create_info{};
+    pool_create_info.sType            = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+    pool_create_info.flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+    pool_create_info.queueFamilyIndex = vk_graphics_queue_family;
+    CHECK_RESULT(vkCreateCommandPool,
+        (vk_device, &pool_create_info, nullptr, reinterpret_cast<VkCommandPool*>(&vk_command_pool)))
+    VkCommandBufferAllocateInfo buffer_allocate_info{};
+    buffer_allocate_info.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    buffer_allocate_info.commandPool        = static_cast<VkCommandPool>(vk_command_pool);
+    buffer_allocate_info.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    buffer_allocate_info.commandBufferCount = 1;
+    CHECK_RESULT(vkAllocateCommandBuffers,
+        (vk_device, &buffer_allocate_info, reinterpret_cast<VkCommandBuffer*>(&vk_command_buffer)))
+
+    // create descriptor pool and set layout, and pipeline layout
+    std::array<VkDescriptorPoolSize, 2> descriptor_pool_sizes;
+    descriptor_pool_sizes[0].type            = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    descriptor_pool_sizes[0].descriptorCount = static_cast<uint32_t>(4096);
+    descriptor_pool_sizes[1].type            = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    descriptor_pool_sizes[1].descriptorCount = static_cast<uint32_t>(4096);
+    VkDescriptorPoolCreateInfo descriptor_pool_create_info{};
+    descriptor_pool_create_info.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+    descriptor_pool_create_info.poolSizeCount = static_cast<uint32_t>(descriptor_pool_sizes.size());
+    descriptor_pool_create_info.pPoolSizes    = descriptor_pool_sizes.data();
+    descriptor_pool_create_info.flags         = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+    descriptor_pool_create_info.maxSets       = static_cast<uint32_t>(4096);
+    CHECK_RESULT(vkCreateDescriptorPool, (vk_device, &descriptor_pool_create_info, nullptr,
+                                             reinterpret_cast<VkDescriptorPool*>(&vk_descriptor_pool)));
+    std::array<VkDescriptorSetLayoutBinding, 2> layout_bindings;
+    layout_bindings[0].binding            = 0;
+    layout_bindings[0].descriptorType     = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    layout_bindings[0].descriptorCount    = 1;
+    layout_bindings[0].pImmutableSamplers = nullptr;
+    layout_bindings[0].stageFlags         = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    layout_bindings[1].binding            = 0;
+    layout_bindings[1].descriptorType     = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    layout_bindings[1].descriptorCount    = 1;
+    layout_bindings[1].pImmutableSamplers = nullptr;
+    layout_bindings[1].stageFlags         = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    VkDescriptorSetLayoutCreateInfo set_layout_create_info{};
+    set_layout_create_info.sType        = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    set_layout_create_info.bindingCount = static_cast<uint32_t>(layout_bindings.size());
+    set_layout_create_info.pBindings    = layout_bindings.data();
+    CHECK_RESULT(vkCreateDescriptorSetLayout,
+        (vk_device, &set_layout_create_info, nullptr,
+            reinterpret_cast<VkDescriptorSetLayout*>(&vk_descriptor_set_layout)));
+    VkPipelineLayoutCreateInfo layout_create_info{};
+    layout_create_info.sType          = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    layout_create_info.setLayoutCount = 1;
+    layout_create_info.pSetLayouts    = reinterpret_cast<VkDescriptorSetLayout*>(&vk_descriptor_set_layout);
+    CHECK_RESULT(vkCreatePipelineLayout,
+        (vk_device, &layout_create_info, nullptr, reinterpret_cast<VkPipelineLayout*>(&vk_pipeline_layout)))
+
+    // create render pass
+    std::array<VkAttachmentDescription, 2> attachments;
+    attachments[0].format         = VK_FORMAT_B8G8R8A8_SRGB;
+    attachments[0].samples        = VK_SAMPLE_COUNT_1_BIT;
+    attachments[0].loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    attachments[0].storeOp        = VK_ATTACHMENT_STORE_OP_STORE;
+    attachments[0].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    attachments[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    attachments[0].initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
+    attachments[0].finalLayout    = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    attachments[1].format         = VK_FORMAT_D16_UNORM;
+    attachments[1].samples        = VK_SAMPLE_COUNT_1_BIT;
+    attachments[1].loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    attachments[1].storeOp        = VK_ATTACHMENT_STORE_OP_STORE;
+    attachments[1].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    attachments[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
+    attachments[1].initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
+    attachments[1].finalLayout    = VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL;
+    std::array<VkAttachmentReference, 2> attachment_refs;
+    attachment_refs[0].attachment = 0;
+    attachment_refs[0].layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    attachment_refs[1].attachment = 1;
+    attachment_refs[1].layout     = VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL;
+    VkSubpassDescription subpass{};
+    subpass.pipelineBindPoint       = VK_PIPELINE_BIND_POINT_GRAPHICS;
+    subpass.colorAttachmentCount    = static_cast<uint32_t>(attachment_refs.size());
+    subpass.pColorAttachments       = attachment_refs.data();
+    subpass.pDepthStencilAttachment = &attachment_refs[1];
+    VkSubpassDependency dependency{};
+    dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+    dependency.dstSubpass = 0;
+    dependency.srcStageMask =
+        VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+    dependency.srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    dependency.dstStageMask =
+        VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
+    dependency.dstAccessMask =
+        VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+    VkRenderPassCreateInfo render_pass_create_info{};
+    render_pass_create_info.sType           = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+    render_pass_create_info.attachmentCount = static_cast<uint32_t>(attachments.size());
+    render_pass_create_info.pAttachments    = attachments.data();
+    render_pass_create_info.subpassCount    = 1;
+    render_pass_create_info.pSubpasses      = &subpass;
+    render_pass_create_info.dependencyCount = 1;
+    render_pass_create_info.pDependencies   = &dependency;
+    CHECK_RESULT(vkCreateRenderPass,
+        (vk_device, &render_pass_create_info, nullptr, reinterpret_cast<VkRenderPass*>(&vk_render_pass)))
+
+    // TODO: load shader
+
+    // create pipeline
+    std::array<VkDynamicState, 2> dynamic_states = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+    VkPipelineDynamicStateCreateInfo dynamic_state_create_info{};
+    dynamic_state_create_info.sType             = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+    dynamic_state_create_info.dynamicStateCount = static_cast<uint32_t>(dynamic_states.size());
+    dynamic_state_create_info.pDynamicStates    = dynamic_states.data();
+    VkPipelineVertexInputStateCreateInfo vertex_input_create_info{};
+    vertex_input_create_info.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+    VkVertexInputBindingDescription binding_description{};
+    binding_description.binding                            = 0;
+    binding_description.inputRate                          = VK_VERTEX_INPUT_RATE_VERTEX;
+    binding_description.stride                             = sizeof(Vertex);
+    vertex_input_create_info.vertexBindingDescriptionCount = 1;
+    vertex_input_create_info.pVertexBindingDescriptions    = &binding_description;
+    std::array<VkVertexInputAttributeDescription, 4> attribute_descriptions;
+    attribute_descriptions[0].binding  = 0;
+    attribute_descriptions[0].location = 0;
+    attribute_descriptions[0].format   = VK_FORMAT_R32G32B32A32_SFLOAT;
+    attribute_descriptions[0].offset   = offsetof(Vertex, position_and_flags);
+    attribute_descriptions[1].binding  = 0;
+    attribute_descriptions[1].location = 1;
+    attribute_descriptions[1].format   = VK_FORMAT_R32G32B32A32_SFLOAT;
+    attribute_descriptions[1].offset   = offsetof(Vertex, colour_foreground);
+    attribute_descriptions[2].binding  = 0;
+    attribute_descriptions[2].location = 2;
+    attribute_descriptions[2].format   = VK_FORMAT_R32G32B32A32_SFLOAT;
+    attribute_descriptions[2].offset   = offsetof(Vertex, colour_background);
+    attribute_descriptions[3].binding  = 0;
+    attribute_descriptions[3].location = 3;
+    attribute_descriptions[3].format   = VK_FORMAT_R32G32B32A32_SFLOAT;
+    attribute_descriptions[3].offset   = offsetof(Vertex, uv_and_size);
+    vertex_input_create_info.vertexAttributeDescriptionCount =
+        static_cast<uint32_t>(attribute_descriptions.size());
+    vertex_input_create_info.pVertexAttributeDescriptions = attribute_descriptions.data();
+    VkPipelineInputAssemblyStateCreateInfo input_assembly_create_info{};
+    input_assembly_create_info.sType    = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+    input_assembly_create_info.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    input_assembly_create_info.primitiveRestartEnable = VK_FALSE;
+    VkPipelineViewportStateCreateInfo viewport_state{};
+    viewport_state.sType         = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+    viewport_state.viewportCount = 1;
+    viewport_state.scissorCount  = 1;
+    VkPipelineRasterizationStateCreateInfo rasterizer{};
+    rasterizer.sType                   = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+    rasterizer.depthClampEnable        = VK_FALSE;
+    rasterizer.rasterizerDiscardEnable = VK_FALSE;
+    rasterizer.polygonMode             = VK_POLYGON_MODE_FILL;
+    rasterizer.lineWidth               = 1.0f;
+    rasterizer.cullMode                = VK_CULL_MODE_NONE;
+    rasterizer.frontFace               = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    rasterizer.depthBiasEnable         = VK_FALSE;
+    VkPipelineMultisampleStateCreateInfo multisampling{};
+    multisampling.sType                = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+    multisampling.sampleShadingEnable  = VK_FALSE;
+    multisampling.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+    VkPipelineDepthStencilStateCreateInfo depth{};
+    depth.sType                 = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
+    depth.depthCompareOp        = VK_COMPARE_OP_LESS;
+    depth.depthWriteEnable      = VK_TRUE;
+    depth.depthTestEnable       = VK_TRUE;
+    depth.depthBoundsTestEnable = VK_FALSE;
+    depth.stencilTestEnable     = VK_FALSE;
+    VkPipelineColorBlendAttachmentState colour_blend_attachment{};
+    colour_blend_attachment.colorWriteMask      = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT |
+                                                  VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+    colour_blend_attachment.blendEnable         = VK_FALSE;
+    colour_blend_attachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+    colour_blend_attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+    colour_blend_attachment.colorBlendOp        = VK_BLEND_OP_ADD;
+    colour_blend_attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+    colour_blend_attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+    colour_blend_attachment.alphaBlendOp        = VK_BLEND_OP_MAX;
+    VkPipelineColorBlendStateCreateInfo color_blending{};
+    color_blending.sType           = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+    color_blending.logicOpEnable   = VK_FALSE;
+    color_blending.attachmentCount = 1;
+    color_blending.pAttachments    = &colour_blend_attachment;
+    std::array<VkPipelineShaderStageCreateInfo, 2> stage_create_infos;
+    stage_create_infos[0].sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stage_create_infos[0].module = static_cast<VkShaderModule>(stage.second);
+    stage_create_infos[0].pName  = "main";
+    stage_create_infos[0].stage  = VK_SHADER_STAGE_VERTEX_BIT;
+    stage_create_infos[1].sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stage_create_infos[1].module = static_cast<VkShaderModule>(stage.second);
+    stage_create_infos[1].pName  = "main";
+    stage_create_infos[1].stage  = VK_SHADER_STAGE_FRAGMENT_BIT;
+    VkGraphicsPipelineCreateInfo pipeline_create_info{};
+    pipeline_create_info.sType               = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+    pipeline_create_info.stageCount          = static_cast<uint32_t>(stage_create_infos.size());
+    pipeline_create_info.pStages             = stage_create_infos.data();
+    pipeline_create_info.pVertexInputState   = &vertex_input_create_info;
+    pipeline_create_info.pInputAssemblyState = &input_assembly_create_info;
+    pipeline_create_info.pViewportState      = &viewport_state;
+    pipeline_create_info.pRasterizationState = &rasterizer;
+    pipeline_create_info.pMultisampleState   = &multisampling;
+    pipeline_create_info.pDepthStencilState  = &depth;
+    pipeline_create_info.pColorBlendState    = &color_blending;
+    pipeline_create_info.pDynamicState       = &dynamic_state_create_info;
+    pipeline_create_info.layout              = static_cast<VkPipelineLayout>(vk_pipeline_layout);
+    pipeline_create_info.renderPass          = static_cast<VkRenderPass>(vk_render_pass);
+    pipeline_create_info.subpass             = 0;
+    CHECK_RESULT(vkCreateGraphicsPipelines, (vk_device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
+                                                reinterpret_cast<VkPipeline*>(&vk_opaque_pipeline)))
+    depth.depthTestEnable               = VK_FALSE;
+    colour_blend_attachment.blendEnable = VK_TRUE;
+    CHECK_RESULT(vkCreateGraphicsPipelines, (vk_device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
+                                                reinterpret_cast<VkPipeline*>(&vk_translucent_pipeline)))
+
+    // create swapchain and framebuffer
+    // TODO: create swapchain
+    // TODO: create framebuffer
+    // TODO: definitely makes more sense for these to live in the context no?
+
+    // TODO: query pool and query
+
+    // TODO: multisample support
+    // TODO: swapchain resizing
+    // TODO: draw calls have their descriptor sets created automatically (they are managed internally)
 #else
     {
         unsigned int v_shader  = glCreateShader(GL_VERTEX_SHADER);

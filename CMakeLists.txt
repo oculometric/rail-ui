@@ -25,8 +25,8 @@ endif()
 
 # find source files
 file(GLOB SRC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp)
-if(!RGK_VULKAN_BACKEND)
-    string(APPEND SRC_FILES "${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c")
+if(NOT RGK_VULKAN_BACKEND)
+    string(APPEND SRC_FILES ";${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c")
 endif()
 
 # export source files as a shared object library
