@@ -632,6 +632,17 @@ private:
     APIObject vk_opaque_pipeline       = nullptr;
     APIObject vk_translucent_pipeline  = nullptr;
 
+    APIObject vk_swapchain = nullptr;
+    std::vector<APIObject> vk_swapchain_images;
+    std::vector<APIObject> vk_swapchain_views;
+    std::vector<APIObject> vk_available_semaphores;
+    std::vector<APIObject> vk_completed_semaphores;
+    std::vector<APIObject> vk_in_flight_fences;
+    APIObject vk_depth_image        = nullptr;
+    APIObject vk_depth_image_memory = nullptr;
+    APIObject vk_depth_view         = nullptr;
+    std::vector<APIObject> vk_framebuffers;
+
     // TODO: vulkan stuff goes here
 #else
     APIObject unified_shader = 0; ///< API object for the everything-shader

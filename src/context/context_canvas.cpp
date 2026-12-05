@@ -413,3 +413,12 @@ void Context_t::makeFocus(Widget w)
         focused_widget.lock()->focusedChanged();
     }
 }
+
+void Context_t::createWidgetInner(Widget widget)
+{
+    allocated_widgets.push_back(widget);
+    widget->finaliseInit(widget, weak_self);
+    if (root_widget) widget->setParent(root_widget);
+    widget->construct();
+    widget->is_constructed = true;
+}

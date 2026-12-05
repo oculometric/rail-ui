@@ -20,12 +20,31 @@ extern const char* unified_fragment_shader;
 Graphics_t::~Graphics_t()
 {
 #if RGK_VULKAN_BACKEND
-    vkDestroyCommandPool(vk_device, static_cast<VkCommandPool>(vk_command_pool), nullptr);
-    vkDestroyDescriptorPool(vk_device, static_cast<VkDescriptorPool>(vk_descriptor_pool), nullptr);
-    vkDestroyDescriptorSetLayout(vk_device, static_cast<VkDescriptorSetLayout>(vk_descriptor_set_layout),
+    vkDeviceWaitIdle(getDevice());
+    vkDestroyCommandPool(getDevice(), static_cast<VkCommandPool>(vk_command_pool), nullptr);
+    vkDestroyDescriptorPool(getDevice(), static_cast<VkDescriptorPool>(vk_descriptor_pool), nullptr);
+    vkDestroyDescriptorSetLayout(getDevice(), static_cast<VkDescriptorSetLayout>(vk_descriptor_set_layout),
         nullptr);
-    vkDestroyPipelineLayout(vk_device, static_cast<VkPipelineLayout>(vk_pipeline_layout), nullptr);
-    vkDestroyRenderPass(vk_device, static_cast<VkRenderPass>(vk_render_pass), nullptr);
+    vkDestroyPipelineLayout(getDevice(), static_cast<VkPipelineLayout>(vk_pipeline_layout), nullptr);
+    vkDestroyPipeline(getDevice(), static_cast<VkPipeline>(vk_opaque_pipeline), nullptr);
+    vkDestroyPipeline(getDevice(), static_cast<VkPipeline>(vk_translucent_pipeline), nullptr);
+    vkDestroyRenderPass(getDevice(), static_cast<VkRenderPass>(vk_render_pass), nullptr);
+    vkDestroyImage(getDevice(), static_cast<VkImage>(vk_depth_image), nullptr);
+    vkDestroyImageView(getDevice(), static_cast<VkImageView>(vk_depth_view), nullptr);
+    vkFreeMemory(getDevice(), static_cast<VkDeviceMemory>(vk_depth_image_memory), nullptr);
+    for (const auto image_view : vk_swapchain_views)
+        vkDestroyImageView(getDevice(), static_cast<VkImageView>(image_view), nullptr);
+    vk_swapchain_views.clear();
+    for (size_t i = 0; i < vk_available_semaphores.size(); ++i)
+    {
+        vkDestroySemaphore(getDevice(), static_cast<VkSemaphore>(vk_available_semaphores[i]), nullptr);
+        vkDestroySemaphore(getDevice(), static_cast<VkSemaphore>(vk_completed_semaphores[i]), nullptr);
+        vkDestroyFence(getDevice(), static_cast<VkFence>(vk_in_flight_fences[i]), nullptr);
+    }
+    vk_available_semaphores.clear();
+    vk_completed_semaphores.clear();
+    vk_in_flight_fences.clear();
+    vkDestroySwapchainKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), nullptr);
     // TODO: destruct graphics
 #else
     glDeleteProgram(unified_shader);
@@ -271,6 +290,10 @@ void Graphics_t::render()
 
 #if RGK_VULKAN_BACKEND
     // TODO: drawing process for vulkan
+    // TODO: acquire frame
+    // TODO: bind framebuffer
+    // TODO: update descriptor buffers
+    // TODO: submit draw calls
 #else
     // viewport and clear
     glBeginQuery(GL_TIME_ELAPSED, query_id);
@@ -383,16 +406,16 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     VkCommandPoolCreateInfo pool_create_info{};
     pool_create_info.sType            = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
     pool_create_info.flags            = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-    pool_create_info.queueFamilyIndex = vk_graphics_queue_family;
+    pool_create_info.queueFamilyIndex = getGraphicsQueueFamily();
     CHECK_RESULT(vkCreateCommandPool,
-        (vk_device, &pool_create_info, nullptr, reinterpret_cast<VkCommandPool*>(&vk_command_pool)))
+        (getDevice(), &pool_create_info, nullptr, reinterpret_cast<VkCommandPool*>(&vk_command_pool)))
     VkCommandBufferAllocateInfo buffer_allocate_info{};
     buffer_allocate_info.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
     buffer_allocate_info.commandPool        = static_cast<VkCommandPool>(vk_command_pool);
     buffer_allocate_info.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     buffer_allocate_info.commandBufferCount = 1;
     CHECK_RESULT(vkAllocateCommandBuffers,
-        (vk_device, &buffer_allocate_info, reinterpret_cast<VkCommandBuffer*>(&vk_command_buffer)))
+        (getDevice(), &buffer_allocate_info, reinterpret_cast<VkCommandBuffer*>(&vk_command_buffer)))
 
     // create descriptor pool and set layout, and pipeline layout
     std::array<VkDescriptorPoolSize, 2> descriptor_pool_sizes;
@@ -406,8 +429,8 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     descriptor_pool_create_info.pPoolSizes    = descriptor_pool_sizes.data();
     descriptor_pool_create_info.flags         = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
     descriptor_pool_create_info.maxSets       = static_cast<uint32_t>(4096);
-    CHECK_RESULT(vkCreateDescriptorPool, (vk_device, &descriptor_pool_create_info, nullptr,
-                                             reinterpret_cast<VkDescriptorPool*>(&vk_descriptor_pool)));
+    CHECK_RESULT(vkCreateDescriptorPool, (getDevice(), &descriptor_pool_create_info, nullptr,
+                                             reinterpret_cast<VkDescriptorPool*>(&vk_descriptor_pool)))
     std::array<VkDescriptorSetLayoutBinding, 2> layout_bindings;
     layout_bindings[0].binding            = 0;
     layout_bindings[0].descriptorType     = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
@@ -424,14 +447,14 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     set_layout_create_info.bindingCount = static_cast<uint32_t>(layout_bindings.size());
     set_layout_create_info.pBindings    = layout_bindings.data();
     CHECK_RESULT(vkCreateDescriptorSetLayout,
-        (vk_device, &set_layout_create_info, nullptr,
-            reinterpret_cast<VkDescriptorSetLayout*>(&vk_descriptor_set_layout)));
+        (getDevice(), &set_layout_create_info, nullptr,
+            reinterpret_cast<VkDescriptorSetLayout*>(&vk_descriptor_set_layout)))
     VkPipelineLayoutCreateInfo layout_create_info{};
     layout_create_info.sType          = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     layout_create_info.setLayoutCount = 1;
     layout_create_info.pSetLayouts    = reinterpret_cast<VkDescriptorSetLayout*>(&vk_descriptor_set_layout);
-    CHECK_RESULT(vkCreatePipelineLayout,
-        (vk_device, &layout_create_info, nullptr, reinterpret_cast<VkPipelineLayout*>(&vk_pipeline_layout)))
+    CHECK_RESULT(vkCreatePipelineLayout, (getDevice(), &layout_create_info, nullptr,
+                                             reinterpret_cast<VkPipelineLayout*>(&vk_pipeline_layout)))
 
     // create render pass
     std::array<VkAttachmentDescription, 2> attachments;
@@ -480,7 +503,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     render_pass_create_info.dependencyCount = 1;
     render_pass_create_info.pDependencies   = &dependency;
     CHECK_RESULT(vkCreateRenderPass,
-        (vk_device, &render_pass_create_info, nullptr, reinterpret_cast<VkRenderPass*>(&vk_render_pass)))
+        (getDevice(), &render_pass_create_info, nullptr, reinterpret_cast<VkRenderPass*>(&vk_render_pass)))
 
     // TODO: load shader
 
@@ -562,14 +585,14 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     color_blending.attachmentCount = 1;
     color_blending.pAttachments    = &colour_blend_attachment;
     std::array<VkPipelineShaderStageCreateInfo, 2> stage_create_infos;
-    stage_create_infos[0].sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stage_create_infos[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     stage_create_infos[0].module = static_cast<VkShaderModule>(stage.second);
-    stage_create_infos[0].pName  = "main";
-    stage_create_infos[0].stage  = VK_SHADER_STAGE_VERTEX_BIT;
-    stage_create_infos[1].sType  = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stage_create_infos[0].pName = "main";
+    stage_create_infos[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
+    stage_create_infos[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     stage_create_infos[1].module = static_cast<VkShaderModule>(stage.second);
-    stage_create_infos[1].pName  = "main";
-    stage_create_infos[1].stage  = VK_SHADER_STAGE_FRAGMENT_BIT;
+    stage_create_infos[1].pName = "main";
+    stage_create_infos[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     VkGraphicsPipelineCreateInfo pipeline_create_info{};
     pipeline_create_info.sType               = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
     pipeline_create_info.stageCount          = static_cast<uint32_t>(stage_create_infos.size());
@@ -585,20 +608,151 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     pipeline_create_info.layout              = static_cast<VkPipelineLayout>(vk_pipeline_layout);
     pipeline_create_info.renderPass          = static_cast<VkRenderPass>(vk_render_pass);
     pipeline_create_info.subpass             = 0;
-    CHECK_RESULT(vkCreateGraphicsPipelines, (vk_device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
+    CHECK_RESULT(vkCreateGraphicsPipelines, (getDevice(), VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
                                                 reinterpret_cast<VkPipeline*>(&vk_opaque_pipeline)))
     depth.depthTestEnable               = VK_FALSE;
     colour_blend_attachment.blendEnable = VK_TRUE;
-    CHECK_RESULT(vkCreateGraphicsPipelines, (vk_device, VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
+    CHECK_RESULT(vkCreateGraphicsPipelines, (getDevice(), VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
                                                 reinterpret_cast<VkPipeline*>(&vk_translucent_pipeline)))
 
-    // create swapchain and framebuffer
-    // TODO: create swapchain
-    // TODO: create framebuffer
-    // TODO: definitely makes more sense for these to live in the context no?
+    // create swapchain
+    VkSwapchainCreateInfoKHR create_info{};
+    create_info.sType            = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
+    create_info.surface          = static_cast<VkSurfaceKHR>(context.lock()->getSurface());
+    create_info.minImageCount    = 3;
+    create_info.imageFormat      = VK_FORMAT_B8G8R8A8_SRGB;
+    create_info.imageColorSpace  = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+    create_info.imageArrayLayers = 1;
+    create_info.imageUsage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    if (getGraphicsQueueFamily() == getPresentQueueFamily())
+    {
+        create_info.imageSharingMode      = VK_SHARING_MODE_EXCLUSIVE;
+        create_info.queueFamilyIndexCount = 0;
+        create_info.pQueueFamilyIndices   = nullptr;
+    }
+    else
+    {
+        create_info.imageSharingMode      = VK_SHARING_MODE_CONCURRENT;
+        create_info.queueFamilyIndexCount = 2;
+        const uint32_t queue_indices[2]   = { getGraphicsQueueFamily(), getPresentQueueFamily() };
+        create_info.pQueueFamilyIndices   = queue_indices;
+    }
+    VkSurfaceCapabilitiesKHR capabilities{};
+    CHECK_RESULT(vkGetPhysicalDeviceSurfaceCapabilitiesKHR,
+        (getPhysicalDevice(), static_cast<VkSurfaceKHR>(context.lock()->getSurface()), &capabilities))
+    create_info.preTransform   = capabilities.currentTransform;
+    create_info.compositeAlpha = context.lock()->hasTransparentFramebuffer()
+                                     ? VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR
+                                     : VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+    create_info.presentMode    = VK_PRESENT_MODE_IMMEDIATE_KHR;
+    create_info.clipped        = VK_TRUE;
+    create_info.oldSwapchain   = VK_NULL_HANDLE;
+    create_info.imageExtent    = { static_cast<uint32_t>(context.lock()->getSize().x),
+        static_cast<uint32_t>(context.lock()->getSize().y) };
+    CHECK_RESULT(vkCreateSwapchainKHR,
+        (getDevice(), &create_info, nullptr, reinterpret_cast<VkSwapchainKHR*>(&vk_swapchain)))
+    uint32_t image_count = 0;
+    CHECK_RESULT(vkGetSwapchainImagesKHR,
+        (getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), &image_count, nullptr))
+    vk_swapchain_images.resize(image_count);
+    vkGetSwapchainImagesKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), &image_count,
+        reinterpret_cast<VkImage*>(vk_swapchain_images.data()));
+    vk_swapchain_views.resize(image_count);
+    for (size_t i = 0; i < vk_swapchain_views.size(); ++i)
+    {
+        VkImageViewCreateInfo view_create_info{};
+        view_create_info.sType                           = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+        view_create_info.image                           = static_cast<VkImage>(vk_swapchain_images[i]);
+        view_create_info.viewType                        = VK_IMAGE_VIEW_TYPE_2D;
+        view_create_info.format                          = VK_FORMAT_B8G8R8A8_SRGB;
+        view_create_info.components.r                    = VK_COMPONENT_SWIZZLE_IDENTITY;
+        view_create_info.components.g                    = VK_COMPONENT_SWIZZLE_IDENTITY;
+        view_create_info.components.b                    = VK_COMPONENT_SWIZZLE_IDENTITY;
+        view_create_info.components.a                    = VK_COMPONENT_SWIZZLE_IDENTITY;
+        view_create_info.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_COLOR_BIT;
+        view_create_info.subresourceRange.baseMipLevel   = 0;
+        view_create_info.subresourceRange.levelCount     = 1;
+        view_create_info.subresourceRange.baseArrayLayer = 0;
+        view_create_info.subresourceRange.layerCount     = 1;
+
+        CHECK_RESULT(vkCreateImageView, (getDevice(), &view_create_info, nullptr,
+                                            reinterpret_cast<VkImageView*>(&(vk_swapchain_views[i]))))
+    }
+    VkSemaphoreCreateInfo semaphore_create_info{};
+    semaphore_create_info.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+    VkFenceCreateInfo fence_create_info{};
+    fence_create_info.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    fence_create_info.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+    vk_available_semaphores.resize(vk_swapchain_images.size());
+    vk_completed_semaphores.resize(vk_swapchain_images.size());
+    vk_in_flight_fences.resize(vk_swapchain_images.size());
+    for (size_t i = 0; i < vk_swapchain_images.size(); ++i)
+    {
+        CHECK_RESULT(vkCreateSemaphore, (getDevice(), &semaphore_create_info, nullptr,
+                                            reinterpret_cast<VkSemaphore*>(&vk_available_semaphores[i])))
+        CHECK_RESULT(vkCreateSemaphore, (getDevice(), &semaphore_create_info, nullptr,
+                                            reinterpret_cast<VkSemaphore*>(&vk_completed_semaphores[i])))
+        CHECK_RESULT(vkCreateFence,
+            (getDevice(), &fence_create_info, nullptr, reinterpret_cast<VkFence*>(&vk_in_flight_fences[i])))
+    }
+
+    // create framebuffer
+    VkImageCreateInfo image_create_info{};
+    image_create_info.sType         = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+    image_create_info.imageType     = VK_IMAGE_TYPE_2D;
+    image_create_info.extent        = { create_info.imageExtent.width, create_info.imageExtent.height, 1 };
+    image_create_info.mipLevels     = 1;
+    image_create_info.arrayLayers   = 1;
+    image_create_info.format        = VK_FORMAT_D16_UNORM;
+    image_create_info.tiling        = VK_IMAGE_TILING_OPTIMAL;
+    image_create_info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    image_create_info.usage         = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
+    image_create_info.sharingMode   = VK_SHARING_MODE_EXCLUSIVE;
+    image_create_info.samples       = VK_SAMPLE_COUNT_1_BIT;
+    CHECK_RESULT(vkCreateImage,
+        (getDevice(), &image_create_info, nullptr, reinterpret_cast<VkImage*>(&vk_depth_image)))
+    VkMemoryRequirements memory_requirements;
+    vkGetImageMemoryRequirements(getDevice(), static_cast<VkImage>(vk_depth_image), &memory_requirements);
+    VkMemoryAllocateInfo allocate_info{};
+    allocate_info.sType          = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    allocate_info.allocationSize = memory_requirements.size;
+    allocate_info.memoryTypeIndex =
+        findMemoryType(memory_requirements.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+    CHECK_RESULT(vkAllocateMemory,
+        (getDevice(), &allocate_info, nullptr, reinterpret_cast<VkDeviceMemory*>(&vk_depth_image_memory)))
+    CHECK_RESULT(vkBindImageMemory, (getDevice(), static_cast<VkImage>(vk_depth_image),
+                                        static_cast<VkDeviceMemory>(vk_depth_image_memory), 0))
+    VkImageViewCreateInfo view_create_info{};
+    view_create_info.sType                           = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+    view_create_info.image                           = static_cast<VkImage>(vk_depth_image);
+    view_create_info.viewType                        = VK_IMAGE_VIEW_TYPE_2D;
+    view_create_info.format                          = VK_FORMAT_D16_UNORM;
+    view_create_info.subresourceRange.aspectMask     = VK_IMAGE_ASPECT_DEPTH_BIT;
+    view_create_info.subresourceRange.baseMipLevel   = 0;
+    view_create_info.subresourceRange.levelCount     = 1;
+    view_create_info.subresourceRange.baseArrayLayer = 0;
+    view_create_info.subresourceRange.layerCount     = 1;
+    CHECK_RESULT(vkCreateImageView,
+        (getDevice(), &view_create_info, nullptr, reinterpret_cast<VkImageView*>(&vk_depth_view)))
+    vk_framebuffers.resize(vk_swapchain_images.size());
+    for (size_t i = 0; i < vk_framebuffers.size(); ++i)
+    {
+        std::array<VkImageView, 2> image_attachments;
+        image_attachments[0] = static_cast<VkImageView>(vk_swapchain_views[i]);
+        image_attachments[1] = static_cast<VkImageView>(vk_depth_view);
+        VkFramebufferCreateInfo framebuffer_create_info{};
+        framebuffer_create_info.sType           = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+        framebuffer_create_info.renderPass      = static_cast<VkRenderPass>(vk_render_pass);
+        framebuffer_create_info.attachmentCount = static_cast<uint32_t>(image_attachments.size());
+        framebuffer_create_info.pAttachments    = image_attachments.data();
+        framebuffer_create_info.width           = create_info.imageExtent.width;
+        framebuffer_create_info.height          = create_info.imageExtent.height;
+        framebuffer_create_info.layers          = 1;
+        CHECK_RESULT(vkCreateFramebuffer, (getDevice(), &framebuffer_create_info, nullptr,
+                                              reinterpret_cast<VkFramebuffer*>(&(vk_framebuffers[i]))))
+    }
 
     // TODO: query pool and query
-
     // TODO: multisample support
     // TODO: swapchain resizing
     // TODO: draw calls have their descriptor sets created automatically (they are managed internally)

@@ -57,6 +57,10 @@ void Context_t::update()
 
 Graphics Context_t::getGraphics() const { return graphics_module; }
 
+#if RGK_VULKAN_BACKEND
+APIObject Context_t::getSurface() const { return vk_surface; }
+#endif
+
 Input Context_t::getInput() const { return input_module; }
 
 Metrics Context_t::getMetrics() const { return metrics_manager; }

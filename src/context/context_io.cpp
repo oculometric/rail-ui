@@ -22,6 +22,24 @@ using namespace rgk;
 #endif
 static std::unordered_map<GLFWwindow*, Context_t*> windows;
 
+#if RGK_VULKAN_BACKEND
+static VkInstance vk_instance              = VK_NULL_HANDLE;
+static VkPhysicalDevice vk_physical_device = VK_NULL_HANDLE;
+static uint32_t vk_graphics_queue_family   = 0;
+static uint32_t vk_present_queue_family    = 0;
+static VkDevice vk_device                  = VK_NULL_HANDLE;
+static VkQueue vk_graphics_queue           = VK_NULL_HANDLE;
+static VkQueue vk_present_queue            = VK_NULL_HANDLE;
+
+VkInstance& rgk::getInstance() { return vk_instance; }
+VkPhysicalDevice& rgk::getPhysicalDevice() { return vk_physical_device; }
+uint32_t& rgk::getGraphicsQueueFamily() { return vk_graphics_queue_family; }
+uint32_t& rgk::getPresentQueueFamily() { return vk_present_queue_family; }
+VkDevice& rgk::getDevice() { return vk_device; }
+VkQueue& rgk::getGraphicsQueue() { return vk_graphics_queue; }
+VkQueue& rgk::getPresentQueue() { return vk_present_queue; }
+#endif
+
 void Context_t::setTitle(const std::string& new_title) { glfwSetWindowTitle(window, new_title.c_str()); }
 
 void Context_t::setIcon(const uint8_t* data, uint32_t width, uint32_t height)
@@ -180,7 +198,8 @@ void Context_t::initGraphicsAPI()
         // create the vulkan instance
         CHECK_RESULT(vkCreateInstance, (&create_info, nullptr, &vk_instance))
         // create window surface
-        CHECK_RESULT(glfwCreateWindowSurface, (vk_instance, window, nullptr, &vk_surface))
+        CHECK_RESULT(glfwCreateWindowSurface,
+            (vk_instance, window, nullptr, reinterpret_cast<VkSurfaceKHR*>(&vk_surface)))
 
         // pick physical device
         uint32_t physical_device_count = 0;
@@ -201,8 +220,8 @@ void Context_t::initGraphicsAPI()
         {
             if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT) vk_graphics_queue_family = i;
             VkBool32 queue_has_present_support = false;
-            vkGetPhysicalDeviceSurfaceSupportKHR(vk_physical_device, i, vk_surface,
-                &queue_has_present_support);
+            vkGetPhysicalDeviceSurfaceSupportKHR(vk_physical_device, i,
+                static_cast<VkSurfaceKHR>(vk_surface), &queue_has_present_support);
             if (queue_has_present_support) vk_present_queue_family = i;
             ++i;
         }
@@ -334,7 +353,9 @@ void Context_t::doGraphics()
     graphics_module->render();
 
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, true);
+#if !RGK_VULKAN_BACKEND
     glfwSwapBuffers(window);
+#endif
 }
 
 void Context_t::keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept

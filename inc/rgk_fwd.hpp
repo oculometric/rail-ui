@@ -15,9 +15,9 @@ typedef Vec3<float> FVec3; ///< 3-component vector of floats
 typedef Vec4<float> FVec4; ///< 4-component vector of floats
 
 #if RGK_VULKAN_BACKEND
-typedef void* APIObject;
+typedef void* APIObject; // this MUST be the same size as uint64_t, otherwise bad things will happen
 #else
-typedef uint32_t APIObject; ///< generic API object handle abstraction
+typedef uint64_t APIObject; ///< generic API object handle abstraction
 #endif
 
 /**

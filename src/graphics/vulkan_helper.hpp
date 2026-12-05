@@ -4,6 +4,9 @@
 
 #include <vulkan/vulkan.h>
 
+namespace rgk
+{
+
 #define CHECK_RESULT(call, args)                                                               \
     {                                                                                          \
         VkResult _result = call args;                                                          \
@@ -13,14 +16,29 @@
         }                                                                                      \
     }
 
-// TODO: uh these can't go here like this
-static VkInstance vk_instance              = VK_NULL_HANDLE;
-static VkSurfaceKHR vk_surface             = VK_NULL_HANDLE;
-static VkPhysicalDevice vk_physical_device = VK_NULL_HANDLE;
-static uint32_t vk_graphics_queue_family   = 0;
-static uint32_t vk_present_queue_family    = 0;
-static VkDevice vk_device                  = VK_NULL_HANDLE;
-static VkQueue vk_graphics_queue           = VK_NULL_HANDLE;
-static VkQueue vk_present_queue            = VK_NULL_HANDLE;
+VkInstance& getInstance();
+VkPhysicalDevice& getPhysicalDevice();
+uint32_t& getGraphicsQueueFamily();
+uint32_t& getPresentQueueFamily();
+VkDevice& getDevice();
+VkQueue& getGraphicsQueue();
+VkQueue& getPresentQueue();
+
+inline uint32_t findMemoryType(uint32_t type_bits, VkMemoryPropertyFlags target_props)
+{
+    VkPhysicalDeviceMemoryProperties memory_properties;
+    vkGetPhysicalDeviceMemoryProperties(getPhysicalDevice(), &memory_properties);
+    for (uint32_t i = 0; i < memory_properties.memoryTypeCount; i++)
+    {
+        if ((type_bits & (1 << i)) &&
+            (memory_properties.memoryTypes[i].propertyFlags & target_props) == target_props)
+        {
+            return i;
+        }
+    }
+    return 0;
+}
+
+} // namespace rgk
 
 #endif
