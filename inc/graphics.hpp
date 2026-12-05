@@ -628,6 +628,8 @@ private:
     APIObject vk_descriptor_pool       = nullptr;
     APIObject vk_descriptor_set_layout = nullptr;
     APIObject vk_pipeline_layout       = nullptr;
+    APIObject vk_vertex_module         = nullptr;
+    APIObject vk_fragment_module       = nullptr;
     APIObject vk_render_pass           = nullptr;
     APIObject vk_opaque_pipeline       = nullptr;
     APIObject vk_translucent_pipeline  = nullptr;

@@ -1,0 +1,31 @@
+#pragma once
+
+#include <stdint.h>
+#include <stddef.h>
+
+namespace rgk
+{
+
+#if RGK_VULKAN_BACKEND
+extern const size_t vertex_shader_blob_length;
+extern const uint32_t vertex_shader_blob[];
+extern const size_t fragment_shader_blob_length;
+extern const uint32_t fragment_shader_blob[];
+#else
+extern const char* vertex_shader;
+extern const char* fragment_shader;
+#endif
+
+extern const size_t atlas95_font_bitstream_length;
+extern const size_t atlas95_font_unpacked_size;
+extern const uint32_t atlas95_font_bitstream[];
+
+extern const size_t atlas95_slices_grey_length;
+extern const size_t atlas95_slices_alpha_length;
+extern const size_t atlas95_slices_unpacked_size;
+extern const uint32_t atlas95_slices_bitstream[];
+
+extern const size_t blend_size;
+extern const uint32_t blend_data[];
+
+} // namespace rgk

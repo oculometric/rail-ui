@@ -23,13 +23,14 @@ using namespace rgk;
 static std::unordered_map<GLFWwindow*, Context_t*> windows;
 
 #if RGK_VULKAN_BACKEND
-static VkInstance vk_instance              = VK_NULL_HANDLE;
-static VkPhysicalDevice vk_physical_device = VK_NULL_HANDLE;
-static uint32_t vk_graphics_queue_family   = 0;
-static uint32_t vk_present_queue_family    = 0;
-static VkDevice vk_device                  = VK_NULL_HANDLE;
-static VkQueue vk_graphics_queue           = VK_NULL_HANDLE;
-static VkQueue vk_present_queue            = VK_NULL_HANDLE;
+static VkInstance vk_instance                      = VK_NULL_HANDLE;
+static VkPhysicalDevice vk_physical_device         = VK_NULL_HANDLE;
+static uint32_t vk_graphics_queue_family           = 0;
+static uint32_t vk_present_queue_family            = 0;
+static VkDevice vk_device                          = VK_NULL_HANDLE;
+static VkQueue vk_graphics_queue                   = VK_NULL_HANDLE;
+static VkQueue vk_present_queue                    = VK_NULL_HANDLE;
+static VkDebugUtilsMessengerEXT vk_debug_messenger = VK_NULL_HANDLE;
 
 VkInstance& rgk::getInstance() { return vk_instance; }
 VkPhysicalDevice& rgk::getPhysicalDevice() { return vk_physical_device; }
@@ -38,6 +39,30 @@ uint32_t& rgk::getPresentQueueFamily() { return vk_present_queue_family; }
 VkDevice& rgk::getDevice() { return vk_device; }
 VkQueue& rgk::getGraphicsQueue() { return vk_graphics_queue; }
 VkQueue& rgk::getPresentQueue() { return vk_present_queue; }
+
+static VKAPI_ATTR VkBool32 VKAPI_CALL vulkanDebugCallback(
+    VkDebugUtilsMessageSeverityFlagBitsEXT message_severity, VkDebugUtilsMessageTypeFlagsEXT message_type,
+    const VkDebugUtilsMessengerCallbackDataEXT* callback_data, void* user_data)
+{
+    switch (message_severity)
+    {
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT:
+        printf("compliance (verbose): %s\n", callback_data->pMessage);
+        break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:
+        printf("compliance    (info): %s\n", callback_data->pMessage);
+        break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:
+        printf("compliance (warning): %s\n", callback_data->pMessage);
+        break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:
+        printf("compliance   (error): %s\n", callback_data->pMessage);
+        break;
+    default: break;
+    }
+
+    return VK_FALSE;
+}
 #endif
 
 void Context_t::setTitle(const std::string& new_title) { glfwSetWindowTitle(window, new_title.c_str()); }
@@ -171,10 +196,11 @@ void Context_t::initGraphicsAPI()
         std::vector<const char*> extensions_to_enable(glfw_extension_count);
         memcpy(extensions_to_enable.data(), glfw_extensions,
             extensions_to_enable.size() * sizeof(const char*));
+        extensions_to_enable.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
         create_info.enabledExtensionCount   = static_cast<uint32_t>(extensions_to_enable.size());
         create_info.ppEnabledExtensionNames = extensions_to_enable.data();
 
-        std::vector<std::string> desired_instance_layers;
+        std::vector<std::string> desired_instance_layers = { "VK_LAYER_KHRONOS_validation" };
         uint32_t instance_layer_count;
         CHECK_RESULT(vkEnumerateInstanceLayerProperties, (&instance_layer_count, nullptr))
         std::vector<VkLayerProperties> available_instance_layers(instance_layer_count);
@@ -197,6 +223,25 @@ void Context_t::initGraphicsAPI()
 
         // create the vulkan instance
         CHECK_RESULT(vkCreateInstance, (&create_info, nullptr, &vk_instance))
+        VkDebugUtilsMessengerCreateInfoEXT debug_create_info{};
+        debug_create_info.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+        debug_create_info.messageSeverity =
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+        debug_create_info.messageType             = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+                                                    VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+                                                    VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+        debug_create_info.pfnUserCallback         = vulkanDebugCallback;
+        const auto vkCreateDebugUtilsMessengerExt = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
+            vkGetInstanceProcAddr(vk_instance, "vkCreateDebugUtilsMessengerEXT"));
+        if (!vkCreateDebugUtilsMessengerExt)
+        {
+            RGK_NEVER(true, "debug utils extension not found! debug messenger cannot be created!")
+        }
+        else
+            CHECK_RESULT(vkCreateDebugUtilsMessengerExt,
+                (vk_instance, &debug_create_info, nullptr, &vk_debug_messenger))
+
         // create window surface
         CHECK_RESULT(glfwCreateWindowSurface,
             (vk_instance, window, nullptr, reinterpret_cast<VkSurfaceKHR*>(&vk_surface)))

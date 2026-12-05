@@ -9,11 +9,9 @@
 #else
 #include <glad.h>
 #endif
+#include "embedded_data.h"
 
 using namespace rgk;
-
-extern const char* default_vertex_shader;
-extern const char* unified_fragment_shader;
 
 #define ENABLE_FRONT_TO_BACK_FOR_OPAQUES 1
 
@@ -292,6 +290,7 @@ void Graphics_t::render()
     // TODO: drawing process for vulkan
     // TODO: acquire frame
     // TODO: bind framebuffer
+    // TODO: draw calls have their descriptor sets created automatically (they are managed internally)
     // TODO: update descriptor buffers
     // TODO: submit draw calls
 #else
@@ -385,18 +384,6 @@ Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
     return g;
 }
 
-extern const size_t atlas95_font_bitstream_length;
-extern const size_t atlas95_font_unpacked_size;
-extern const uint32_t atlas95_font_bitstream[];
-
-extern const size_t atlas95_slices_grey_length;
-extern const size_t atlas95_slices_alpha_length;
-extern const size_t atlas95_slices_unpacked_size;
-extern const uint32_t atlas95_slices_bitstream[];
-
-extern const size_t blend_size;
-extern const uint32_t blend_data[];
-
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
     owner = context;
@@ -437,8 +424,8 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     layout_bindings[0].descriptorCount    = 1;
     layout_bindings[0].pImmutableSamplers = nullptr;
     layout_bindings[0].stageFlags         = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
-    layout_bindings[1].binding            = 0;
-    layout_bindings[1].descriptorType     = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    layout_bindings[1].binding            = 1;
+    layout_bindings[1].descriptorType     = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     layout_bindings[1].descriptorCount    = 1;
     layout_bindings[1].pImmutableSamplers = nullptr;
     layout_bindings[1].stageFlags         = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
@@ -466,6 +453,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     attachments[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     attachments[0].initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
     attachments[0].finalLayout    = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    attachments[0].flags          = 0;
     attachments[1].format         = VK_FORMAT_D16_UNORM;
     attachments[1].samples        = VK_SAMPLE_COUNT_1_BIT;
     attachments[1].loadOp         = VK_ATTACHMENT_LOAD_OP_CLEAR;
@@ -473,15 +461,16 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     attachments[1].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_CLEAR;
     attachments[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
     attachments[1].initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
-    attachments[1].finalLayout    = VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL;
+    attachments[1].finalLayout    = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    attachments[1].flags          = 0;
     std::array<VkAttachmentReference, 2> attachment_refs;
     attachment_refs[0].attachment = 0;
     attachment_refs[0].layout     = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
     attachment_refs[1].attachment = 1;
-    attachment_refs[1].layout     = VK_IMAGE_LAYOUT_DEPTH_READ_ONLY_OPTIMAL;
+    attachment_refs[1].layout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
     VkSubpassDescription subpass{};
     subpass.pipelineBindPoint       = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    subpass.colorAttachmentCount    = static_cast<uint32_t>(attachment_refs.size());
+    subpass.colorAttachmentCount    = static_cast<uint32_t>(attachment_refs.size() - 1);
     subpass.pColorAttachments       = attachment_refs.data();
     subpass.pDepthStencilAttachment = &attachment_refs[1];
     VkSubpassDependency dependency{};
@@ -505,7 +494,17 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     CHECK_RESULT(vkCreateRenderPass,
         (getDevice(), &render_pass_create_info, nullptr, reinterpret_cast<VkRenderPass*>(&vk_render_pass)))
 
-    // TODO: load shader
+    // load shader
+    VkShaderModuleCreateInfo shader_create_info{};
+    shader_create_info.sType    = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    shader_create_info.codeSize = vertex_shader_blob_length * 4;
+    shader_create_info.pCode    = vertex_shader_blob;
+    CHECK_RESULT(vkCreateShaderModule,
+        (getDevice(), &shader_create_info, nullptr, reinterpret_cast<VkShaderModule*>(&vk_vertex_module)))
+    shader_create_info.codeSize = fragment_shader_blob_length * 4;
+    shader_create_info.pCode    = fragment_shader_blob;
+    CHECK_RESULT(vkCreateShaderModule,
+        (getDevice(), &shader_create_info, nullptr, reinterpret_cast<VkShaderModule*>(&vk_fragment_module)))
 
     // create pipeline
     std::array<VkDynamicState, 2> dynamic_states = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
@@ -585,14 +584,20 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     color_blending.attachmentCount = 1;
     color_blending.pAttachments    = &colour_blend_attachment;
     std::array<VkPipelineShaderStageCreateInfo, 2> stage_create_infos;
-    stage_create_infos[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-    stage_create_infos[0].module = static_cast<VkShaderModule>(stage.second);
-    stage_create_infos[0].pName = "main";
-    stage_create_infos[0].stage = VK_SHADER_STAGE_VERTEX_BIT;
-    stage_create_infos[1].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-    stage_create_infos[1].module = static_cast<VkShaderModule>(stage.second);
-    stage_create_infos[1].pName = "main";
-    stage_create_infos[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
+    stage_create_infos[0].sType               = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stage_create_infos[0].module              = static_cast<VkShaderModule>(vk_vertex_module);
+    stage_create_infos[0].pName               = "main";
+    stage_create_infos[0].stage               = VK_SHADER_STAGE_VERTEX_BIT;
+    stage_create_infos[0].pSpecializationInfo = nullptr;
+    stage_create_infos[0].pNext               = nullptr;
+    stage_create_infos[0].flags               = 0;
+    stage_create_infos[1].sType               = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    stage_create_infos[1].module              = static_cast<VkShaderModule>(vk_fragment_module);
+    stage_create_infos[1].pName               = "main";
+    stage_create_infos[1].stage               = VK_SHADER_STAGE_FRAGMENT_BIT;
+    stage_create_infos[1].pSpecializationInfo = nullptr;
+    stage_create_infos[1].pNext               = nullptr;
+    stage_create_infos[1].flags               = 0;
     VkGraphicsPipelineCreateInfo pipeline_create_info{};
     pipeline_create_info.sType               = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
     pipeline_create_info.stageCount          = static_cast<uint32_t>(stage_create_infos.size());
@@ -755,7 +760,6 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     // TODO: query pool and query
     // TODO: multisample support
     // TODO: swapchain resizing
-    // TODO: draw calls have their descriptor sets created automatically (they are managed internally)
 #else
     {
         unsigned int v_shader  = glCreateShader(GL_VERTEX_SHADER);
@@ -833,154 +837,3 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         blend_texture->setBlending(true);
     }
 }
-
-const char* default_vertex_shader = R"(
-#version 330 core
-
-layout (location = 0) in vec4 in_position_and_flags;
-layout (location = 1) in vec4 in_colour_foreground;
-layout (location = 2) in vec4 in_colour_background;
-layout (location = 3) in vec4 in_uv_and_size;
-
-out vec2 position;
-flat out uint flags;
-out vec4 colour_foreground;
-out vec4 colour_background;
-out vec2 uv_coordinate;
-out vec2 quad_size;
-
-uniform float max_layer;
-uniform mat4 world_to_clip;
-
-void main()
-{
-    position = in_position_and_flags.xy;
-    flags = uint(in_position_and_flags.w);
-    colour_foreground = in_colour_foreground;
-    colour_background = in_colour_background;
-    uv_coordinate = in_uv_and_size.xy;
-    quad_size = ivec2(in_uv_and_size.zw);
-    gl_Position = world_to_clip * vec4(in_position_and_flags.xy, (in_position_and_flags.z + 1.0f) / (max_layer + 1.0f), 1.0f);
-}
-)";
-
-const char* unified_fragment_shader = R"(
-#version 330 core
-
-in vec2 position;
-flat in uint flags;
-in vec4 colour_foreground;
-in vec4 colour_background;
-in vec2 uv_coordinate;
-in vec2 quad_size;
-
-out vec4 frag_colour;
-
-const mat4 dither_matrix = mat4(
-vec4(0.0f, 8.0f, 2.0f, 10.0f),
-vec4(12.0f, 4.0f, 14.0f, 6.0f),
-vec4(3.0f, 11.0f, 1.0f, 9.0f),
-vec4(15.0f, 7.0f, 13.0f, 5.0f));
-
-uniform sampler2DArray atlas;
-uniform int use_dithering;
-uniform int debug_mode;
-
-vec2 nineSliceUV(vec2 uv, vec2 atlas_size, bool top_border, bool bottom_border, bool left_border, bool right_border)
-{
-    vec2 pixels_one_third = atlas_size / 3.0f;
-    vec2 pixels_two_third = pixels_one_third * 2.0f;
-    vec2 pixel_coord = uv * quad_size;
-
-    // figure out which region of the atlas we should be drawing
-    int region_x = 0;
-    int region_y = 0;
-    if      (pixel_coord.x < pixels_one_third.x)               region_x = 0;
-    else if (quad_size.x - pixel_coord.x < pixels_one_third.x) region_x = 2;
-    else                                                       region_x = 1;
-
-    if      (pixel_coord.y < pixels_one_third.y)               region_y = 0;
-    else if (quad_size.y - pixel_coord.y < pixels_one_third.y) region_y = 2;
-    else                                                       region_y = 1;
-
-    // apply border toggles
-    if      (region_x == 0 && !left_border)   region_x = 1;
-    else if (region_x == 2 && !right_border)  region_x = 1;
-    if      (region_y == 0 && !top_border)    region_y = 1;
-    else if (region_y == 2 && !bottom_border) region_y = 1;
-    
-    // figure out our UV within the quadrant
-    vec2 new_uv;
-    switch (region_x)
-    {
-        case 0: new_uv.x = min(pixel_coord.x, pixels_one_third.x); break;
-        case 1: new_uv.x = pixels_one_third.x + mod(pixel_coord.x, pixels_one_third.x); break;
-        case 2: new_uv.x = max((pixel_coord.x - quad_size.x) + atlas_size.x, pixels_two_third.x); break;
-    }
-    switch (region_y)
-    {
-        case 0: new_uv.y = min(pixel_coord.y, pixels_one_third.y); break;
-        case 1: new_uv.y = pixels_one_third.y + mod(pixel_coord.y, pixels_one_third.y); break;
-        case 2: new_uv.y = max((pixel_coord.y - quad_size.y) + atlas_size.y, pixels_two_third.y); break;
-    }
-    new_uv = new_uv / atlas_size;
-
-    return new_uv;
-}
-
-void main()
-{
-    // if flag is set, nine-slice
-    vec3 uv = vec3(uv_coordinate, float(flags >> 5));
-    if (bool(flags & 1u))
-    {
-        uv.xy = nineSliceUV(uv.xy, vec2(textureSize(atlas, 0).xy), bool(flags & 2u), bool(flags & 4u), bool(flags & 8u), bool(flags & 16u));
-    }
-
-    // sample the colour from the texture or atlas
-    vec4 sampled_colour = texture(atlas, uv);
-
-    // if flag is set, text mode
-    if (!bool(flags & 1u) && bool(flags & 2u))
-    {
-        vec2 local_uv = quad_size;
-        if (bool(flags & 4u) && (local_uv.y > 0.94) && (local_uv.y < 0.99))
-        {
-            sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
-        }
-        if (bool(flags & 8u) && (local_uv.y > 0.48) && (local_uv.y < 0.52))
-        {
-            sampled_colour = vec4(1.0f, 1.0f, 1.0f, 1.0f);
-        }
-        sampled_colour *= sampled_colour.a;
-    }
-    
-    // apply colours - allows us to blend between colours, or multiply them as a tint, or do nothing at all
-    vec4 final_colour = (sampled_colour * colour_foreground) + ((vec4(1.0f, 1.0f, 1.0f, 1.0f) - sampled_colour) * colour_background);
-    
-    // alpha clip
-    if (use_dithering > 0)
-    {
-        float dither_value = dither_matrix[int(position.x) % 4][int(position.y) % 4];
-        dither_value += float(gl_PrimitiveID) * 7.0f;
-        dither_value = mod(dither_value, 16.0f);
-        if (final_colour.a * 16.0f <= dither_value)
-            discard;
-        final_colour.a = 1.0f;
-    }
-    else
-    {
-        if (final_colour.a < 0.01f)
-            discard;
-    }
-    
-    if (debug_mode == 1)
-    {
-        frag_colour = vec4(0.1f, 0.02f, 0.004f, 1.0f);
-    }
-    else
-    {
-        frag_colour = final_colour;
-    }
-}
-)";

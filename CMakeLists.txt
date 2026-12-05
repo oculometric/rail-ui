@@ -19,6 +19,12 @@ set(RGK_VULKAN_BACKEND True)
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
 
+add_custom_target(rgk_shaders ALL
+    COMMENT Compiling shaders....
+    COMMAND glslc -fshader-stage=vert -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.vert
+    COMMAND glslc -fshader-stage=frag -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.frag
+)
+
 if(RGK_VULKAN_BACKEND)
     find_package(Vulkan REQUIRED)
 endif()
@@ -32,6 +38,10 @@ endif()
 # export source files as a shared object library
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 add_library(rgk SHARED ${SRC_FILES})
+
+if(RGK_VULKAN_BACKEND)
+    add_dependencies(rgk rgk_shaders)
+endif()
 
 # import libraries (glfw and pthread)
 # TODO: move glfw outside the project (as a dependency) so we're not pulling the glfw lib along with us all the time
