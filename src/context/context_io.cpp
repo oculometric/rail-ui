@@ -196,11 +196,17 @@ void Context_t::initGraphicsAPI()
         std::vector<const char*> extensions_to_enable(glfw_extension_count);
         memcpy(extensions_to_enable.data(), glfw_extensions,
             extensions_to_enable.size() * sizeof(const char*));
+#if RGK_GRAPHICS_DEBUG
         extensions_to_enable.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+#endif
         create_info.enabledExtensionCount   = static_cast<uint32_t>(extensions_to_enable.size());
         create_info.ppEnabledExtensionNames = extensions_to_enable.data();
 
-        std::vector<std::string> desired_instance_layers = { "VK_LAYER_KHRONOS_validation" };
+        std::vector<std::string> desired_instance_layers = {
+#if RGK_GRAPHICS_DEBUG
+            "VK_LAYER_KHRONOS_validation"
+#endif
+        };
         uint32_t instance_layer_count;
         CHECK_RESULT(vkEnumerateInstanceLayerProperties, (&instance_layer_count, nullptr))
         std::vector<VkLayerProperties> available_instance_layers(instance_layer_count);
@@ -223,6 +229,7 @@ void Context_t::initGraphicsAPI()
 
         // create the vulkan instance
         CHECK_RESULT(vkCreateInstance, (&create_info, nullptr, &vk_instance))
+#if RGK_GRAPHICS_DEBUG
         VkDebugUtilsMessengerCreateInfoEXT debug_create_info{};
         debug_create_info.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
         debug_create_info.messageSeverity =
@@ -241,6 +248,7 @@ void Context_t::initGraphicsAPI()
         else
             CHECK_RESULT(vkCreateDebugUtilsMessengerExt,
                 (vk_instance, &debug_create_info, nullptr, &vk_debug_messenger))
+#endif
 
         // create window surface
         CHECK_RESULT(glfwCreateWindowSurface,
