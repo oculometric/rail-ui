@@ -623,8 +623,8 @@ private:
     std::weak_ptr<Context_t> owner;            ///< overall context which owns this graphical context
     FVec3 clear_colour = { 0.8f, 0.8f, 0.8f }; ///< colour used to clear the background
 #if RGK_VULKAN_BACKEND
-    APIObject vk_command_pool          = nullptr;
-    APIObject vk_command_buffer        = nullptr;
+    APIObject vk_command_pool = nullptr;
+    std::vector<APIObject> vk_command_buffers;
     APIObject vk_descriptor_pool       = nullptr;
     APIObject vk_descriptor_set_layout = nullptr;
     APIObject vk_pipeline_layout       = nullptr;
@@ -634,7 +634,8 @@ private:
     APIObject vk_opaque_pipeline       = nullptr;
     APIObject vk_translucent_pipeline  = nullptr;
 
-    APIObject vk_swapchain = nullptr;
+    APIObject vk_swapchain       = nullptr;
+    IVec2 current_swapchain_size = IVec2{ 0, 0 };
     std::vector<APIObject> vk_swapchain_images;
     std::vector<APIObject> vk_swapchain_views;
     std::vector<APIObject> vk_available_semaphores;
@@ -644,6 +645,7 @@ private:
     APIObject vk_depth_image_memory = nullptr;
     APIObject vk_depth_view         = nullptr;
     std::vector<APIObject> vk_framebuffers;
+    size_t frame_index = 0;
 
     // TODO: vulkan stuff goes here
 #else
@@ -782,6 +784,11 @@ private:
     static Graphics create(std::weak_ptr<Context_t> context);
 
     Graphics_t(std::weak_ptr<Context_t> context);
+
+#if RGK_VULKAN_BACKEND
+    void createSwapchainAndDependentResources();
+    void destroySwapchain();
+#endif
 };
 
 // TODO: move these into graphics_t as static funcs

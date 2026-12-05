@@ -24,26 +24,12 @@ Graphics_t::~Graphics_t()
     vkDestroyDescriptorSetLayout(getDevice(), static_cast<VkDescriptorSetLayout>(vk_descriptor_set_layout),
         nullptr);
     vkDestroyPipelineLayout(getDevice(), static_cast<VkPipelineLayout>(vk_pipeline_layout), nullptr);
+    vkDestroyShaderModule(getDevice(), static_cast<VkShaderModule>(vk_vertex_module), nullptr);
+    vkDestroyShaderModule(getDevice(), static_cast<VkShaderModule>(vk_fragment_module), nullptr);
     vkDestroyPipeline(getDevice(), static_cast<VkPipeline>(vk_opaque_pipeline), nullptr);
     vkDestroyPipeline(getDevice(), static_cast<VkPipeline>(vk_translucent_pipeline), nullptr);
     vkDestroyRenderPass(getDevice(), static_cast<VkRenderPass>(vk_render_pass), nullptr);
-    vkDestroyImage(getDevice(), static_cast<VkImage>(vk_depth_image), nullptr);
-    vkDestroyImageView(getDevice(), static_cast<VkImageView>(vk_depth_view), nullptr);
-    vkFreeMemory(getDevice(), static_cast<VkDeviceMemory>(vk_depth_image_memory), nullptr);
-    for (const auto image_view : vk_swapchain_views)
-        vkDestroyImageView(getDevice(), static_cast<VkImageView>(image_view), nullptr);
-    vk_swapchain_views.clear();
-    for (size_t i = 0; i < vk_available_semaphores.size(); ++i)
-    {
-        vkDestroySemaphore(getDevice(), static_cast<VkSemaphore>(vk_available_semaphores[i]), nullptr);
-        vkDestroySemaphore(getDevice(), static_cast<VkSemaphore>(vk_completed_semaphores[i]), nullptr);
-        vkDestroyFence(getDevice(), static_cast<VkFence>(vk_in_flight_fences[i]), nullptr);
-    }
-    vk_available_semaphores.clear();
-    vk_completed_semaphores.clear();
-    vk_in_flight_fences.clear();
-    vkDestroySwapchainKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), nullptr);
-    // TODO: destruct graphics
+    destroySwapchain();
 #else
     glDeleteProgram(unified_shader);
     glDeleteQueries(1, &query_id);
@@ -287,12 +273,119 @@ void Graphics_t::render()
     owner.lock()->getMetrics()->timer(METRIC_TIME_DRAW_BATCHING, true);
 
 #if RGK_VULKAN_BACKEND
-    // TODO: drawing process for vulkan
-    // TODO: acquire frame
-    // TODO: bind framebuffer
+    if (current_swapchain_size != window_size)
+    {
+        // resize swapchain
+        destroySwapchain();
+        createSwapchainAndDependentResources();
+    }
+
+    // acquire frame
+    ++frame_index;
+    uint32_t image_index = 0;
+
+    {
+        VkResult _result = vkWaitForFences(getDevice(), 1,
+            reinterpret_cast<VkFence*>(&vk_in_flight_fences[frame_index % vk_in_flight_fences.size()]),
+            VK_TRUE, 10000000);
+        if (_result == VK_TIMEOUT) return;
+        else if (_result != VK_SUCCESS)
+        {
+            RGK_CHECK(true, "vkWaitForFences failed with error " + vk::to_string((vk::Result)_result));
+            return;
+        }
+    }
+    CHECK_RESULT(vkResetFences,
+        (getDevice(), 1,
+            reinterpret_cast<VkFence*>(&vk_in_flight_fences[frame_index % vk_in_flight_fences.size()])))
+
+    CHECK_RESULT(vkAcquireNextImageKHR,
+        (getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), UINT64_MAX,
+            static_cast<VkSemaphore>(vk_available_semaphores[frame_index % vk_in_flight_fences.size()]),
+            VK_NULL_HANDLE, &image_index))
+
+    // begin command buffer
+    CHECK_RESULT(vkResetCommandBuffer, (static_cast<VkCommandBuffer>(vk_command_buffers[image_index]), 0))
+
+    VkCommandBufferBeginInfo cmd_buffer_begin_info{};
+    cmd_buffer_begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    CHECK_RESULT(vkBeginCommandBuffer,
+        (static_cast<VkCommandBuffer>(vk_command_buffers[image_index]), &cmd_buffer_begin_info))
+    // vkCmdResetQueryPool(static_cast<VkCommandBuffer>(buffer), static_cast<VkQueryPool>(query_pool), 0,
+    // 512);
+    VkRenderPassBeginInfo render_pass_begin_info{};
+    render_pass_begin_info.sType             = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+    render_pass_begin_info.renderPass        = static_cast<VkRenderPass>(vk_render_pass);
+    render_pass_begin_info.framebuffer       = static_cast<VkFramebuffer>(vk_framebuffers[image_index]);
+    render_pass_begin_info.renderArea.offset = { 0, 0 };
+    render_pass_begin_info.renderArea.extent = { static_cast<uint32_t>(window_size.x),
+        static_cast<uint32_t>(window_size.y) };
+    std::vector<VkClearValue> actual_clears;
+    VkClearColorValue main_colour_clear;
+    main_colour_clear.float32[0] = transparent ? 0.0f : clear_colour.r;
+    main_colour_clear.float32[1] = transparent ? 0.0f : clear_colour.g;
+    main_colour_clear.float32[2] = transparent ? 0.0f : clear_colour.b;
+    main_colour_clear.float32[3] = transparent ? 0.0f : 1.0f;
+    VkClearValue temp;
+    temp.color = main_colour_clear;
+    actual_clears.push_back(temp);
+    VkClearDepthStencilValue depth_clear;
+    depth_clear.depth   = 1.0f;
+    depth_clear.stencil = 0;
+    temp                = VkClearValue{};
+    temp.depthStencil   = depth_clear;
+    actual_clears.push_back(temp);
+    render_pass_begin_info.clearValueCount = static_cast<uint32_t>(actual_clears.size());
+    render_pass_begin_info.pClearValues    = actual_clears.data();
+    vkCmdBeginRenderPass(static_cast<VkCommandBuffer>(vk_command_buffers[image_index]),
+        &render_pass_begin_info, VK_SUBPASS_CONTENTS_INLINE);
+    VkRect2D scissor{};
+    scissor.offset = { 0, 0 };
+    scissor.extent = { render_pass_begin_info.renderArea.extent.width,
+        render_pass_begin_info.renderArea.extent.height };
+    VkViewport viewport{};
+    viewport.x        = 0.0f;
+    viewport.y        = 0.0f;
+    viewport.width    = static_cast<float>(scissor.extent.width);
+    viewport.height   = static_cast<float>(scissor.extent.height);
+    viewport.minDepth = 0.0f;
+    viewport.maxDepth = 1.0f;
+    vkCmdSetViewport(static_cast<VkCommandBuffer>(vk_command_buffers[image_index]), 0, 1, &viewport);
+    vkCmdSetScissor(static_cast<VkCommandBuffer>(vk_command_buffers[image_index]), 0, 1, &scissor);
+
     // TODO: draw calls have their descriptor sets created automatically (they are managed internally)
     // TODO: update descriptor buffers
     // TODO: submit draw calls
+
+    vkCmdEndRenderPass(static_cast<VkCommandBuffer>(vk_command_buffers[image_index]));
+    CHECK_RESULT(vkEndCommandBuffer, (static_cast<VkCommandBuffer>(vk_command_buffers[image_index])))
+    VkSubmitInfo submit_info{};
+    submit_info.sType                            = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    const VkSemaphore wait_semaphores[]          = { static_cast<VkSemaphore>(
+        vk_available_semaphores[frame_index % vk_available_semaphores.size()]) };
+    constexpr VkPipelineStageFlags wait_stages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
+    submit_info.waitSemaphoreCount               = 1;
+    submit_info.pWaitSemaphores                  = wait_semaphores;
+    submit_info.pWaitDstStageMask                = wait_stages;
+    submit_info.commandBufferCount               = 1;
+    VkCommandBuffer cmd_buf               = static_cast<VkCommandBuffer>(vk_command_buffers[image_index]);
+    submit_info.pCommandBuffers           = &cmd_buf;
+    const VkSemaphore signal_semaphores[] = { static_cast<VkSemaphore>(
+        vk_completed_semaphores[image_index]) };
+    submit_info.signalSemaphoreCount      = 1;
+    submit_info.pSignalSemaphores         = signal_semaphores;
+    CHECK_RESULT(vkQueueSubmit,
+        (getGraphicsQueue(), 1, &submit_info,
+            static_cast<VkFence>(vk_in_flight_fences[frame_index % vk_in_flight_fences.size()])))
+
+    VkPresentInfoKHR present_info{};
+    present_info.sType              = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+    present_info.waitSemaphoreCount = 1;
+    present_info.pWaitSemaphores    = signal_semaphores;
+    present_info.swapchainCount     = 1;
+    present_info.pSwapchains        = reinterpret_cast<VkSwapchainKHR*>(&vk_swapchain);
+    present_info.pImageIndices      = &image_index;
+    vkQueuePresentKHR(getPresentQueue(), &present_info);
 #else
     // viewport and clear
     glBeginQuery(GL_TIME_ELAPSED, query_id);
@@ -396,13 +489,6 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     pool_create_info.queueFamilyIndex = getGraphicsQueueFamily();
     CHECK_RESULT(vkCreateCommandPool,
         (getDevice(), &pool_create_info, nullptr, reinterpret_cast<VkCommandPool*>(&vk_command_pool)))
-    VkCommandBufferAllocateInfo buffer_allocate_info{};
-    buffer_allocate_info.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    buffer_allocate_info.commandPool        = static_cast<VkCommandPool>(vk_command_pool);
-    buffer_allocate_info.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    buffer_allocate_info.commandBufferCount = 1;
-    CHECK_RESULT(vkAllocateCommandBuffers,
-        (getDevice(), &buffer_allocate_info, reinterpret_cast<VkCommandBuffer*>(&vk_command_buffer)))
 
     // create descriptor pool and set layout, and pipeline layout
     std::array<VkDescriptorPoolSize, 2> descriptor_pool_sizes;
@@ -452,7 +538,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     attachments[0].stencilLoadOp  = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     attachments[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     attachments[0].initialLayout  = VK_IMAGE_LAYOUT_UNDEFINED;
-    attachments[0].finalLayout    = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    attachments[0].finalLayout    = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
     attachments[0].flags          = 0;
     attachments[1].format         = VK_FORMAT_D16_UNORM;
     attachments[1].samples        = VK_SAMPLE_COUNT_1_BIT;
@@ -620,10 +706,105 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     CHECK_RESULT(vkCreateGraphicsPipelines, (getDevice(), VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
                                                 reinterpret_cast<VkPipeline*>(&vk_translucent_pipeline)))
 
+    createSwapchainAndDependentResources();
+
+    VkCommandBufferAllocateInfo buffer_allocate_info{};
+    buffer_allocate_info.sType              = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    buffer_allocate_info.commandPool        = static_cast<VkCommandPool>(vk_command_pool);
+    buffer_allocate_info.level              = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    buffer_allocate_info.commandBufferCount = static_cast<uint32_t>(vk_available_semaphores.size());
+    vk_command_buffers.resize(vk_available_semaphores.size());
+    CHECK_RESULT(vkAllocateCommandBuffers,
+        (getDevice(), &buffer_allocate_info, reinterpret_cast<VkCommandBuffer*>(vk_command_buffers.data())))
+
+    // TODO: query pool and query
+    // TODO: multisample support
+    // TODO: swapchain resizing
+#else
+    {
+        unsigned int v_shader  = glCreateShader(GL_VERTEX_SHADER);
+        const char* sources[1] = { default_vertex_shader };
+        glShaderSource(v_shader, 1, sources, nullptr);
+        glCompileShader(v_shader);
+        int status;
+        glGetShaderiv(v_shader, GL_COMPILE_STATUS, &status);
+        if (!status)
+        {
+            std::string error;
+            error.resize(512);
+            glGetShaderInfoLog(v_shader, static_cast<int>(error.size()), nullptr,
+                const_cast<char*>(error.data()));
+            RGK_NEVER(true, "vertex shader compilation failed: " + error)
+        }
+
+        unsigned int f_shader = glCreateShader(GL_FRAGMENT_SHADER);
+        sources[0]            = unified_fragment_shader;
+        glShaderSource(f_shader, 1, sources, nullptr);
+        glCompileShader(f_shader);
+        glGetShaderiv(f_shader, GL_COMPILE_STATUS, &status);
+        if (!status)
+        {
+            std::string error;
+            error.resize(512);
+            glGetShaderInfoLog(f_shader, static_cast<int>(error.size()), nullptr,
+                const_cast<char*>(error.data()));
+            RGK_NEVER(true, "fragment shader compilation failed: " + error)
+        }
+
+        unified_shader = glCreateProgram();
+        glAttachShader(unified_shader, v_shader);
+        glAttachShader(unified_shader, f_shader);
+        glLinkProgram(unified_shader);
+        glGetProgramiv(unified_shader, GL_LINK_STATUS, &status);
+        if (!status)
+        {
+            std::string error;
+            error.resize(512);
+            glGetProgramInfoLog(unified_shader, static_cast<int>(error.size()), nullptr,
+                const_cast<char*>(error.data()));
+            RGK_NEVER(true, "shader linkage failed: " + error)
+        }
+        glDeleteShader(v_shader);
+        glDeleteShader(f_shader);
+    }
+
+    glGenQueries(1, &query_id);
+#endif
+
+    colour_test_texture                            = createTexture();
+    static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,
+        255, 0, 255 };
+    colour_test_texture->upload(test_texture_data, 2, 2);
+
+    {
+        default_slice_atlas  = createTexture();
+        uint8_t* temp_buffer = new uint8_t[atlas95_slices_unpacked_size];
+        greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length,
+            atlas95_slices_alpha_length, temp_buffer);
+        default_slice_atlas->upload(temp_buffer, 48, 48, 4);
+        default_slice_atlas->setBlending(false);
+        delete[] temp_buffer;
+
+        default_font_atlas = createTexture();
+        temp_buffer        = new uint8_t[atlas95_font_unpacked_size];
+        alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
+        default_font_atlas->upload(temp_buffer, 320, 144, 1);
+        default_font_atlas->setBlending(false);
+        delete[] temp_buffer;
+
+        blend_texture = createTexture();
+        blend_texture->upload(reinterpret_cast<const uint8_t*>(blend_data), 64, 4, 1);
+        blend_texture->setBlending(true);
+    }
+}
+
+void Graphics_t::createSwapchainAndDependentResources()
+{
+    current_swapchain_size = owner.lock()->getSize();
     // create swapchain
     VkSwapchainCreateInfoKHR create_info{};
     create_info.sType            = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
-    create_info.surface          = static_cast<VkSurfaceKHR>(context.lock()->getSurface());
+    create_info.surface          = static_cast<VkSurfaceKHR>(owner.lock()->getSurface());
     create_info.minImageCount    = 3;
     create_info.imageFormat      = VK_FORMAT_B8G8R8A8_SRGB;
     create_info.imageColorSpace  = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
@@ -644,16 +825,16 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     }
     VkSurfaceCapabilitiesKHR capabilities{};
     CHECK_RESULT(vkGetPhysicalDeviceSurfaceCapabilitiesKHR,
-        (getPhysicalDevice(), static_cast<VkSurfaceKHR>(context.lock()->getSurface()), &capabilities))
+        (getPhysicalDevice(), static_cast<VkSurfaceKHR>(owner.lock()->getSurface()), &capabilities))
     create_info.preTransform   = capabilities.currentTransform;
-    create_info.compositeAlpha = context.lock()->hasTransparentFramebuffer()
+    create_info.compositeAlpha = owner.lock()->hasTransparentFramebuffer()
                                      ? VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR
                                      : VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
     create_info.presentMode    = VK_PRESENT_MODE_IMMEDIATE_KHR;
     create_info.clipped        = VK_TRUE;
     create_info.oldSwapchain   = VK_NULL_HANDLE;
-    create_info.imageExtent    = { static_cast<uint32_t>(context.lock()->getSize().x),
-        static_cast<uint32_t>(context.lock()->getSize().y) };
+    create_info.imageExtent    = { static_cast<uint32_t>(owner.lock()->getSize().x),
+        static_cast<uint32_t>(owner.lock()->getSize().y) };
     CHECK_RESULT(vkCreateSwapchainKHR,
         (getDevice(), &create_info, nullptr, reinterpret_cast<VkSwapchainKHR*>(&vk_swapchain)))
     uint32_t image_count = 0;
@@ -756,84 +937,29 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         CHECK_RESULT(vkCreateFramebuffer, (getDevice(), &framebuffer_create_info, nullptr,
                                               reinterpret_cast<VkFramebuffer*>(&(vk_framebuffers[i]))))
     }
+}
 
-    // TODO: query pool and query
-    // TODO: multisample support
-    // TODO: swapchain resizing
-#else
+void Graphics_t::destroySwapchain()
+{
+    vkDeviceWaitIdle(getDevice());
+    vkDestroyImage(getDevice(), static_cast<VkImage>(vk_depth_image), nullptr);
+    vkDestroyImageView(getDevice(), static_cast<VkImageView>(vk_depth_view), nullptr);
+    vkFreeMemory(getDevice(), static_cast<VkDeviceMemory>(vk_depth_image_memory), nullptr);
+    for (const auto image_view : vk_swapchain_views)
+        vkDestroyImageView(getDevice(), static_cast<VkImageView>(image_view), nullptr);
+    vk_swapchain_views.clear();
+    for (size_t i = 0; i < vk_available_semaphores.size(); ++i)
     {
-        unsigned int v_shader  = glCreateShader(GL_VERTEX_SHADER);
-        const char* sources[1] = { default_vertex_shader };
-        glShaderSource(v_shader, 1, sources, nullptr);
-        glCompileShader(v_shader);
-        int status;
-        glGetShaderiv(v_shader, GL_COMPILE_STATUS, &status);
-        if (!status)
-        {
-            std::string error;
-            error.resize(512);
-            glGetShaderInfoLog(v_shader, static_cast<int>(error.size()), nullptr,
-                const_cast<char*>(error.data()));
-            RGK_NEVER(true, "vertex shader compilation failed: " + error)
-        }
-
-        unsigned int f_shader = glCreateShader(GL_FRAGMENT_SHADER);
-        sources[0]            = unified_fragment_shader;
-        glShaderSource(f_shader, 1, sources, nullptr);
-        glCompileShader(f_shader);
-        glGetShaderiv(f_shader, GL_COMPILE_STATUS, &status);
-        if (!status)
-        {
-            std::string error;
-            error.resize(512);
-            glGetShaderInfoLog(f_shader, static_cast<int>(error.size()), nullptr,
-                const_cast<char*>(error.data()));
-            RGK_NEVER(true, "fragment shader compilation failed: " + error)
-        }
-
-        unified_shader = glCreateProgram();
-        glAttachShader(unified_shader, v_shader);
-        glAttachShader(unified_shader, f_shader);
-        glLinkProgram(unified_shader);
-        glGetProgramiv(unified_shader, GL_LINK_STATUS, &status);
-        if (!status)
-        {
-            std::string error;
-            error.resize(512);
-            glGetProgramInfoLog(unified_shader, static_cast<int>(error.size()), nullptr,
-                const_cast<char*>(error.data()));
-            RGK_NEVER(true, "shader linkage failed: " + error)
-        }
-        glDeleteShader(v_shader);
-        glDeleteShader(f_shader);
+        vkDestroySemaphore(getDevice(), static_cast<VkSemaphore>(vk_available_semaphores[i]), nullptr);
+        vkDestroySemaphore(getDevice(), static_cast<VkSemaphore>(vk_completed_semaphores[i]), nullptr);
+        vkDestroyFence(getDevice(), static_cast<VkFence>(vk_in_flight_fences[i]), nullptr);
     }
-
-    glGenQueries(1, &query_id);
-#endif
-
-    colour_test_texture                            = createTexture();
-    static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,
-        255, 0, 255 };
-    colour_test_texture->upload(test_texture_data, 2, 2);
-
+    vk_available_semaphores.clear();
+    vk_completed_semaphores.clear();
+    vk_in_flight_fences.clear();
+    vkDestroySwapchainKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), nullptr);
+    for (size_t i = 0; i < vk_framebuffers.size(); ++i)
     {
-        default_slice_atlas  = createTexture();
-        uint8_t* temp_buffer = new uint8_t[atlas95_slices_unpacked_size];
-        greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length,
-            atlas95_slices_alpha_length, temp_buffer);
-        default_slice_atlas->upload(temp_buffer, 48, 48, 4);
-        default_slice_atlas->setBlending(false);
-        delete[] temp_buffer;
-
-        default_font_atlas = createTexture();
-        temp_buffer        = new uint8_t[atlas95_font_unpacked_size];
-        alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
-        default_font_atlas->upload(temp_buffer, 320, 144, 1);
-        default_font_atlas->setBlending(false);
-        delete[] temp_buffer;
-
-        blend_texture = createTexture();
-        blend_texture->upload(reinterpret_cast<const uint8_t*>(blend_data), 64, 4, 1);
-        blend_texture->setBlending(true);
+        vkDestroyFramebuffer(getDevice(), static_cast<VkFramebuffer>(vk_framebuffers[i]), nullptr);
     }
 }

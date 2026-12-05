@@ -7,13 +7,10 @@
 namespace rgk
 {
 
-#define CHECK_RESULT(call, args)                                                               \
-    {                                                                                          \
-        VkResult _result = call args;                                                          \
-        if (_result != VK_SUCCESS)                                                             \
-        {                                                                                      \
-            RGK_NEVER(true, #call " failed with error " + vk::to_string((vk::Result)_result)); \
-        }                                                                                      \
+#define CHECK_RESULT(call, args)                                                           \
+    {                                                                                      \
+        VkResult _result = call args;                                                      \
+        if (_result != VK_SUCCESS) { RGK_NEVER(true, #call " failed with vulkan error"); } \
     }
 
 VkInstance& getInstance();

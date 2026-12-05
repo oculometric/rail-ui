@@ -323,10 +323,13 @@ void Context_t::destroyWindow()
         windows.erase(window);
     }
     glfwPollEvents();
+#if RGK_VULKAN_BACKEND
+    vkDeviceWaitIdle(vk_device);
+    vkDestroySurfaceKHR(vk_instance, static_cast<VkSurfaceKHR>(vk_surface), nullptr);
+#endif
     if (windows.empty())
     {
 #if RGK_VULKAN_BACKEND
-        vkDeviceWaitIdle(vk_device);
         vkDestroyDevice(vk_device, nullptr);
         vkDestroyInstance(vk_instance, nullptr);
         vk_instance = nullptr;
