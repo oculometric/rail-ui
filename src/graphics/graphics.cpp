@@ -278,6 +278,7 @@ void Graphics_t::render()
         // resize swapchain
         destroySwapchain();
         createSwapchainAndDependentResources();
+        return;
     }
 
     // acquire frame
@@ -291,7 +292,7 @@ void Graphics_t::render()
         if (_result == VK_TIMEOUT) return;
         else if (_result != VK_SUCCESS)
         {
-            RGK_CHECK(true, "vkWaitForFences failed with error " + vk::to_string((vk::Result)_result));
+            RGK_CHECK(true, "vkWaitForFences failed with error " + vk::to_string((vk::Result)_result))
             return;
         }
     }
@@ -299,18 +300,26 @@ void Graphics_t::render()
         (getDevice(), 1,
             reinterpret_cast<VkFence*>(&vk_in_flight_fences[frame_index % vk_in_flight_fences.size()])))
 
-    CHECK_RESULT(vkAcquireNextImageKHR,
-        (getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), UINT64_MAX,
+    if (vkAcquireNextImageKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), UINT64_MAX,
             static_cast<VkSemaphore>(vk_available_semaphores[frame_index % vk_in_flight_fences.size()]),
-            VK_NULL_HANDLE, &image_index))
+            VK_NULL_HANDLE, &image_index) == VK_ERROR_OUT_OF_DATE_KHR)
+    {
+        destroySwapchain();
+        createSwapchainAndDependentResources();
+        vkAcquireNextImageKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), UINT64_MAX,
+            static_cast<VkSemaphore>(vk_available_semaphores[frame_index % vk_in_flight_fences.size()]),
+            VK_NULL_HANDLE, &image_index);
+    }
 
     // begin command buffer
-    CHECK_RESULT(vkResetCommandBuffer, (static_cast<VkCommandBuffer>(vk_command_buffers[image_index]), 0))
+    CHECK_RESULT(vkResetCommandBuffer,
+        (static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0))
 
     VkCommandBufferBeginInfo cmd_buffer_begin_info{};
     cmd_buffer_begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     CHECK_RESULT(vkBeginCommandBuffer,
-        (static_cast<VkCommandBuffer>(vk_command_buffers[image_index]), &cmd_buffer_begin_info))
+        (static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
+            &cmd_buffer_begin_info))
     // vkCmdResetQueryPool(static_cast<VkCommandBuffer>(buffer), static_cast<VkQueryPool>(query_pool), 0,
     // 512);
     VkRenderPassBeginInfo render_pass_begin_info{};
@@ -337,7 +346,8 @@ void Graphics_t::render()
     actual_clears.push_back(temp);
     render_pass_begin_info.clearValueCount = static_cast<uint32_t>(actual_clears.size());
     render_pass_begin_info.pClearValues    = actual_clears.data();
-    vkCmdBeginRenderPass(static_cast<VkCommandBuffer>(vk_command_buffers[image_index]),
+    vkCmdBeginRenderPass(
+        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
         &render_pass_begin_info, VK_SUBPASS_CONTENTS_INLINE);
     VkRect2D scissor{};
     scissor.offset = { 0, 0 };
@@ -350,15 +360,21 @@ void Graphics_t::render()
     viewport.height   = static_cast<float>(scissor.extent.height);
     viewport.minDepth = 0.0f;
     viewport.maxDepth = 1.0f;
-    vkCmdSetViewport(static_cast<VkCommandBuffer>(vk_command_buffers[image_index]), 0, 1, &viewport);
-    vkCmdSetScissor(static_cast<VkCommandBuffer>(vk_command_buffers[image_index]), 0, 1, &scissor);
+    vkCmdSetViewport(
+        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0, 1,
+        &viewport);
+    vkCmdSetScissor(
+        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0, 1,
+        &scissor);
 
     // TODO: draw calls have their descriptor sets created automatically (they are managed internally)
     // TODO: update descriptor buffers
     // TODO: submit draw calls
 
-    vkCmdEndRenderPass(static_cast<VkCommandBuffer>(vk_command_buffers[image_index]));
-    CHECK_RESULT(vkEndCommandBuffer, (static_cast<VkCommandBuffer>(vk_command_buffers[image_index])))
+    vkCmdEndRenderPass(
+        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]));
+    CHECK_RESULT(vkEndCommandBuffer,
+        (static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()])))
     VkSubmitInfo submit_info{};
     submit_info.sType                            = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     const VkSemaphore wait_semaphores[]          = { static_cast<VkSemaphore>(
@@ -368,7 +384,8 @@ void Graphics_t::render()
     submit_info.pWaitSemaphores                  = wait_semaphores;
     submit_info.pWaitDstStageMask                = wait_stages;
     submit_info.commandBufferCount               = 1;
-    VkCommandBuffer cmd_buf               = static_cast<VkCommandBuffer>(vk_command_buffers[image_index]);
+    VkCommandBuffer cmd_buf =
+        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]);
     submit_info.pCommandBuffers           = &cmd_buf;
     const VkSemaphore signal_semaphores[] = { static_cast<VkSemaphore>(
         vk_completed_semaphores[image_index]) };
@@ -835,6 +852,19 @@ void Graphics_t::createSwapchainAndDependentResources()
     create_info.oldSwapchain   = VK_NULL_HANDLE;
     create_info.imageExtent    = { static_cast<uint32_t>(owner.lock()->getSize().x),
         static_cast<uint32_t>(owner.lock()->getSize().y) };
+    if (capabilities.currentExtent.width != UINT32_MAX)
+    {
+        create_info.imageExtent = { capabilities.currentExtent.width, capabilities.currentExtent.height };
+    }
+    else
+    {
+        create_info.imageExtent.width =
+            rgk::max(rgk::min(create_info.imageExtent.width, capabilities.maxImageExtent.width),
+                capabilities.minImageExtent.width);
+        create_info.imageExtent.height =
+            rgk::max(rgk::min(create_info.imageExtent.height, capabilities.maxImageExtent.height),
+                capabilities.minImageExtent.height);
+    }
     CHECK_RESULT(vkCreateSwapchainKHR,
         (getDevice(), &create_info, nullptr, reinterpret_cast<VkSwapchainKHR*>(&vk_swapchain)))
     uint32_t image_count = 0;
