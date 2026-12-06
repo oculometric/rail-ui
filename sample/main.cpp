@@ -120,9 +120,9 @@ int main()
         {
             c->update();
 
-            // std::cout.flush();
-            // printf("\033[%i;%iH", 0, 0);
-            // std::cout << c->getMetrics()->getSummary() << std::endl;
+            std::cout.flush();
+            printf("\033[%i;%iH", 0, 0);
+            std::cout << c->getMetrics()->getSummary() << std::endl;
         }
     }
     catch (const std::exception& e)

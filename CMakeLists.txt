@@ -8,7 +8,7 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
-set(RGK_GRAPHICS_DEBUG True)
+set(RGK_GRAPHICS_DEBUG False)
 # set this to True if you want access to the metrics module, set it to False to slim down the build a bit
 set(RGK_ENABLE_METRICS True)
 # set this to True to disable non-fatal assertions entirely
@@ -21,8 +21,8 @@ project(real-gui-kit)
 
 add_custom_target(rgk_shaders ALL
     COMMENT "Compiling shaders...."
-    COMMAND glslc -fshader-stage=vert -g -O0 ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.vert
-    COMMAND glslc -fshader-stage=frag -g -O0 ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.frag
+    COMMAND glslc -fshader-stage=vert -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.vert
+    COMMAND glslc -fshader-stage=frag -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.frag
 )
 
 add_custom_target(rgk_embedded ALL
