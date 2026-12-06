@@ -233,7 +233,6 @@ static size_t textGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& dat
     if (!vbuffer) return chars.size();
 
     const CustomAtlas atlas  = data.getCustomAtlas();
-    const Texture& texture   = atlas.texture.texture;
     const TextFormat& format = data.getTextFormat();
     const FVec2& position    = data.position;
     const FVec2& size        = data.size;
@@ -241,13 +240,13 @@ static size_t textGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& dat
     const FVec4& background  = data.blend_min_colour;
 
     const auto size_query_func = [](char c, const void* d) -> FVec2
-    { return reinterpret_cast<const CustomAtlas*>(d)->rects[c].second; };
+    { return reinterpret_cast<const CustomAtlas*>(d)->rects[static_cast<size_t>(c)].second; };
 
     const auto uv_query_func = [](char c, const void* d) -> FVec4
     {
-        const CustomAtlas& atlas    = *reinterpret_cast<const CustomAtlas*>(d);
-        const auto rect             = atlas.rects[c];
-        const FVec2 element_padding = atlas.element_padding;
+        const CustomAtlas& a        = *reinterpret_cast<const CustomAtlas*>(d);
+        const auto rect             = a.rects[static_cast<size_t>(c)];
+        const FVec2 element_padding = a.element_padding;
         const FVec2 uv_tl           = rect.first + (element_padding / 2.0f);
         const FVec2 uv_br           = uv_tl + rect.second - element_padding;
         return { uv_tl, uv_br };

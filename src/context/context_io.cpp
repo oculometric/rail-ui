@@ -30,6 +30,7 @@ static uint32_t vk_present_queue_family            = 0;
 static VkDevice vk_device                          = VK_NULL_HANDLE;
 static VkQueue vk_graphics_queue                   = VK_NULL_HANDLE;
 static VkQueue vk_present_queue                    = VK_NULL_HANDLE;
+#if RGK_GRAPHICS_DEBUG
 static VkDebugUtilsMessengerEXT vk_debug_messenger = VK_NULL_HANDLE;
 
 VkInstance& rgk::getInstance() { return vk_instance; }
@@ -63,6 +64,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL vulkanDebugCallback(
 
     return VK_FALSE;
 }
+#endif
 #endif
 
 void Context_t::setTitle(const std::string& new_title) { glfwSetWindowTitle(window, new_title.c_str()); }

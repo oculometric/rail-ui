@@ -8,13 +8,13 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
-set(RGK_GRAPHICS_DEBUG True)
+set(RGK_GRAPHICS_DEBUG False)
 # set this to True if you want access to the metrics module, set it to False to slim down the build a bit
 set(RGK_ENABLE_METRICS True)
 # set this to True to disable non-fatal assertions entirely
 set(RGK_SAFETY_OFF False)
 # set this to control the graphics backend in use
-set(RGK_VULKAN_BACKEND False)
+set(RGK_VULKAN_BACKEND True)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
