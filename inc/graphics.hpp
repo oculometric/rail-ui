@@ -144,12 +144,14 @@ public:
      * otherwise alpha will be dithered
      */
     void setBlending(bool translucent);
+#if !RGK_VULKAN_BACKEND
     /**
      * @brief binds the texture resource in a specified slot to be used by a shader
      *
      * @param slot OpenGL texture slot index to bind against
      */
     void bind(uint32_t slot);
+#endif
 
 private:
     Texture_t();
@@ -187,10 +189,20 @@ class QuadMesh_t final
     friend class Graphics_t;
 
 private:
-    APIObject vertex_array_object; ///< API-specific mesh array object
-    APIObject vertex_buffer;       ///< API-specific vertex buffer
-    APIObject index_buffer;        ///< API-specific index buffer
-    int index_count;               ///< number of indices stored in the index buffer
+#if RGK_VULKAN_BACKEND
+    APIObject vk_vertex_buffer;
+    APIObject vk_vertex_buffer_memory;
+    void* vertex_buffer_mapped;
+    APIObject vk_index_buffer;
+    APIObject vk_index_buffer_memory;
+    void* index_buffer_mapped;
+    std::weak_ptr<Graphics_t> owner;
+#else
+    APIObject vertex_array_object = 0; ///< API-specific mesh array object
+    APIObject vertex_buffer       = 0; ///< API-specific vertex buffer
+    APIObject index_buffer        = 0; ///< API-specific index buffer
+#endif
+    int index_count; ///< number of indices stored in the index buffer
 
 public:
     QuadMesh_t& operator=(const QuadMesh_t&) = delete;
@@ -212,6 +224,8 @@ public:
      * @param vertices_as_quads array of quads, each expressed as four vertices
      */
     void upload(const std::vector<Vertex>& vertices_as_quads);
+
+#if !RGK_VULKAN_BACKEND
     /**
      * @brief submits a draw call using the mesh data
      *
@@ -222,9 +236,14 @@ public:
      * @param num_elements the number of **quads** to include starting from `first_element`
      */
     void draw(uint32_t first_element = 0, uint32_t num_elements = UINT32_MAX);
+#endif
 
 private:
     QuadMesh_t();
+
+#if RGK_VULKAN_BACKEND
+    void createBuffers();
+#endif
 };
 
 /**

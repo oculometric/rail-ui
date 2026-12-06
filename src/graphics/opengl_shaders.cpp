@@ -2,7 +2,7 @@
 
 #if !RGK_VULKAN_BACKEND
 
-static const char* rgk::vertex_shader = R"(
+const char* rgk::vertex_shader = R"(
 #version 330 core
 
 layout (location = 0) in vec4 in_position_and_flags;
@@ -32,7 +32,7 @@ void main()
 }
 )";
 
-static const char* fragment_shader = R"(
+const char* rgk::fragment_shader = R"(
 #version 330 core
 
 in vec2 position;

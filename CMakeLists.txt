@@ -20,9 +20,15 @@ set(RGK_VULKAN_BACKEND True)
 project(real-gui-kit)
 
 add_custom_target(rgk_shaders ALL
-    COMMENT Compiling shaders....
-    COMMAND glslc -fshader-stage=vert -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.vert
-    COMMAND glslc -fshader-stage=frag -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.frag
+    COMMENT "Compiling shaders...."
+    COMMAND glslc -fshader-stage=vert -g -O0 ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.vert
+    COMMAND glslc -fshader-stage=frag -g -O0 ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.frag
+)
+
+add_custom_target(rgk_embedded ALL
+    COMMENT "Generating embedded resources...."
+    DEPENDS rgk_shaders
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/art python3 reexport.py
 )
 
 if(RGK_VULKAN_BACKEND)
@@ -39,9 +45,7 @@ endif()
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 add_library(rgk SHARED ${SRC_FILES})
 
-if(RGK_VULKAN_BACKEND)
-    add_dependencies(rgk rgk_shaders)
-endif()
+add_dependencies(rgk rgk_embedded)
 
 # import libraries (glfw and pthread)
 # TODO: move glfw outside the project (as a dependency) so we're not pulling the glfw lib along with us all the time

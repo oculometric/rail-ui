@@ -20,10 +20,11 @@ using namespace rgk;
 struct ShaderParams
 {
     float max_layer;
-    float world_to_clip[16];
+    uint8_t padding0[4];
+    float viewport_size[2];
     uint32_t use_dithering;
     uint32_t debug_mode;
-    uint8_t padding[52];
+    uint8_t padding1[40];
 };
 #endif
 
@@ -72,11 +73,20 @@ Primitive Graphics_t::createPrimitive()
 Texture Graphics_t::createTexture()
 {
     Texture t = std::shared_ptr<Texture_t>(new Texture_t());
-    t->owner  = weak_self;
+#if RGK_VULKAN_BACKEND
+    t->owner = weak_self;
+#endif
     return t;
 }
 
-QuadMesh Graphics_t::createMesh() { return std::shared_ptr<QuadMesh_t>(new QuadMesh_t()); }
+QuadMesh Graphics_t::createMesh()
+{
+    QuadMesh m = std::shared_ptr<QuadMesh_t>(new QuadMesh_t());
+#if RGK_VULKAN_BACKEND
+    m->owner = weak_self;
+#endif
+    return m;
+}
 
 Texture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
 
@@ -99,8 +109,15 @@ void Graphics_t::render()
     const IVec2 window_size = owner.lock()->getSize();
     const bool transparent  = owner.lock()->hasTransparentFramebuffer();
 
-    float world_to_clip[16] = { 2.0f / window_size.x, 0, 0, 0, 0, -2.0f / window_size.y, 0, 0, 0, 0, -2.0f,
-        0, -1, 1, 1, 1 };
+#if RGK_VULKAN_BACKEND
+#else
+    float world_to_clip[16] = {
+        2.0f / window_size.x, 0, 0, 0,  //
+        0, -2.0f / window_size.y, 0, 0, //
+        0, 0, -2, 0,                    //
+        -1, 1, 1, 1                     //
+    };
+#endif
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, false);
 
@@ -351,9 +368,9 @@ void Graphics_t::render()
         static_cast<uint32_t>(window_size.y) };
     std::vector<VkClearValue> actual_clears;
     VkClearColorValue main_colour_clear;
-    main_colour_clear.float32[0] = transparent ? 0.0f : clear_colour.r;
-    main_colour_clear.float32[1] = transparent ? 0.0f : clear_colour.g;
-    main_colour_clear.float32[2] = transparent ? 0.0f : clear_colour.b;
+    main_colour_clear.float32[0] = transparent ? 0.0f : pow(clear_colour.r, 2.2f);
+    main_colour_clear.float32[1] = transparent ? 0.0f : pow(clear_colour.g, 2.2f);
+    main_colour_clear.float32[2] = transparent ? 0.0f : pow(clear_colour.b, 2.2f);
     main_colour_clear.float32[3] = transparent ? 0.0f : 1.0f;
     VkClearValue temp;
     temp.color = main_colour_clear;
@@ -388,16 +405,16 @@ void Graphics_t::render()
         &scissor);
 
     // update uniform buffer
-    std::array<ShaderParams, 2> param_buffer;
-    param_buffer[0].max_layer = z;
-    param_buffer[1].max_layer = z;
-    memcpy(param_buffer[0].world_to_clip, world_to_clip, sizeof(float) * 16);
-    memcpy(param_buffer[1].world_to_clip, world_to_clip, sizeof(float) * 16);
+    ShaderParams* param_buffer = reinterpret_cast<ShaderParams*>(vk_uniform_buffer_mapped);
+    param_buffer[0].max_layer  = z;
+    param_buffer[1].max_layer  = z;
+    FVec2 viewport_size        = window_size;
+    memcpy(param_buffer[0].viewport_size, reinterpret_cast<float*>(&viewport_size), sizeof(float) * 2);
+    memcpy(param_buffer[1].viewport_size, reinterpret_cast<float*>(&viewport_size), sizeof(float) * 2);
     param_buffer[0].use_dithering = true;
     param_buffer[1].use_dithering = false;
     param_buffer[0].debug_mode    = debug_complexity;
     param_buffer[1].debug_mode    = debug_complexity;
-    memcpy(vk_uniform_buffer_mapped, param_buffer.data(), param_buffer.size() * sizeof(ShaderParams));
     // create or destroy descriptor sets as needed
     size_t descriptor_sets_required = draws.size();
     if (descriptor_sets_required > vk_descriptor_sets.size())
@@ -464,6 +481,15 @@ void Graphics_t::render()
 
     // TODO: bring back complexity debug in vulkan backend
 
+    const VkBuffer vertex_buffers[]  = { static_cast<VkBuffer>(mesh->vk_vertex_buffer) };
+    constexpr VkDeviceSize offsets[] = { 0 };
+    vkCmdBindVertexBuffers(
+        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0, 1,
+        vertex_buffers, offsets);
+    vkCmdBindIndexBuffer(
+        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
+        static_cast<VkBuffer>(mesh->vk_index_buffer), 0, VK_INDEX_TYPE_UINT16);
+
     // submit draw calls
     for (const auto& batch : super_batches)
     {
@@ -482,8 +508,9 @@ void Graphics_t::render()
                                             vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
                     VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipelineLayout>(vk_pipeline_layout), 0,
                     1, &binding_set, 0, nullptr);
-                // TODO: draw mesh
-                mesh->draw(draw.quad_start, draw.quad_count);
+                vkCmdDrawIndexed(static_cast<VkCommandBuffer>(
+                                     vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
+                    draw.quad_count * 6, 1, draw.quad_start * 6, 0, 0);
             }
         }
         else
@@ -501,8 +528,9 @@ void Graphics_t::render()
                                             vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
                     VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipelineLayout>(vk_pipeline_layout), 0,
                     1, &binding_set, 0, nullptr);
-                // TODO: draw mesh
-                mesh->draw(draw.quad_start, draw.quad_count);
+                vkCmdDrawIndexed(static_cast<VkCommandBuffer>(
+                                     vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
+                    draw.quad_count * 6, 1, draw.quad_start * 6, 0, 0);
             }
         }
     }
@@ -931,7 +959,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 #else
     {
         unsigned int v_shader  = glCreateShader(GL_VERTEX_SHADER);
-        const char* sources[1] = { default_vertex_shader };
+        const char* sources[1] = { vertex_shader };
         glShaderSource(v_shader, 1, sources, nullptr);
         glCompileShader(v_shader);
         int status;
@@ -946,7 +974,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
         }
 
         unsigned int f_shader = glCreateShader(GL_FRAGMENT_SHADER);
-        sources[0]            = unified_fragment_shader;
+        sources[0]            = fragment_shader;
         glShaderSource(f_shader, 1, sources, nullptr);
         glCompileShader(f_shader);
         glGetShaderiv(f_shader, GL_COMPILE_STATUS, &status);
@@ -980,6 +1008,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 #endif
 }
 
+#if RGK_VULKAN_BACKEND
 void Graphics_t::createSwapchainAndDependentResources()
 {
     current_swapchain_size = owner.lock()->getSize();
@@ -1158,3 +1187,4 @@ void Graphics_t::destroySwapchain()
         vkDestroyFramebuffer(getDevice(), static_cast<VkFramebuffer>(vk_framebuffers[i]), nullptr);
     }
 }
+#endif

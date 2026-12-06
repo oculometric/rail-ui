@@ -22,7 +22,7 @@ vec4(15.0f, 7.0f, 13.0f, 5.0f));
 layout(set = 0, binding = 0) uniform ShaderParams
 {
     float max_layer;
-    mat4 world_to_clip;
+    vec2 viewport_size;
     int use_dithering;
     int debug_mode;
 };

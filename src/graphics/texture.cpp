@@ -44,6 +44,7 @@ void Texture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, u
         layer_count = layers;
 
 #if RGK_VULKAN_BACKEND
+    vkDeviceWaitIdle(getDevice());
     vkDestroyImage(getDevice(), static_cast<VkImage>(vk_image), nullptr);
     vkDestroyImageView(getDevice(), static_cast<VkImageView>(vk_image_view), nullptr);
     vkFreeMemory(getDevice(), static_cast<VkDeviceMemory>(vk_image_memory), nullptr);
@@ -199,14 +200,13 @@ void Texture_t::setBlending(bool translucent)
         setFlags(flags & static_cast<TextureFlags>(~TEXTURE_BLENDING_TRANSLUCENT));
 }
 
+#if !RGK_VULKAN_BACKEND
 void Texture_t::bind(uint32_t slot)
 {
-#if RGK_VULKAN_BACKEND
-#else
     glActiveTexture(GL_TEXTURE0 + slot);
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
-#endif
 }
+#endif
 
 #if RGK_VULKAN_BACKEND
 void Texture_t::createImage()
@@ -245,7 +245,7 @@ void Texture_t::createImage()
     view_create_info.subresourceRange.baseMipLevel   = 0;
     view_create_info.subresourceRange.levelCount     = 1;
     view_create_info.subresourceRange.baseArrayLayer = 0;
-    view_create_info.subresourceRange.layerCount     = 1;
+    view_create_info.subresourceRange.layerCount     = layer_count;
     CHECK_RESULT(vkCreateImageView,
         (getDevice(), &view_create_info, nullptr, reinterpret_cast<VkImageView*>(&vk_image_view)))
 }
