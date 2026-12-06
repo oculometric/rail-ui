@@ -151,12 +151,12 @@
     - [x] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
     - [ ] respect widget input handling preferences properly
 - [x] vector classes overhaul
+- [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 
 # milestone 4
 - [ ] build system setup + config script
 - [ ] README.md
 - [ ] rounded line support? more advanced line support?
-- [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 - [ ] default icon pack
 - [ ] metrics as their own window
 - [ ] documentation sweep mark 2
@@ -204,3 +204,5 @@
 - [ ] per-widget or per-primitive pixel-perfect flag
 - [ ] simple tools for creating selection (text and box), right click menus, and tooltips
 - [ ] pool-based allocation for primitives, shortcuts, etc
+- [ ] post-processing pass support
+- [ ] runnable on RPI (under XFCE, LXDE)

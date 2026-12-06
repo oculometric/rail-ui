@@ -23,15 +23,13 @@ using namespace rgk;
 static std::unordered_map<GLFWwindow*, Context_t*> windows;
 
 #if RGK_VULKAN_BACKEND
-static VkInstance vk_instance                      = VK_NULL_HANDLE;
-static VkPhysicalDevice vk_physical_device         = VK_NULL_HANDLE;
-static uint32_t vk_graphics_queue_family           = 0;
-static uint32_t vk_present_queue_family            = 0;
-static VkDevice vk_device                          = VK_NULL_HANDLE;
-static VkQueue vk_graphics_queue                   = VK_NULL_HANDLE;
-static VkQueue vk_present_queue                    = VK_NULL_HANDLE;
-#if RGK_GRAPHICS_DEBUG
-static VkDebugUtilsMessengerEXT vk_debug_messenger = VK_NULL_HANDLE;
+static VkInstance vk_instance              = VK_NULL_HANDLE;
+static VkPhysicalDevice vk_physical_device = VK_NULL_HANDLE;
+static uint32_t vk_graphics_queue_family   = 0;
+static uint32_t vk_present_queue_family    = 0;
+static VkDevice vk_device                  = VK_NULL_HANDLE;
+static VkQueue vk_graphics_queue           = VK_NULL_HANDLE;
+static VkQueue vk_present_queue            = VK_NULL_HANDLE;
 
 VkInstance& rgk::getInstance() { return vk_instance; }
 VkPhysicalDevice& rgk::getPhysicalDevice() { return vk_physical_device; }
@@ -40,6 +38,9 @@ uint32_t& rgk::getPresentQueueFamily() { return vk_present_queue_family; }
 VkDevice& rgk::getDevice() { return vk_device; }
 VkQueue& rgk::getGraphicsQueue() { return vk_graphics_queue; }
 VkQueue& rgk::getPresentQueue() { return vk_present_queue; }
+
+#if RGK_GRAPHICS_DEBUG
+static VkDebugUtilsMessengerEXT vk_debug_messenger = VK_NULL_HANDLE;
 
 static VKAPI_ATTR VkBool32 VKAPI_CALL vulkanDebugCallback(
     VkDebugUtilsMessageSeverityFlagBitsEXT message_severity, VkDebugUtilsMessageTypeFlagsEXT message_type,
