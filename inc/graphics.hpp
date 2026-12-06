@@ -52,9 +52,17 @@ class Texture_t final
     friend class Graphics_t;
 
 private:
-    APIObject texture    = 0;                     ///< API-specific texture object
-    IVec2 size           = { 0, 0 };              ///< size of the texture in pixels
-    uint32_t layer_count = 0;                     ///< number of texture layers
+#if RGK_VULKAN_BACKEND
+    APIObject vk_image        = nullptr;
+    APIObject vk_image_view   = nullptr;
+    APIObject vk_image_memory = nullptr;
+    APIObject vk_sampler      = nullptr;
+    std::weak_ptr<Graphics_t> owner;
+#else
+    APIObject texture = 0; ///< API-specific texture object
+#endif
+    IVec2 size           = { 1, 1 };              ///< size of the texture in pixels
+    uint32_t layer_count = 1;                     ///< number of texture layers
     TextureFlags flags   = TEXTURE_FLAGS_DEFAULT; ///< interpolation, sampling, transparency behaviour
 
 public:
@@ -136,15 +144,24 @@ public:
      * otherwise alpha will be dithered
      */
     void setBlending(bool translucent);
+#if !RGK_VULKAN_BACKEND
     /**
      * @brief binds the texture resource in a specified slot to be used by a shader
      *
      * @param slot OpenGL texture slot index to bind against
      */
     void bind(uint32_t slot);
+#endif
 
 private:
     Texture_t();
+
+#if RGK_VULKAN_BACKEND
+    void createImage();
+    void createSampler();
+    APIObject getView();
+    APIObject getSampler();
+#endif
 };
 
 /**
@@ -172,10 +189,20 @@ class QuadMesh_t final
     friend class Graphics_t;
 
 private:
-    APIObject vertex_array_object; ///< API-specific mesh array object
-    APIObject vertex_buffer;       ///< API-specific vertex buffer
-    APIObject index_buffer;        ///< API-specific index buffer
-    int index_count;               ///< number of indices stored in the index buffer
+#if RGK_VULKAN_BACKEND
+    APIObject vk_vertex_buffer;
+    APIObject vk_vertex_buffer_memory;
+    void* vertex_buffer_mapped;
+    APIObject vk_index_buffer;
+    APIObject vk_index_buffer_memory;
+    void* index_buffer_mapped;
+    std::weak_ptr<Graphics_t> owner;
+#else
+    APIObject vertex_array_object = 0; ///< API-specific mesh array object
+    APIObject vertex_buffer       = 0; ///< API-specific vertex buffer
+    APIObject index_buffer        = 0; ///< API-specific index buffer
+#endif
+    int index_count; ///< number of indices stored in the index buffer
 
 public:
     QuadMesh_t& operator=(const QuadMesh_t&) = delete;
@@ -197,6 +224,8 @@ public:
      * @param vertices_as_quads array of quads, each expressed as four vertices
      */
     void upload(const std::vector<Vertex>& vertices_as_quads);
+
+#if !RGK_VULKAN_BACKEND
     /**
      * @brief submits a draw call using the mesh data
      *
@@ -207,9 +236,14 @@ public:
      * @param num_elements the number of **quads** to include starting from `first_element`
      */
     void draw(uint32_t first_element = 0, uint32_t num_elements = UINT32_MAX);
+#endif
 
 private:
     QuadMesh_t();
+
+#if RGK_VULKAN_BACKEND
+    void createBuffers();
+#endif
 };
 
 /**
@@ -619,15 +653,46 @@ class Graphics_t final
     friend class Primitive_t;
 
 private:
-    std::weak_ptr<Graphics_t> weak_self;             ///< self reference so primitives can know who we are
-    std::weak_ptr<Context_t> owner;                  ///< overall context which owns this graphical context
-    FVec3 clear_colour       = { 0.8f, 0.8f, 0.8f }; ///< colour used to clear the background
-    APIObject unified_shader = 0;                    ///< API object for the everything-shader
-    APIObject query_id       = 0;                    ///< used for querying GPU times
-    Texture colour_test_texture;                     ///< a simple texture used when nothing is bound
-    QuadMesh mesh;                                   ///< primitive geometry is uploaded to this
-    std::vector<Vertex> geometry;                    ///< backing array of primitive geometry
-    size_t primitive_index_marker = 0;               ///< index used for `Primitive_t::commitOrdering`
+    std::weak_ptr<Graphics_t> weak_self;       ///< self reference so primitives can know who we are
+    std::weak_ptr<Context_t> owner;            ///< overall context which owns this graphical context
+    FVec3 clear_colour = { 0.8f, 0.8f, 0.8f }; ///< colour used to clear the background
+#if RGK_VULKAN_BACKEND
+    APIObject vk_command_pool = nullptr;
+    std::vector<APIObject> vk_command_buffers;
+    APIObject vk_descriptor_pool       = nullptr;
+    APIObject vk_descriptor_set_layout = nullptr;
+    APIObject vk_pipeline_layout       = nullptr;
+    APIObject vk_vertex_module         = nullptr;
+    APIObject vk_fragment_module       = nullptr;
+    APIObject vk_render_pass           = nullptr;
+    APIObject vk_opaque_pipeline       = nullptr;
+    APIObject vk_translucent_pipeline  = nullptr;
+
+    APIObject vk_swapchain       = nullptr;
+    IVec2 current_swapchain_size = IVec2{ 0, 0 };
+    std::vector<APIObject> vk_swapchain_images;
+    std::vector<APIObject> vk_swapchain_views;
+    std::vector<APIObject> vk_available_semaphores;
+    std::vector<APIObject> vk_completed_semaphores;
+    std::vector<APIObject> vk_in_flight_fences;
+    APIObject vk_depth_image        = nullptr;
+    APIObject vk_depth_image_memory = nullptr;
+    APIObject vk_depth_view         = nullptr;
+    std::vector<APIObject> vk_framebuffers;
+    size_t frame_index = 0;
+
+    APIObject vk_uniform_buffer        = nullptr;
+    APIObject vk_uniform_buffer_memory = nullptr;
+    void* vk_uniform_buffer_mapped     = nullptr;
+    std::vector<APIObject> vk_descriptor_sets;
+#else
+    APIObject unified_shader = 0; ///< API object for the everything-shader
+    APIObject query_id       = 0; ///< used for querying GPU times
+#endif
+    Texture colour_test_texture;       ///< a simple texture used when nothing is bound
+    QuadMesh mesh;                     ///< primitive geometry is uploaded to this
+    std::vector<Vertex> geometry;      ///< backing array of primitive geometry
+    size_t primitive_index_marker = 0; ///< index used for `Primitive_t::commitOrdering`
     std::vector<std::weak_ptr<Primitive_t>> allocated_primitives; ///< all primitives owned by this
                                                                   ///< graphics context; primitives remove
                                                                   ///< themselves when deallocated
@@ -744,6 +809,10 @@ public:
      */
     void render();
 
+#if RGK_VULKAN_BACKEND
+    APIObject getCommandPool();
+#endif
+
 private:
     /**
      * @brief initialises a new `Graphics_t` object
@@ -756,6 +825,11 @@ private:
     static Graphics create(std::weak_ptr<Context_t> context);
 
     Graphics_t(std::weak_ptr<Context_t> context);
+
+#if RGK_VULKAN_BACKEND
+    void createSwapchainAndDependentResources();
+    void destroySwapchain();
+#endif
 };
 
 // TODO: move these into graphics_t as static funcs

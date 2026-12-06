@@ -10,8 +10,8 @@ def exportImage(name, data_name):
     print(img.size)
     print(img.mode)
 
-    result = "extern constexpr size_t " + data_name + "_size = " + str(int(img.size[0] * img.size[1])) + ";\n"
-    result += "extern constexpr uint32_t " + data_name + "_data[" + data_name + "_size] =\n{\n"
+    result = "const size_t rgk::" + data_name + "_size = " + str(int(img.size[0] * img.size[1])) + ";\n"
+    result += "const uint32_t rgk::" + data_name + "_data[" + str(img.size[0] * img.size[1]) + "] =\n{\n"
 
     for y in range(0, img.size[1]):
         for x in range(0, img.size[0]):
@@ -38,9 +38,9 @@ def compressImageAlphaBitstream(name, data_name):
     unpacked_size = int(img.size[0] * img.size[1] * 4)
     bitstream_length = int(math.ceil((unpacked_size / 4.0) / 32.0))
 
-    result = "extern constexpr size_t " + data_name + "_bitstream_length = " + str(bitstream_length) + ";\n"
-    result += "extern constexpr size_t " + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
-    result += "extern constexpr uint32_t " + data_name + "_bitstream[" + data_name + "_bitstream_length] =\n{\n"
+    result = "const size_t rgk::" + data_name + "_bitstream_length = " + str(bitstream_length) + ";\n"
+    result += "const size_t rgk::" + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
+    result += "const uint32_t rgk::" + data_name + "_bitstream[" + str(bitstream_length) + "] =\n{\n"
 
     temp = 0
     temp_counter = 0
@@ -101,10 +101,10 @@ def compressImageGreyscaleAlphaRLE(name, data_name):
     grey_length = int(math.ceil(len(grey_arr) / 2.0))
     alpha_length = int(math.ceil(len(alpha_arr) / 2.0))
 
-    result = "extern constexpr size_t " + data_name + "_grey_length = " + str(grey_length) + ";\n"
-    result += "extern constexpr size_t " + data_name + "_alpha_length = " + str(alpha_length) + ";\n"
-    result += "extern constexpr size_t " + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
-    result += "extern constexpr uint32_t " + data_name + "_bitstream[" + data_name + "_grey_length + " + data_name + "_alpha_length] =\n{\n"
+    result = "const size_t rgk::" + data_name + "_grey_length = " + str(grey_length) + ";\n"
+    result += "const size_t rgk::" + data_name + "_alpha_length = " + str(alpha_length) + ";\n"
+    result += "const size_t rgk::" + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
+    result += "const uint32_t rgk::" + data_name + "_bitstream[" + str(grey_length + alpha_length) + "] =\n{\n"
 
     temp = 0
     temp_counter = 0
@@ -138,15 +138,52 @@ def compressImageGreyscaleAlphaRLE(name, data_name):
 
     return result
 
-final = "#include <stddef.h>\n#include <stdint.h>\n\n#if !_WIN32\n#pragma clang diagnostic push\n#pragma clang diagnostic ignored \"-Wmissing-variable-declarations\"\n#endif\n\n"
+# written while very intoxigated
+def writeRawByteData(name, data_name):
+    file_temp = open(name, "rb")
+    file_numbers = []
+
+    byte = file_temp.read(1)
+    offset = 0
+    running_number = 0
+    while byte != b"":
+        running_number = running_number | (list(byte)[0] << (offset * 8))
+        offset += 1
+        if (offset == 4):
+            file_numbers.append(running_number)
+            running_number = 0
+            offset = 0
+        byte = file_temp.read(1)
+    if (running_number != 0):
+        file_numbers.append(running_number)
+
+    result = "const size_t rgk::" + data_name + "_length = " + str(len(file_numbers)) + ";\n"
+    result += "const uint32_t rgk::" + data_name + "[" + str(len(file_numbers)) + "] =\n{\n"
+    
+    for p in file_numbers:
+        result += hex(p) + ","
+    result += "\n};\n"
+
+    return result
+
+final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rgk;\n\n"
 
 final += compressImageAlphaBitstream("atlas95_font.png", "atlas95_font")
 final += "\n"
 final += compressImageGreyscaleAlphaRLE("atlas95_slices.png", "atlas95_slices")
 final += "\n"
 final += exportImage("blend.png", "blend")
-final += "\n#if !_WIN32\n#pragma clang diagnostic pop\n#endif\n"
 
 f = open("../src/graphics/atlas95.generated.cpp", "w")
+f.write(final)
+f.close()
+
+final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rgk;\n\n#if RGK_VULKAN_BACKEND\n\n"
+final += writeRawByteData("shader.vert", "vertex_shader_blob")
+final += "\n"
+final += writeRawByteData("shader.frag", "fragment_shader_blob")
+final += "\n#endif\n"
+
+f = open("../src/graphics/shader.generated.cpp", "w")
 f.write(final)
 f.close()

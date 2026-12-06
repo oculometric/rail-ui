@@ -9,41 +9,41 @@ namespace rgk
 
 ///< @cond
 
-inline float sqrt(float f)
+template<typename T> inline T sqrt(T f)
 {
 #if _WIN32
-    return ::sqrt(f);
+    return static_cast<T>(::sqrt(f));
 #else
-    return std::sqrt(f);
+    return static_cast<T>(std::sqrt(f));
 #endif
 }
-inline float abs(float f) { return std::abs(f); }
-inline float round(float f)
+template<typename T> inline T abs(T f) { return std::abs(f); }
+template<typename T> inline T round(T f)
 {
 #if _WIN32
-    return ::round(f);
+    return static_cast<T>(::round(f));
 #else
     return std::round(f);
 #endif
 }
-inline float floor(float f)
+template<typename T> inline T floor(T f)
 {
 #if _WIN32
-    return ::floor(f);
+    return static_cast<T>(::floor(f));
 #else
     return std::floor(f);
 #endif
 }
-inline float ceil(float f)
+template<typename T> inline T ceil(T f)
 {
 #if _WIN32
-    return ::ceil(f);
+    return static_cast<T>(::ceil(f));
 #else
     return std::ceil(f);
 #endif
 }
-inline float min(float a, float b) { return std::min(a, b); }
-inline float max(float a, float b) { return std::max(a, b); }
+template<typename T> inline T min(T a, T b) { return std::min(a, b); }
+template<typename T> inline T max(T a, T b) { return std::max(a, b); }
 
 template<typename T, unsigned int data_num, typename R> struct VecN
 {

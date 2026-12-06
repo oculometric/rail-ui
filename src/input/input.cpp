@@ -17,16 +17,15 @@ bool InputButton::isMouseButton() const { return value >= MOUSE_LEFT && value <=
 
 InputButton InputButton::uppercase() const
 {
-    if (value >= 'a' && value <= 'z')
-        return value - ('a' - 'A');
+    if (value >= 'a' && value <= 'z') return value - ('a' - 'A');
     return *this;
 }
 
 bool InputEvent::isValid() const { return key.value != KEY_NONE; }
 
-bool InputEvent::isPressed() const { return modifiers & MODIFIER_PRESSED; }
+bool InputEvent::isPressed() const { return static_cast<bool>(modifiers & MODIFIER_PRESSED); }
 
-bool InputEvent::isRepeating() const { return modifiers & MODIFIER_HELD; }
+bool InputEvent::isRepeating() const { return static_cast<bool>(modifiers & MODIFIER_HELD); }
 
 bool InputEvent::isUnicodeEvent() const { return is_unicode_point; }
 

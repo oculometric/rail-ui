@@ -8,33 +8,65 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
-set(RGK_GRAPHICS_DEBUG True)
+set(RGK_GRAPHICS_DEBUG False)
 # set this to True if you want access to the metrics module, set it to False to slim down the build a bit
 set(RGK_ENABLE_METRICS True)
 # set this to True to disable non-fatal assertions entirely
 set(RGK_SAFETY_OFF False)
+# set this to control the graphics backend in use
+set(RGK_VULKAN_BACKEND True)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
 
+add_custom_target(rgk_shaders ALL
+    COMMENT "Compiling shaders...."
+    COMMAND glslc -fshader-stage=vert -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.vert
+    COMMAND glslc -fshader-stage=frag -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.frag
+)
+
+add_custom_target(rgk_embedded ALL
+    COMMENT "Generating embedded resources...."
+    DEPENDS rgk_shaders
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/art python3 reexport.py
+)
+
+if(RGK_VULKAN_BACKEND)
+    find_package(Vulkan REQUIRED)
+endif()
+
 # find source files
 file(GLOB SRC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp)
+if(NOT RGK_VULKAN_BACKEND)
+    string(APPEND SRC_FILES ";${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c")
+endif()
 
 # export source files as a shared object library
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
-add_library(rgk SHARED ${SRC_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c)
+add_library(rgk SHARED ${SRC_FILES})
+
+add_dependencies(rgk rgk_embedded)
 
 # import libraries (glfw and pthread)
-# TODO: move this outside the project (as a dependency) so we're not pulling the glfw lib along with us all the time
+# TODO: move glfw outside the project (as a dependency) so we're not pulling the glfw lib along with us all the time
 if(WIN32)
     target_link_libraries(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/GLFW/lib-vc2019/glfw3.lib)
+    if(RGK_VULKAN_BACKEND)
+        target_link_libraries(rgk PRIVATE Vulkan::Vulkan)
+    endif()
 else()
     target_link_libraries(rgk PRIVATE glfw pthread)
+    if(RGK_VULKAN_BACKEND)
+        target_link_libraries(rgk PRIVATE Vulkan::Vulkan)
+    endif()
 endif()
 
 # add header dirs (ours and the library dir)
 target_include_directories(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/inc)
 target_include_directories(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+if(RGK_VULKAN_BACKEND)
+    target_include_directories(rgk PRIVATE ${Vulkan_INCLUDE_DIRS})
+endif()
 
 # we are using C++20
 # TODO: do we need to? we could get by with C++11 for better compat
@@ -45,26 +77,30 @@ set_property(TARGET rgk PROPERTY CXX_STANDARD 20)
 if(WIN32)
     target_compile_options(rgk PRIVATE "/ZI")
     target_link_options(rgk PRIVATE "/DEBUG")
-    target_compile_options(rgk PRIVATE "/Wall")
-    target_compile_options(rgk PRIVATE "/wd4100")
-    target_compile_options(rgk PRIVATE "/wd5045")
-    target_compile_options(rgk PRIVATE "/wd4514")
-    target_compile_options(rgk PRIVATE "/wd4820")
-    # TODO: this should have a bunch of warning flags enabled (ideally all of them)
+    target_compile_options(rgk PRIVATE
+        "/Wall"
+        "/wd4100"
+        "/wd5045"
+        "/wd4514"
+        "/wd4820"
+        "/wd4946"
+    )
 else()
     target_compile_options(rgk PRIVATE "-g")
     target_link_options(rgk PRIVATE "-g")
-    target_compile_options(rgk PRIVATE "-Wall")
-    target_compile_options(rgk PRIVATE "-Wextra")
-    target_compile_options(rgk PRIVATE "-Weverything")
-    target_compile_options(rgk PRIVATE "-Wno-c++98-compat")
-    target_compile_options(rgk PRIVATE "-Wno-c++98-c++11-compat-binary-literal")
-    target_compile_options(rgk PRIVATE "-Wno-c++98-compat-pedantic")
-    target_compile_options(rgk PRIVATE "-Wno-padded")
-    target_compile_options(rgk PRIVATE "-Wno-unused-parameter")
-    target_compile_options(rgk PRIVATE "-Wno-covered-switch-default")
-    target_compile_options(rgk PRIVATE "-Wno-unsafe-buffer-usage")
-    target_compile_options(rgk PRIVATE "-Wno-undef")
+    target_compile_options(rgk PRIVATE
+        "-Wall"
+        "-Wextra"
+        "-Weverything"
+        "-Wno-c++98-compat"
+        "-Wno-c++98-c++11-compat-binary-literal"
+        "-Wno-c++98-compat-pedantic"
+        "-Wno-padded"
+        "-Wno-unused-parameter"
+        "-Wno-covered-switch-default"
+        "-Wno-unsafe-buffer-usage"
+        "-Wno-undef"
+    )
 
     # add wanring suppression for libraries
     target_compile_options(rgk PRIVATE "--warning-suppression-mappings=${CMAKE_SOURCE_DIR}/suppression_mappings.txt")
@@ -73,12 +109,23 @@ endif()
 # add a compile define if we're in graphics debugging mode
 if(RGK_GRAPHICS_DEBUG)
     target_compile_definitions(rgk PRIVATE RGK_GRAPHICS_DEBUG=1)
+else()
+    target_compile_definitions(rgk PRIVATE RGK_GRAPHICS_DEBUG=0)
 endif()
 if(RGK_ENABLE_METRICS)
     target_compile_definitions(rgk PRIVATE RGK_ENABLE_METRICS=1)
+else()
+    target_compile_definitions(rgk PRIVATE RGK_ENABLE_METRICS=0)
 endif()
 if(RGK_SAFETY_OFF)
     target_compile_definitions(rgk PRIVATE RGK_SAFETY_OFF=1)
+else()
+    target_compile_definitions(rgk PRIVATE RGK_SAFETY_OFF=0)
+endif()
+if(RGK_VULKAN_BACKEND)
+    target_compile_definitions(rgk PRIVATE RGK_VULKAN_BACKEND=1)
+else()
+    target_compile_definitions(rgk PRIVATE RGK_VULKAN_BACKEND=0)
 endif()
 
 if(False)

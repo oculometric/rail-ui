@@ -14,7 +14,11 @@ typedef Vec2<float> FVec2; ///< 2-component vector of floats
 typedef Vec3<float> FVec3; ///< 3-component vector of floats
 typedef Vec4<float> FVec4; ///< 4-component vector of floats
 
+#if RGK_VULKAN_BACKEND
+typedef void* APIObject;
+#else
 typedef uint32_t APIObject; ///< generic API object handle abstraction
+#endif
 
 /**
  * @defgroup graphics  graphics module

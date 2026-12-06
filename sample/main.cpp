@@ -16,7 +16,7 @@ int main()
         c->getGraphics()->setClearColour({ 0.8f, 0.8f, 0.8f });
         c->setAspectRatioLock(4, 3);
         // c->setIcon(icon_data, 128, 128);
-        c->setRefreshRateLimit(10.0f);
+        // c->setRefreshRateLimit(10.0f);
 
         // rgk::Texture bunny = c->getGraphics()->createTexture();
         // bunny->upload(icon_data, 128, 128);

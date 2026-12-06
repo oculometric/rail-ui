@@ -66,11 +66,15 @@ private:
     std::vector<Context> child_contexts;     ///< owned child contexts
 
     Graphics graphics_module; ///< graphical context which performs rendering for this UI context
-    Input input_module;       ///< input context which handles interaction for this UI context
-    Metrics metrics_manager;  ///< metrics manager which tracks performance for this UI context
+#if RGK_VULKAN_BACKEND
+    APIObject vk_surface = nullptr;
+#endif
+    Input input_module;      ///< input context which handles interaction for this UI context
+    Metrics metrics_manager; ///< metrics manager which tracks performance for this UI context
     // Audio audio_module; ///< TOOO: audio context which performs sounds for this UI context
 
     Widget root_widget;                                     ///< top of the UI hierarchy
+    uint32_t temp;
     std::vector<std::weak_ptr<Widget_t>> allocated_widgets; ///< all widgets currently known about by this
                                                             ///< context; widgets remove themselves when
                                                             ///< deallocated
@@ -250,6 +254,9 @@ public:
      * @returns graphics context owned by this UI context
      */
     Graphics getGraphics() const;
+#if RGK_VULKAN_BACKEND
+    APIObject getSurface() const;
+#endif
     /**
      * @brief fetches the input context handle
      *
@@ -337,10 +344,12 @@ private:
      */
     void makeFocus(Widget w);
 
-    static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods);
-    static void charFunction(GLFWwindow* window, unsigned int codepoint);
-    static void mouseFunction(GLFWwindow* window, int button, int action, int mods);
-    static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset);
+    void createWidgetInner(Widget widget);
+
+    static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept;
+    static void charFunction(GLFWwindow* window, unsigned int codepoint) noexcept;
+    static void mouseFunction(GLFWwindow* window, int button, int action, int mods) noexcept;
+    static void scrollFunction(GLFWwindow* window, double xoffset, double yoffset) noexcept;
 };
 
 template<typename S> struct is_shared_ptr : std::false_type
@@ -357,11 +366,7 @@ template<typename T> inline T Context_t::createWidget()
         "template parameter T must encapsulate a subclass of rgk::Widget_t");
 
     T widget = T(new typename T::element_type());
-    allocated_widgets.push_back(static_cast<Widget>(widget));
-    widget->finaliseInit(widget, weak_self);
-    widget->setParent(root_widget);
-    static_cast<Widget>(widget)->construct();
-    widget->is_constructed = true;
+    createWidgetInner(static_cast<Widget>(widget));
     return widget;
 }
 

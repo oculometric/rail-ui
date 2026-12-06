@@ -6,3 +6,5 @@ art/generated
 perf.data*
 .doc
 .VSCodeCounter
+*.vert
+*.frag
