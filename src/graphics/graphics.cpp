@@ -1,7 +1,7 @@
 #include "graphics.hpp"
 
 #include "context.hpp"
-#include "embedded_data.h"
+#include "embedded_data.hpp"
 #include "metrics.hpp"
 
 #include <algorithm>
@@ -23,6 +23,7 @@ struct ShaderParams
     float world_to_clip[16];
     uint32_t use_dithering;
     uint32_t debug_mode;
+    uint8_t padding[52];
 };
 #endif
 
@@ -68,7 +69,12 @@ Primitive Graphics_t::createPrimitive()
     return prim;
 }
 
-Texture Graphics_t::createTexture() { return std::shared_ptr<Texture_t>(new Texture_t()); }
+Texture Graphics_t::createTexture()
+{
+    Texture t = std::shared_ptr<Texture_t>(new Texture_t());
+    t->owner  = weak_self;
+    return t;
+}
 
 QuadMesh Graphics_t::createMesh() { return std::shared_ptr<QuadMesh_t>(new QuadMesh_t()); }
 
@@ -409,6 +415,7 @@ void Graphics_t::render()
             (getDevice(), &descriptor_set_alloc_info,
                 reinterpret_cast<VkDescriptorSet*>(vk_descriptor_sets.data()) +
                     (vk_descriptor_sets.size() - needing_init)))
+        buffer_needs_upload = true;
     }
     else if (descriptor_sets_required < vk_descriptor_sets.size())
     {
@@ -418,34 +425,41 @@ void Graphics_t::render()
             reinterpret_cast<const VkDescriptorSet*>(vk_descriptor_sets.data()) +
                 (vk_descriptor_sets.size() - needing_free));
         vk_descriptor_sets.resize(descriptor_sets_required);
+        buffer_needs_upload = true;
     }
     // go through each draw call, and apply bindings (buffer and texture)
-    for (size_t i = 0; i < draws.size(); ++i)
+    if (buffer_needs_upload)
     {
-        std::array<VkWriteDescriptorSet, 2> descriptor_write;
-        VkDescriptorBufferInfo buffer_info{};
-        descriptor_write[0].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        descriptor_write[0].dstSet          = static_cast<VkDescriptorSet>(vk_descriptor_sets[i]);
-        descriptor_write[0].dstBinding      = 0;
-        descriptor_write[0].dstArrayElement = 0;
-        descriptor_write[0].descriptorCount = 1;
-        buffer_info.buffer                  = static_cast<VkBuffer>(vk_uniform_buffer);
-        buffer_info.offset                  = draws[i].is_opaque ? 0 : sizeof(ShaderParams);
-        buffer_info.range                   = param_buffer.size() * sizeof(ShaderParams);
-        descriptor_write[0].descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-        descriptor_write[0].pBufferInfo     = &buffer_info;
-        VkDescriptorImageInfo image_info{};
-        descriptor_write[1].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-        descriptor_write[1].dstSet          = static_cast<VkDescriptorSet>(vk_descriptor_sets[i]);
-        descriptor_write[1].dstBinding      = 1;
-        descriptor_write[1].dstArrayElement = 0;
-        descriptor_write[1].descriptorCount = 1;
-        image_info.imageLayout              = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-        image_info.imageView                = static_cast<VkImageView>(draws[i].texture->getView());
-        image_info.sampler                  = static_cast<VkSampler>(draws[i].texture->getSampler());
-        descriptor_write[1].descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        descriptor_write[1].pImageInfo      = &image_info;
-        vkUpdateDescriptorSets(getDevice(), descriptor_write.size(), descriptor_write.data(), 0, nullptr);
+        for (size_t i = 0; i < draws.size(); ++i)
+        {
+            std::array<VkWriteDescriptorSet, 2> descriptor_write;
+            VkDescriptorBufferInfo buffer_info{};
+            descriptor_write[0].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            descriptor_write[0].pNext           = nullptr;
+            descriptor_write[0].dstSet          = static_cast<VkDescriptorSet>(vk_descriptor_sets[i]);
+            descriptor_write[0].dstBinding      = 0;
+            descriptor_write[0].dstArrayElement = 0;
+            descriptor_write[0].descriptorCount = 1;
+            buffer_info.buffer                  = static_cast<VkBuffer>(vk_uniform_buffer);
+            buffer_info.offset                  = draws[i].is_opaque ? 0 : sizeof(ShaderParams);
+            buffer_info.range                   = sizeof(ShaderParams);
+            descriptor_write[0].descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+            descriptor_write[0].pBufferInfo     = &buffer_info;
+            VkDescriptorImageInfo image_info{};
+            descriptor_write[1].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+            descriptor_write[1].pNext           = nullptr;
+            descriptor_write[1].dstSet          = static_cast<VkDescriptorSet>(vk_descriptor_sets[i]);
+            descriptor_write[1].dstBinding      = 1;
+            descriptor_write[1].dstArrayElement = 0;
+            descriptor_write[1].descriptorCount = 1;
+            image_info.imageLayout              = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            image_info.imageView                = static_cast<VkImageView>(draws[i].texture->getView());
+            image_info.sampler                  = static_cast<VkSampler>(draws[i].texture->getSampler());
+            descriptor_write[1].descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            descriptor_write[1].pImageInfo      = &image_info;
+            vkUpdateDescriptorSets(getDevice(), descriptor_write.size(), descriptor_write.data(), 0,
+                nullptr);
+        }
     }
 
     // TODO: bring back complexity debug in vulkan backend
@@ -611,10 +625,41 @@ void Graphics_t::render()
     primitive_index_marker = 0;
 }
 
+#if RGK_VULKAN_BACKEND
+APIObject Graphics_t::getCommandPool() { return vk_command_pool; }
+#endif
+
 Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
 {
     Graphics g   = std::shared_ptr<Graphics_t>(new Graphics_t(context));
     g->weak_self = g;
+
+    g->colour_test_texture                         = g->createTexture();
+    static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,
+        255, 0, 255 };
+    g->colour_test_texture->upload(test_texture_data, 2, 2);
+
+    {
+        g->default_slice_atlas = g->createTexture();
+        uint8_t* temp_buffer   = new uint8_t[atlas95_slices_unpacked_size];
+        greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length,
+            atlas95_slices_alpha_length, temp_buffer);
+        g->default_slice_atlas->upload(temp_buffer, 48, 48, 4);
+        g->default_slice_atlas->setBlending(false);
+        delete[] temp_buffer;
+
+        g->default_font_atlas = g->createTexture();
+        temp_buffer           = new uint8_t[atlas95_font_unpacked_size];
+        alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
+        g->default_font_atlas->upload(temp_buffer, 320, 144, 1);
+        g->default_font_atlas->setBlending(false);
+        delete[] temp_buffer;
+
+        g->blend_texture = g->createTexture();
+        g->blend_texture->upload(reinterpret_cast<const uint8_t*>(blend_data), 64, 4, 1);
+        g->blend_texture->setBlending(true);
+    }
+
     return g;
 }
 
@@ -933,32 +978,6 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 
     glGenQueries(1, &query_id);
 #endif
-
-    colour_test_texture                            = createTexture();
-    static constexpr uint8_t test_texture_data[16] = { 0, 0, 0, 255, 255, 0, 0, 255, 0, 255, 0, 255, 255,
-        255, 0, 255 };
-    colour_test_texture->upload(test_texture_data, 2, 2);
-
-    {
-        default_slice_atlas  = createTexture();
-        uint8_t* temp_buffer = new uint8_t[atlas95_slices_unpacked_size];
-        greyscaleAlphaRLEDecompress(atlas95_slices_bitstream, atlas95_slices_grey_length,
-            atlas95_slices_alpha_length, temp_buffer);
-        default_slice_atlas->upload(temp_buffer, 48, 48, 4);
-        default_slice_atlas->setBlending(false);
-        delete[] temp_buffer;
-
-        default_font_atlas = createTexture();
-        temp_buffer        = new uint8_t[atlas95_font_unpacked_size];
-        alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
-        default_font_atlas->upload(temp_buffer, 320, 144, 1);
-        default_font_atlas->setBlending(false);
-        delete[] temp_buffer;
-
-        blend_texture = createTexture();
-        blend_texture->upload(reinterpret_cast<const uint8_t*>(blend_data), 64, 4, 1);
-        blend_texture->setBlending(true);
-    }
 }
 
 void Graphics_t::createSwapchainAndDependentResources()

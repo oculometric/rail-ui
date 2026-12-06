@@ -1,4 +1,4 @@
-#include "embedded_data.h"
+#include "embedded_data.hpp"
 
 #include <stddef.h>
 #include <stdint.h>

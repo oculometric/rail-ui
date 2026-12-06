@@ -52,9 +52,17 @@ class Texture_t final
     friend class Graphics_t;
 
 private:
-    APIObject texture    = 0;                     ///< API-specific texture object
-    IVec2 size           = { 0, 0 };              ///< size of the texture in pixels
-    uint32_t layer_count = 0;                     ///< number of texture layers
+#if RGK_VULKAN_BACKEND
+    APIObject vk_image        = nullptr;
+    APIObject vk_image_view   = nullptr;
+    APIObject vk_image_memory = nullptr;
+    APIObject vk_sampler      = nullptr;
+    std::weak_ptr<Graphics_t> owner;
+#else
+    APIObject texture = 0; ///< API-specific texture object
+#endif
+    IVec2 size           = { 1, 1 };              ///< size of the texture in pixels
+    uint32_t layer_count = 1;                     ///< number of texture layers
     TextureFlags flags   = TEXTURE_FLAGS_DEFAULT; ///< interpolation, sampling, transparency behaviour
 
 public:
@@ -146,8 +154,12 @@ public:
 private:
     Texture_t();
 
+#if RGK_VULKAN_BACKEND
+    void createImage();
+    void createSampler();
     APIObject getView();
     APIObject getSampler();
+#endif
 };
 
 /**
@@ -777,6 +789,10 @@ public:
      * transparency blending behaviour)
      */
     void render();
+
+#if RGK_VULKAN_BACKEND
+    APIObject getCommandPool();
+#endif
 
 private:
     /**

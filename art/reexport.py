@@ -166,7 +166,7 @@ def writeRawByteData(name, data_name):
 
     return result
 
-final = "#include \"embedded_data.h\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rgk;\n\n"
+final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rgk;\n\n"
 
 final += compressImageAlphaBitstream("atlas95_font.png", "atlas95_font")
 final += "\n"
@@ -178,7 +178,7 @@ f = open("../src/graphics/atlas95.generated.cpp", "w")
 f.write(final)
 f.close()
 
-final = "#include \"embedded_data.h\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rgk;\n\n#if RGK_VULKAN_BACKEND\n\n"
+final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rgk;\n\n#if RGK_VULKAN_BACKEND\n\n"
 final += writeRawByteData("shader.vert", "vertex_shader_blob")
 final += "\n"
 final += writeRawByteData("shader.frag", "fragment_shader_blob")
