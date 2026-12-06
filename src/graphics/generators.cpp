@@ -51,6 +51,127 @@ static size_t sliceGenerator(Vertex* vbuffer, const PrimitiveData& data)
     return 1;
 }
 
+static void cutTextIntoLines(const std::string& chars,
+    std::vector<std::tuple<size_t, size_t, float, float>>& lines_indices,
+    FVec2 (*size_query_func)(char, const void*), const void* payload_data, const TextFormat& format,
+    const FVec2& size)
+{
+    size_t line_start  = 0;
+    size_t line_length = 0;
+    float line_width   = 0.0f;
+    float line_height  = 0.0f;
+    for (size_t i = 0; i < chars.size(); ++i)
+    {
+        if (chars[i] == '\n')
+        {
+            lines_indices.emplace_back(line_start, line_length, line_width, line_height);
+            line_start  = i + 1;
+            line_length = 0;
+            line_width  = 0.0f;
+            line_height = 0.0f;
+            continue;
+        }
+
+        ++line_length;
+        const FVec2 char_size = size_query_func(chars[i], payload_data);
+        if (char_size.y > line_height) line_height = char_size.y;
+        line_width += char_size.x + format.char_spacing;
+
+        if ((format.flags & TEXT_FLAGS_WRAP) && ((line_width + char_size.x) > size.x))
+        {
+            lines_indices.emplace_back(line_start, line_length, line_width - format.char_spacing,
+                line_height);
+            line_start = i + 1;
+
+            line_length = 0;
+            line_width  = 0.0f;
+            line_height = 0.0f;
+            continue;
+        }
+    }
+    if (line_start < chars.size() && std::min(line_start + line_length, chars.size()) - line_start > 0)
+        lines_indices.emplace_back(line_start,
+            std::min(line_start + line_length, chars.size()) - line_start, line_width - format.char_spacing,
+            line_height);
+}
+
+static void generateTextQuads(const std::string& chars,
+    const std::vector<std::tuple<size_t, size_t, float, float>>& lines_indices,
+    FVec2 (*size_query_func)(char, const void*), const void* size_payload_data,
+    FVec4 (*uv_query_func)(char, const void*), const void* uv_payload_data, const TextFormat& format,
+    const FVec2& position, const FVec2& size, const FVec4& foreground, const FVec4& background,
+    Vertex* vbuffer)
+{
+    uint32_t ibits = 0b10; // bottom bit reserved for indicating slicebox mode
+    if (format.flags & TEXT_FLAGS_UNDERLINE) ibits |= 0b00100;
+    if (format.flags & TEXT_FLAGS_STRIKETHROUGH) ibits |= 0b01000;
+    // use a higher layer value for bold atlas
+    if (format.flags & TEXT_FLAGS_BOLD) ibits |= (1 << 5);
+    const float bits = static_cast<float>(ibits);
+
+    size_t vert_index   = 0;
+    FVec2 char_top_left = position;
+    for (const auto& line : lines_indices)
+    {
+        char_top_left.x    = position.x;
+        const float length = std::get<2>(line);
+        switch (format.align)
+        {
+        case ALIGN_LEFT:   char_top_left.x += 0.0f; break;
+        case ALIGN_CENTER: char_top_left.x += std::floor((size.x - length) / 2.0f); break;
+        case ALIGN_RIGHT:  char_top_left.x += std::floor(size.x - length); break;
+        default:           RGK_CHECK(true, "invalid rgk::Align enum value")
+        }
+
+        for (size_t i = std::get<0>(line); i < std::get<0>(line) + std::get<1>(line); ++i)
+        {
+            const char c          = chars[i];
+            const FVec4 uv        = uv_query_func(c, uv_payload_data);
+            const FVec2 char_size = size_query_func(c, size_payload_data);
+            const FVec2 skew = { (format.flags & TEXT_FLAGS_ITALIC) ? std::round(char_size.x / 2.0f) : 0.0f,
+                0.0f };
+
+            const FVec2 tl = char_top_left + skew;
+            const FVec2 tr = char_top_left + FVec2{ char_size.x, 0 } + skew;
+            const FVec2 bl = char_top_left + FVec2{ 0, char_size.y };
+            const FVec2 br = char_top_left + char_size;
+
+            // using the quad size field for the localised uv coordinate
+            vbuffer[vert_index++] = {
+                { tl, { 0, bits } },
+                { foreground },
+                { background },
+                { uv.xy(), { 0, 0 } }
+            };
+
+            vbuffer[vert_index++] = {
+                { tr, { 0, bits } },
+                { foreground },
+                { background },
+                { uv.zy(), { 1, 0 } }
+            };
+
+            vbuffer[vert_index++] = {
+                { bl, { 0, bits } },
+                { foreground },
+                { background },
+                { uv.xw(), { 0, 1 } }
+            };
+
+            vbuffer[vert_index++] = {
+                { br, { 0, bits } },
+                { foreground },
+                { background },
+                { uv.zw(), { 1, 1 } }
+            };
+
+            char_top_left.x += char_size.x + format.line_spacing;
+        }
+
+        char_top_left.y += std::get<3>(line) + format.line_spacing;
+    }
+}
+
 static size_t textGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
 {
     const std::string& chars = data.getText();
@@ -65,128 +186,81 @@ static size_t textGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
     const FVec4& foreground  = data.blend_max_colour;
     const FVec4& background  = data.blend_min_colour;
 
-    const FVec2 glyph_size     = FVec2(atlas.element_size);
-    const FVec2 grid_frac      = FVec2(atlas.grid_pitch) / FVec2(texture->getSize());
-    const FVec2 glyph_frac     = glyph_size / FVec2(texture->getSize());
-    const FVec2 glyph_off      = FVec2(atlas.element_offset) / FVec2(texture->getSize());
-    const int atlas_tiles_wide = texture->getSize().x / atlas.grid_pitch.x;
-    const FVec2 char_size      = glyph_size * (format.font_size / glyph_size.y);
-
-    std::vector<std::pair<size_t, size_t>> lines_indices;
-
+    const FVec2 glyph_size = FVec2(atlas.element_size);
+    struct GridPrecomputeData
     {
-        size_t line_start  = 0;
-        size_t line_length = 0;
-        float line_width   = 0.0f;
-        for (size_t i = 0; i < chars.size(); ++i)
-        {
-            if (chars[i] == '\n')
-            {
-                lines_indices.emplace_back(line_start, line_length);
-                line_start  = i + 1;
-                line_length = 0;
-                line_width  = 0.0f;
-                continue;
-            }
+        FVec2 grid_frac;
+        FVec2 glyph_frac;
+        FVec2 glyph_off;
+        int atlas_tiles_wide;
+    };
+    const GridPrecomputeData precomputed_data = {
+        FVec2(atlas.grid_pitch) / FVec2(texture->getSize()),
+        glyph_size / FVec2(texture->getSize()),
+        FVec2(atlas.element_offset) / FVec2(texture->getSize()),
+        texture->getSize().x / atlas.grid_pitch.x,
+    };
 
-            ++line_length;
-            line_width += char_size.x + format.char_spacing;
+    const FVec2 char_size = glyph_size * (format.font_size / glyph_size.y);
 
-            if ((format.flags & TEXT_FLAGS_WRAP) && ((line_width + char_size.x) > size.x))
-            {
-                lines_indices.emplace_back(line_start, line_length);
-                line_start = i + 1;
+    const auto size_query_func = [](char c, const void* d) -> FVec2
+    { return *reinterpret_cast<const FVec2*>(d); };
 
-                line_length = 0;
-                line_width  = 0.0f;
-                continue;
-            }
-        }
-        if (line_start < chars.size() && std::min(line_start + line_length, chars.size()) - line_start > 0)
-            lines_indices.emplace_back(line_start,
-                std::min(line_start + line_length, chars.size()) - line_start);
-    }
-
-    uint32_t ibits = 0b10; // bottom bit reserved for indicating slicebox mode
-    if (format.flags & TEXT_FLAGS_UNDERLINE) ibits |= 0b00100;
-    if (format.flags & TEXT_FLAGS_STRIKETHROUGH) ibits |= 0b01000;
-    // use a higher layer value for bold atlas
-    if (format.flags & TEXT_FLAGS_BOLD) ibits |= (1 << 5);
-    const float bits = static_cast<float>(ibits);
-
-    size_t vert_index   = 0;
-    FVec2 char_top_left = position;
-    for (const auto& line : lines_indices)
+    const auto uv_query_func = [](char c, const void* d) -> FVec4
     {
-        char_top_left.x = position.x;
-        float length =
-            (static_cast<float>(line.second) * (char_size.x + format.char_spacing)) - format.char_spacing;
-        switch (format.align)
-        {
-        case ALIGN_LEFT:   char_top_left.x += 0.0f; break;
-        case ALIGN_CENTER: char_top_left.x += std::floor((size.x - length) / 2.0f); break;
-        case ALIGN_RIGHT:  char_top_left.x += std::floor(size.x - length); break;
-        default:           RGK_CHECK(true, "invalid rgk::Align enum value")
-        }
+        const GridPrecomputeData* p = reinterpret_cast<const GridPrecomputeData*>(d);
+        const FVec2 uv_tl           = FVec2{ p->grid_frac.x * (c % p->atlas_tiles_wide),
+            p->grid_frac.y * (c / p->atlas_tiles_wide) } +
+                                      p->glyph_off;
+        const FVec2 uv_br           = uv_tl + p->glyph_frac;
+        return { uv_tl, uv_br };
+    };
 
-        for (size_t i = line.first; i < line.first + line.second; ++i)
-        {
-            const char c = chars[i];
-            const FVec2 uv_tl =
-                FVec2{ grid_frac.x * (c % atlas_tiles_wide), grid_frac.y * (c / atlas_tiles_wide) } +
-                glyph_off;
-            const FVec2 uv_br = uv_tl + glyph_frac;
-            const FVec2 skew = { (format.flags & TEXT_FLAGS_ITALIC) ? std::round(char_size.x / 2.0f) : 0.0f,
-                0.0f };
-
-            const FVec2 tl = char_top_left + skew;
-            const FVec2 tr = char_top_left + FVec2{ char_size.x, 0 } + skew;
-            const FVec2 bl = char_top_left + FVec2{ 0, char_size.y };
-            const FVec2 br = char_top_left + char_size;
-
-            // using the quad size field for the localised uv coordinate
-            vbuffer[vert_index++] = {
-                { tl, { 0, bits } },
-                { foreground },
-                { background },
-                { uv_tl, { 0, 0 } }
-            };
-
-            vbuffer[vert_index++] = {
-                { tr, { 0, bits } },
-                { foreground },
-                { background },
-                { uv_br.x, uv_tl.y, 1, 0 }
-            };
-
-            vbuffer[vert_index++] = {
-                { bl, { 0, bits } },
-                { foreground },
-                { background },
-                { uv_tl.x, uv_br.y, 0, 1 }
-            };
-
-            vbuffer[vert_index++] = {
-                { br, { 0, bits } },
-                { foreground },
-                { background },
-                { uv_br, { 1, 1 } }
-            };
-
-            char_top_left.x += char_size.x + format.line_spacing;
-        }
-
-        char_top_left.y += char_size.y + format.line_spacing;
-    }
+    std::vector<std::tuple<size_t, size_t, float, float>> lines_indices;
+    cutTextIntoLines(chars, lines_indices, size_query_func, reinterpret_cast<const void*>(&char_size),
+        format, size);
+    generateTextQuads(chars, lines_indices, size_query_func, reinterpret_cast<const void*>(&char_size),
+        uv_query_func, reinterpret_cast<const void*>(&precomputed_data), format, position, size, foreground,
+        background, vbuffer);
 
     return chars.size();
 }
 
 static size_t textGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& data)
 {
-    // TODO: custom atlas text generator
-    RGK_NEVER(true, "unimplemented function")
-    return 0;
+    const std::string& chars = data.getText();
+
+    if (!vbuffer) return chars.size();
+
+    const CustomAtlas atlas  = data.getCustomAtlas();
+    const Texture& texture   = atlas.texture.texture;
+    const TextFormat& format = data.getTextFormat();
+    const FVec2& position    = data.position;
+    const FVec2& size        = data.size;
+    const FVec4& foreground  = data.blend_max_colour;
+    const FVec4& background  = data.blend_min_colour;
+
+    const auto size_query_func = [](char c, const void* d) -> FVec2
+    { return reinterpret_cast<const CustomAtlas*>(d)->rects[c].second; };
+
+    const auto uv_query_func = [](char c, const void* d) -> FVec4
+    {
+        const CustomAtlas& atlas    = *reinterpret_cast<const CustomAtlas*>(d);
+        const auto rect             = atlas.rects[c];
+        const FVec2 element_padding = atlas.element_padding;
+        const FVec2 uv_tl           = rect.first + (element_padding / 2.0f);
+        const FVec2 uv_br           = uv_tl + rect.second - element_padding;
+        return { uv_tl, uv_br };
+    };
+
+    std::vector<std::tuple<size_t, size_t, float, float>> lines_indices;
+    cutTextIntoLines(chars, lines_indices, size_query_func, reinterpret_cast<const void*>(&atlas), format,
+        size);
+    generateTextQuads(chars, lines_indices, size_query_func, reinterpret_cast<const void*>(&atlas),
+        uv_query_func, reinterpret_cast<const void*>(&atlas), format, position, size, foreground,
+        background, vbuffer);
+
+    return chars.size();
 }
 
 static size_t iconGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)

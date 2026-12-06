@@ -362,6 +362,8 @@ template<typename T> struct Vec4 : public VecN<T, 4, Vec4<T>>
         w = v.y;
         return v;
     }
+    inline Vec2<T> zy() const { return { z, y }; }
+    inline Vec2<T> xw() const { return { x, w }; }
 };
 
 inline bool isPointInsideRect(const FVec2& point, const FVec2& rect_base, const FVec2& rect_size)

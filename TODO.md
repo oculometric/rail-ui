@@ -148,11 +148,12 @@
     - [x] easy transform construction
     - [x] implement pixel-snapping ability for primitives
     - [x] widget improvements & extensions
-    - [ ] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
+    - [x] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
     - [ ] respect widget input handling preferences properly
 - [x] vector classes overhaul
 
 # milestone 4
+- [ ] build system setup + config script
 - [ ] README.md
 - [ ] rounded line support? more advanced line support?
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
