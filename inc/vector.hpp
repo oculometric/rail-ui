@@ -14,7 +14,7 @@ template<typename T> inline T sqrt(T f)
 #if _WIN32
     return static_cast<T>(::sqrt(f));
 #else
-    return std::sqrt(f);
+    return static_cast<T>(std::sqrt(f));
 #endif
 }
 template<typename T> inline T abs(T f) { return std::abs(f); }

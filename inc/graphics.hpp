@@ -145,6 +145,9 @@ public:
 
 private:
     Texture_t();
+
+    APIObject getView();
+    APIObject getSampler();
 };
 
 /**
@@ -647,7 +650,10 @@ private:
     std::vector<APIObject> vk_framebuffers;
     size_t frame_index = 0;
 
-    // TODO: vulkan stuff goes here
+    APIObject vk_uniform_buffer        = nullptr;
+    APIObject vk_uniform_buffer_memory = nullptr;
+    void* vk_uniform_buffer_mapped     = nullptr;
+    std::vector<APIObject> vk_descriptor_sets;
 #else
     APIObject unified_shader = 0; ///< API object for the everything-shader
     APIObject query_id       = 0; ///< used for querying GPU times

@@ -1,24 +1,38 @@
 #include "graphics.hpp"
 
 #include "context.hpp"
+#include "embedded_data.h"
 #include "metrics.hpp"
 
 #include <algorithm>
+#include <cstring>
 #if RGK_VULKAN_BACKEND
 #include "vulkan_helper.hpp"
 #else
 #include <glad.h>
 #endif
-#include "embedded_data.h"
 
 using namespace rgk;
 
 #define ENABLE_FRONT_TO_BACK_FOR_OPAQUES 1
 
+#if RGK_VULKAN_BACKEND
+struct ShaderParams
+{
+    float max_layer;
+    float world_to_clip[16];
+    uint32_t use_dithering;
+    uint32_t debug_mode;
+};
+#endif
+
 Graphics_t::~Graphics_t()
 {
 #if RGK_VULKAN_BACKEND
     vkDeviceWaitIdle(getDevice());
+    vkUnmapMemory(getDevice(), static_cast<VkDeviceMemory>(vk_uniform_buffer_memory));
+    vkFreeMemory(getDevice(), static_cast<VkDeviceMemory>(vk_uniform_buffer_memory), nullptr);
+    vkDestroyBuffer(getDevice(), static_cast<VkBuffer>(vk_uniform_buffer), nullptr);
     vkDestroyCommandPool(getDevice(), static_cast<VkCommandPool>(vk_command_pool), nullptr);
     vkDestroyDescriptorPool(getDevice(), static_cast<VkDescriptorPool>(vk_descriptor_pool), nullptr);
     vkDestroyDescriptorSetLayout(getDevice(), static_cast<VkDescriptorSetLayout>(vk_descriptor_set_layout),
@@ -367,9 +381,119 @@ void Graphics_t::render()
         static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0, 1,
         &scissor);
 
-    // TODO: draw calls have their descriptor sets created automatically (they are managed internally)
-    // TODO: update descriptor buffers
-    // TODO: submit draw calls
+    // update uniform buffer
+    std::array<ShaderParams, 2> param_buffer;
+    param_buffer[0].max_layer = z;
+    param_buffer[1].max_layer = z;
+    memcpy(param_buffer[0].world_to_clip, world_to_clip, sizeof(float) * 16);
+    memcpy(param_buffer[1].world_to_clip, world_to_clip, sizeof(float) * 16);
+    param_buffer[0].use_dithering = true;
+    param_buffer[1].use_dithering = false;
+    param_buffer[0].debug_mode    = debug_complexity;
+    param_buffer[1].debug_mode    = debug_complexity;
+    memcpy(vk_uniform_buffer_mapped, param_buffer.data(), param_buffer.size() * sizeof(ShaderParams));
+    // create or destroy descriptor sets as needed
+    size_t descriptor_sets_required = draws.size();
+    if (descriptor_sets_required > vk_descriptor_sets.size())
+    {
+        size_t needing_init = descriptor_sets_required - vk_descriptor_sets.size();
+        vk_descriptor_sets.resize(descriptor_sets_required);
+        const std::vector<VkDescriptorSetLayout> set_layouts(needing_init,
+            static_cast<VkDescriptorSetLayout>(vk_descriptor_set_layout));
+        VkDescriptorSetAllocateInfo descriptor_set_alloc_info{};
+        descriptor_set_alloc_info.sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+        descriptor_set_alloc_info.descriptorPool     = static_cast<VkDescriptorPool>(vk_descriptor_pool);
+        descriptor_set_alloc_info.descriptorSetCount = static_cast<uint32_t>(needing_init);
+        descriptor_set_alloc_info.pSetLayouts        = set_layouts.data();
+        CHECK_RESULT(vkAllocateDescriptorSets,
+            (getDevice(), &descriptor_set_alloc_info,
+                reinterpret_cast<VkDescriptorSet*>(vk_descriptor_sets.data()) +
+                    (vk_descriptor_sets.size() - needing_init)))
+    }
+    else if (descriptor_sets_required < vk_descriptor_sets.size())
+    {
+        size_t needing_free = vk_descriptor_sets.size() - descriptor_sets_required;
+        vkFreeDescriptorSets(getDevice(), static_cast<VkDescriptorPool>(vk_descriptor_pool),
+            static_cast<uint32_t>(needing_free),
+            reinterpret_cast<const VkDescriptorSet*>(vk_descriptor_sets.data()) +
+                (vk_descriptor_sets.size() - needing_free));
+        vk_descriptor_sets.resize(descriptor_sets_required);
+    }
+    // go through each draw call, and apply bindings (buffer and texture)
+    for (size_t i = 0; i < draws.size(); ++i)
+    {
+        std::array<VkWriteDescriptorSet, 2> descriptor_write;
+        VkDescriptorBufferInfo buffer_info{};
+        descriptor_write[0].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        descriptor_write[0].dstSet          = static_cast<VkDescriptorSet>(vk_descriptor_sets[i]);
+        descriptor_write[0].dstBinding      = 0;
+        descriptor_write[0].dstArrayElement = 0;
+        descriptor_write[0].descriptorCount = 1;
+        buffer_info.buffer                  = static_cast<VkBuffer>(vk_uniform_buffer);
+        buffer_info.offset                  = draws[i].is_opaque ? 0 : sizeof(ShaderParams);
+        buffer_info.range                   = param_buffer.size() * sizeof(ShaderParams);
+        descriptor_write[0].descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+        descriptor_write[0].pBufferInfo     = &buffer_info;
+        VkDescriptorImageInfo image_info{};
+        descriptor_write[1].sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+        descriptor_write[1].dstSet          = static_cast<VkDescriptorSet>(vk_descriptor_sets[i]);
+        descriptor_write[1].dstBinding      = 1;
+        descriptor_write[1].dstArrayElement = 0;
+        descriptor_write[1].descriptorCount = 1;
+        image_info.imageLayout              = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        image_info.imageView                = static_cast<VkImageView>(draws[i].texture->getView());
+        image_info.sampler                  = static_cast<VkSampler>(draws[i].texture->getSampler());
+        descriptor_write[1].descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+        descriptor_write[1].pImageInfo      = &image_info;
+        vkUpdateDescriptorSets(getDevice(), descriptor_write.size(), descriptor_write.data(), 0, nullptr);
+    }
+
+    // TODO: bring back complexity debug in vulkan backend
+
+    // submit draw calls
+    for (const auto& batch : super_batches)
+    {
+#if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
+        if (batch.opaque)
+        {
+            // do front-to-back stencil tested rendering
+            vkCmdBindPipeline(
+                static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
+                VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipeline>(vk_opaque_pipeline));
+            for (size_t i = batch.end_index; i > batch.start_index; --i)
+            {
+                const auto& draw            = draws[i - 1];
+                VkDescriptorSet binding_set = static_cast<VkDescriptorSet>(vk_descriptor_sets[i - 1]);
+                vkCmdBindDescriptorSets(static_cast<VkCommandBuffer>(
+                                            vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
+                    VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipelineLayout>(vk_pipeline_layout), 0,
+                    1, &binding_set, 0, nullptr);
+                // TODO: draw mesh
+                mesh->draw(draw.quad_start, draw.quad_count);
+            }
+        }
+        else
+#endif
+        {
+            // do back-to-front blended rendering
+            vkCmdBindPipeline(
+                static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
+                VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipeline>(vk_translucent_pipeline));
+            for (size_t i = batch.start_index; i < batch.end_index; ++i)
+            {
+                const auto& draw            = draws[i];
+                VkDescriptorSet binding_set = static_cast<VkDescriptorSet>(vk_descriptor_sets[i]);
+                vkCmdBindDescriptorSets(static_cast<VkCommandBuffer>(
+                                            vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
+                    VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipelineLayout>(vk_pipeline_layout), 0,
+                    1, &binding_set, 0, nullptr);
+                // TODO: draw mesh
+                mesh->draw(draw.quad_start, draw.quad_count);
+            }
+        }
+    }
+
+    // TODO: query GPU time
 
     vkCmdEndRenderPass(
         static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]));
@@ -734,9 +858,31 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     CHECK_RESULT(vkAllocateCommandBuffers,
         (getDevice(), &buffer_allocate_info, reinterpret_cast<VkCommandBuffer*>(vk_command_buffers.data())))
 
+    // uniform buffer creation
+    VkBufferCreateInfo buffer_create_info{};
+    buffer_create_info.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+    buffer_create_info.size        = sizeof(ShaderParams) * 2;
+    buffer_create_info.usage       = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
+    buffer_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+    CHECK_RESULT(vkCreateBuffer,
+        (getDevice(), &buffer_create_info, nullptr, reinterpret_cast<VkBuffer*>(&vk_uniform_buffer)))
+    VkMemoryRequirements memory_requirements;
+    vkGetBufferMemoryRequirements(getDevice(), static_cast<VkBuffer>(vk_uniform_buffer),
+        &memory_requirements);
+    VkMemoryAllocateInfo allocate_info{};
+    allocate_info.sType           = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+    allocate_info.allocationSize  = memory_requirements.size;
+    allocate_info.memoryTypeIndex = findMemoryType(memory_requirements.memoryTypeBits,
+        VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
+    CHECK_RESULT(vkAllocateMemory, (getDevice(), &allocate_info, nullptr,
+                                       reinterpret_cast<VkDeviceMemory*>(&vk_uniform_buffer_memory)))
+    CHECK_RESULT(vkBindBufferMemory, (getDevice(), static_cast<VkBuffer>(vk_uniform_buffer),
+                                         static_cast<VkDeviceMemory>(vk_uniform_buffer_memory), 0))
+    CHECK_RESULT(vkMapMemory, (getDevice(), static_cast<VkDeviceMemory>(vk_uniform_buffer_memory), 0,
+                                  buffer_create_info.size, 0, &vk_uniform_buffer_mapped))
+
     // TODO: query pool and query
     // TODO: multisample support
-    // TODO: swapchain resizing
 #else
     {
         unsigned int v_shader  = glCreateShader(GL_VERTEX_SHADER);
