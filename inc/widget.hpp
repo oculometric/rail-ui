@@ -514,6 +514,25 @@ enum WidgetInputMode
     INPUT_RECEIVE_IF_HOVERED,    ///< widget will always receive if the cursor is inside it
 };
 
+// TODO: ignore
+//     - does not receive enter-exit events
+//     - all other events sent to parent (recursive)
+//     - if any parent in the heirarchy has hovered, it will receive it as well (recursive)
+
+// TODO: consume
+//     - receives all events
+//     - enter-exit events are stopped
+//     - if the direct parent has fromchildren, it will receive it as well (recursive)
+//     - if any parent in the heirarchy has hovered, it will receive it as well (recursive)
+
+// TODO: pass up
+//     - receives all events
+//     - enter-exit events are stopped
+//     - parent receives it as well
+//     - if 
+
+// okay, so enter-exit events are only ever delivered
+
 /**
  * @brief describes the fundamental unit of the UI hierarchy, a generic widget with no visuals or behaviour
  *

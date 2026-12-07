@@ -62,6 +62,10 @@ void Context_t::doWidgetUpdate()
         }
     }
 
+    // TODO: turn this single widget into a stack reaching up the parent lineage, where at each stage we
+    // decide whether a given element should receive the event
+    // TODO: then the mouse down/up/click/drag/move are sent to the whole tree
+
     // fire mouse enter/exit, update the cursor based on the hovered widget
     if (now_under_cursor != last_under_cursor.lock())
     {
@@ -120,15 +124,19 @@ void Context_t::doWidgetUpdate()
     {
         if (chr.key.isMouseButton())
         {
+            // TODO: i don't think this is quite the right place
             if (chr.isPressed()) makeFocus(now_under_cursor);
         }
         else
         {
+            // TODO: grab a tree of affected widgets based on the focused widget
+            // TODO: send the event to each one
             if (chr.isUnicodeEvent() && focused_widget.lock() && focused_widget.lock()->isEnabled())
                 focused_widget.lock()->charInput(static_cast<unsigned int>(chr.key.value));
             else
             {
                 bool consumed_by_advance = false;
+
                 if (chr.key.value == KEY_TAB && (chr.isPressed() || chr.isRepeating()))
                 {
                     if (!focused_widget.lock() || !focused_widget.lock()->isEnabled() ||
