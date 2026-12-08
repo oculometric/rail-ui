@@ -143,13 +143,13 @@
     - [x] compile issues
     - [x] generated atlas linkage issue
     - [ ] warnings
-- [ ] missing features
+- [x] missing features
     - [x] transform transformation functions (translate, etc)
     - [x] easy transform construction
     - [x] implement pixel-snapping ability for primitives
     - [x] widget improvements & extensions
     - [x] overhaul atlassing system to support unique atlas subclasses with custom uv/size calculators
-    - [ ] respect widget input handling preferences properly
+    - [x] respect widget input handling preferences properly
 - [x] vector classes overhaul
 - [ ] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 

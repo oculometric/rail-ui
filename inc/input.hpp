@@ -27,6 +27,7 @@ enum InputModifier : uint8_t
     MODIFIER_SUPER = (1 << 3), ///< super/command/windows
     MODIFIER_CAPS  = (1 << 4), ///< caps lock currently applied
     MODIFIER_NUM   = (1 << 5), ///< num lock currently applied
+    MODIFIER_ALL   = MODIFIER_SHIFT | MODIFIER_CTRL | MODIFIER_ALT | MODIFIER_SUPER,
 
     MODIFIER_PRESSED = (1 << 6), ///< indicates the key started being pressed in this event
     MODIFIER_HELD    = (1 << 7), ///< indicates the key is being held/repeated

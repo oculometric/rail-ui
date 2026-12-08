@@ -3,6 +3,71 @@
 
 using namespace rgk;
 
+static std::vector<Widget> getAllAffectedWidgets(Widget target, const std::vector<Widget>& all_widgets,
+    const FVec2& mouse_position)
+{
+    // the first widget is offered the event
+
+    // for each widget, the event is fired IF
+    // - the mode is INPUT_RECEIVE_AND_CONSUME and event was offerred
+    // - the mode is INPUT_RECEIVE_AND_PASS_UP and event was offerred
+    // - the mode is INPUT_RECEIVE_FROM_CHILDREN
+
+    // for each widget, the event will be offered up to its parent IF
+    // - the mode is INPUT_IGNORE and event was offerred
+    // - the mode is INPUT_RECEIVE_AND_PASS_UP and event was offerred
+
+    // for any widget in the tree, the event is fired IF
+    // - the mode is INPUT_RECEIVE_IF_HOVERED and the mouse is inside the widget
+
+    std::vector<Widget> to_fire;
+    Widget current          = target;
+    bool offered_to_current = true;
+    bool fire_on_current    = false;
+    bool offer_to_parent    = false;
+
+    while (current)
+    {
+        switch (current->receivesInput())
+        {
+        case INPUT_IGNORE:
+            if (offered_to_current) offer_to_parent = true;
+            break;
+        case INPUT_RECEIVE_AND_CONSUME:
+            if (offered_to_current) { fire_on_current = true; }
+            break;
+        case INPUT_RECEIVE_AND_PASS_UP:
+            if (offered_to_current)
+            {
+                fire_on_current = true;
+                offer_to_parent = true;
+            }
+            break;
+        case INPUT_RECEIVE_FROM_CHILDREN: fire_on_current = true; break;
+        case INPUT_RECEIVE_IF_HOVERED:    break;
+        default:                          RGK_NEVER(true, "invalid rgk::WidgetInputMode value")
+        }
+
+        if (fire_on_current) to_fire.push_back(current);
+        current            = current->getParent();
+        offered_to_current = offer_to_parent;
+        offer_to_parent    = false;
+        fire_on_current    = false;
+    }
+
+    for (const auto& w : all_widgets)
+    {
+        if (w->receivesInput() == INPUT_RECEIVE_IF_HOVERED &&
+            isPointInsideRect(mouse_position, *w->getTransform().getTransformPointer(),
+                w->getTransform().getEvaluatedSize()))
+        {
+            to_fire.push_back(w);
+        }
+    }
+
+    return to_fire;
+}
+
 void Context_t::doWidgetUpdate()
 {
     metrics_manager->timer(METRIC_TIME_HEIRARCHY_PROCESSING, false);
@@ -43,8 +108,6 @@ void Context_t::doWidgetUpdate()
     root_widget->getTransform().setAnchor(ANCHOR_TOP_LEFT);
     root_widget->getTransform().setPivot(ANCHOR_TOP_LEFT);
 
-    // TODO: respect widget input handling preferences (WidgetInputMode)
-
     // do input, focus processing
     FVec2 mouse_pos   = getInput()->getMousePosition();
     FVec2 mouse_delta = getInput()->getMouseDelta();
@@ -61,10 +124,6 @@ void Context_t::doWidgetUpdate()
             break;
         }
     }
-
-    // TODO: turn this single widget into a stack reaching up the parent lineage, where at each stage we
-    // decide whether a given element should receive the event
-    // TODO: then the mouse down/up/click/drag/move are sent to the whole tree
 
     // fire mouse enter/exit, update the cursor based on the hovered widget
     if (now_under_cursor != last_under_cursor.lock())
@@ -84,6 +143,8 @@ void Context_t::doWidgetUpdate()
             setCursor(CURSOR_BUSY);
     }
 
+    auto widgets_to_fire_on = getAllAffectedWidgets(now_under_cursor, all_widgets, mouse_pos);
+
     // fire mouse drag/move
     bool is_a_mouse_down = false;
     for (InputButtonValue b = MOUSE_LEFT; b <= MOUSE_8; b = static_cast<InputButtonValue>(b + 1))
@@ -91,10 +152,11 @@ void Context_t::doWidgetUpdate()
         if (getInput()->isButtonDown(b))
         {
             is_a_mouse_down = true;
-            if (now_under_cursor) now_under_cursor->mouseDragged(mouse_delta, b);
+            for (const auto& w : widgets_to_fire_on) w->mouseDragged(mouse_delta, b);
         }
     }
-    if (!is_a_mouse_down && now_under_cursor) now_under_cursor->mouseMoved(mouse_delta);
+    if (!is_a_mouse_down)
+        for (const auto& w : widgets_to_fire_on) w->mouseMoved(mouse_delta);
 
     // fire mouse pressed/released/clicked
     for (InputButtonValue b = MOUSE_LEFT; b <= MOUSE_8; b = static_cast<InputButtonValue>(b + 1))
@@ -106,17 +168,21 @@ void Context_t::doWidgetUpdate()
         {
             mouse_down_positions[b - MOUSE_LEFT] = mouse_pos;
             mouse_down_widgets[b - MOUSE_LEFT]   = now_under_cursor;
-            if (now_under_cursor) now_under_cursor->mousePressed(b, local_pos);
+            for (const auto& w : widgets_to_fire_on) w->mousePressed(b, local_pos);
         }
         if (getInput()->wasButtonReleased(b).isValid())
         {
-            if (now_under_cursor) now_under_cursor->mouseReleased(b, local_pos);
-            if (now_under_cursor && mouse_down_widgets[b - MOUSE_LEFT].lock() == now_under_cursor)
-                now_under_cursor->mouseClicked(b, local_pos);
+            for (const auto& w : widgets_to_fire_on) w->mouseReleased(b, local_pos);
+            if (mouse_down_widgets[b - MOUSE_LEFT].lock() == now_under_cursor)
+            {
+                for (const auto& w : widgets_to_fire_on) w->mouseClicked(b, local_pos);
+            }
         }
     }
 
-    last_under_cursor = now_under_cursor;
+    last_under_cursor  = now_under_cursor;
+    Widget list_base   = focused_widget.lock();
+    widgets_to_fire_on = getAllAffectedWidgets(list_base, all_widgets, mouse_pos);
 
     // handle key and char events
     InputEvent chr = getInput()->getNextEvent();
@@ -124,38 +190,55 @@ void Context_t::doWidgetUpdate()
     {
         if (chr.key.isMouseButton())
         {
-            // TODO: i don't think this is quite the right place
             if (chr.isPressed()) makeFocus(now_under_cursor);
         }
         else
         {
-            // TODO: grab a tree of affected widgets based on the focused widget
-            // TODO: send the event to each one
-            if (chr.isUnicodeEvent() && focused_widget.lock() && focused_widget.lock()->isEnabled())
-                focused_widget.lock()->charInput(static_cast<unsigned int>(chr.key.value));
-            else
+            if (list_base != focused_widget.lock())
             {
-                bool consumed_by_advance = false;
+                list_base          = focused_widget.lock();
+                widgets_to_fire_on = getAllAffectedWidgets(list_base, all_widgets, mouse_pos);
+            }
 
-                if (chr.key.value == KEY_TAB && (chr.isPressed() || chr.isRepeating()))
+            // if it's a focus-advance event, then mabye consume it and skip to the next char event
+            if (!chr.isUnicodeEvent() && (chr.isPressed() || chr.isRepeating()) && chr.key.value == KEY_TAB)
+            {
+                const bool consumed_by_widget =
+                    list_base && list_base->isEnabled() && list_base->consumeFocusAdvance();
+                if (!consumed_by_widget)
                 {
-                    if (!focused_widget.lock() || !focused_widget.lock()->isEnabled() ||
-                        !focused_widget.lock()->consumeFocusAdvance())
+                    if ((chr.modifiers & MODIFIER_ALL) == MODIFIER_NONE)
                     {
-                        consumed_by_advance = true;
-                        if (chr.modifiers & MODIFIER_SHIFT) recedeFocus();
-                        else
-                            advanceFocus();
+                        advanceFocus();
+                        chr = getInput()->getNextEvent();
+                        continue;
+                    }
+                    else if ((chr.modifiers & MODIFIER_ALL) == MODIFIER_SHIFT)
+                    {
+                        recedeFocus();
+                        chr = getInput()->getNextEvent();
+                        continue;
                     }
                 }
+            }
 
-                if (!consumed_by_advance && focused_widget.lock() && focused_widget.lock()->isEnabled())
+            if (chr.isUnicodeEvent())
+            {
+                for (const auto& w : widgets_to_fire_on)
                 {
-                    if (chr.isPressed()) focused_widget.lock()->keyPressed(chr.key);
+                    if (w->isEnabled()) w->charInput(static_cast<unsigned int>(chr.key.value));
+                }
+            }
+            else
+            {
+                for (const auto& w : widgets_to_fire_on)
+                {
+                    if (!w->isEnabled()) continue;
+                    if (chr.isPressed()) w->keyPressed(chr.key);
                     else if (chr.isRepeating())
-                        focused_widget.lock()->keyRepeated(chr.key);
+                        w->keyRepeated(chr.key);
                     else
-                        focused_widget.lock()->keyReleased(chr.key);
+                        w->keyReleased(chr.key);
                 }
             }
         }

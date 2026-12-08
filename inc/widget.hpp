@@ -514,25 +514,6 @@ enum WidgetInputMode
     INPUT_RECEIVE_IF_HOVERED,    ///< widget will always receive if the cursor is inside it
 };
 
-// TODO: ignore
-//     - does not receive enter-exit events
-//     - all other events sent to parent (recursive)
-//     - if any parent in the heirarchy has hovered, it will receive it as well (recursive)
-
-// TODO: consume
-//     - receives all events
-//     - enter-exit events are stopped
-//     - if the direct parent has fromchildren, it will receive it as well (recursive)
-//     - if any parent in the heirarchy has hovered, it will receive it as well (recursive)
-
-// TODO: pass up
-//     - receives all events
-//     - enter-exit events are stopped
-//     - parent receives it as well
-//     - if 
-
-// okay, so enter-exit events are only ever delivered
-
 /**
  * @brief describes the fundamental unit of the UI hierarchy, a generic widget with no visuals or behaviour
  *
@@ -646,6 +627,43 @@ public:
      * @returns `true` if the widget is currently focused and receiving keyboard events, otherwise `false`
      */
     bool isFocused() const;
+
+    /**
+     * @brief called to query the desired shape of the cursor when the mouse is inside the widget
+     *
+     * child classes may override this to request a specific cursor shape, including requesting different
+     * shapes depending on where the cursor is within the widget.
+     *
+     * @returns desired cursor shape
+     */
+    virtual CursorShape getDesiredCursor();
+    /**
+     * @brief called to query if the widget is able to receive keyboard focus
+     *
+     * child classes may override this to specify whether they can be focused with the keyboard.
+     *
+     * @returns `true` if the widget should be focusable, or `false` if it should behave as a passive
+     * element
+     */
+    virtual bool isFocusable();
+    /**
+     * @brief called to query if the widget will consume focus-advance input, such as pressing tab/shift+tab
+     *
+     * child classes may override this if they want to perform internal focus-advance behaviour, or receive
+     * tab input events, such as multi-line text components.
+     *
+     * @returns `true` if the widget wants to handle the focus event itself, or `false` to allow the
+     * `Context` to perform focus advance automatically
+     */
+    virtual bool consumeFocusAdvance();
+    /**
+     * @brief called to query the input handling behaviour for the widget
+     *
+     * child classes may override this to specify how and when they want to receive input events.
+     *
+     * @returns enum describing the input behaviour for the widget
+     */
+    virtual WidgetInputMode receivesInput();
 
 protected:
     /**
@@ -798,42 +816,6 @@ protected:
      */
     virtual void focusedChanged();
 
-    /**
-     * @brief called to query the desired shape of the cursor when the mouse is inside the widget
-     *
-     * child classes may override this to request a specific cursor shape, including requesting different
-     * shapes depending on where the cursor is within the widget.
-     *
-     * @returns desired cursor shape
-     */
-    virtual CursorShape getDesiredCursor();
-    /**
-     * @brief called to query if the widget is able to receive keyboard focus
-     *
-     * child classes may override this to specify whether they can be focused with the keyboard.
-     *
-     * @returns `true` if the widget should be focusable, or `false` if it should behave as a passive
-     * element
-     */
-    virtual bool isFocusable();
-    /**
-     * @brief called to query if the widget will consume focus-advance input, such as pressing tab/shift+tab
-     *
-     * child classes may override this if they want to perform internal focus-advance behaviour, or receive
-     * tab input events, such as multi-line text components.
-     *
-     * @returns `true` if the widget wants to handle the focus event itself, or `false` to allow the
-     * `Context` to perform focus advance automatically
-     */
-    virtual bool consumeFocusAdvance();
-    /**
-     * @brief called to query the input handling behaviour for the widget
-     *
-     * child classes may override this to specify how and when they want to receive input events.
-     *
-     * @returns enum describing the input behaviour for the widget
-     */
-    virtual WidgetInputMode receivesInput();
     // TODO: arrange - preferred size, custom arrange
 
     /**
