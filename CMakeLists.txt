@@ -14,7 +14,7 @@ set(RGK_ENABLE_METRICS True)
 # set this to True to disable non-fatal assertions entirely
 set(RGK_SAFETY_OFF False)
 # set this to control the graphics backend in use
-set(RGK_VULKAN_BACKEND True)
+set(RGK_VULKAN_BACKEND False)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)

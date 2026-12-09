@@ -970,7 +970,8 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
             error.resize(512);
             glGetShaderInfoLog(v_shader, static_cast<int>(error.size()), nullptr,
                 const_cast<char*>(error.data()));
-            RGK_NEVER(true, "vertex shader compilation failed: " + error)
+            printf("%s\n", error.data());
+            RGK_NEVER(true, "vertex shader compilation failed!")
         }
 
         unsigned int f_shader = glCreateShader(GL_FRAGMENT_SHADER);
@@ -984,7 +985,8 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
             error.resize(512);
             glGetShaderInfoLog(f_shader, static_cast<int>(error.size()), nullptr,
                 const_cast<char*>(error.data()));
-            RGK_NEVER(true, "fragment shader compilation failed: " + error)
+            printf("%s\n", error.data());
+            RGK_NEVER(true, "fragment shader compilation failed!")
         }
 
         unified_shader = glCreateProgram();

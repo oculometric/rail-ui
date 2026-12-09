@@ -14,10 +14,10 @@
 #endif
 #include <cstring>
 #include <unordered_map>
-#define GLFW_CHECK                                                         \
-    {                                                                      \
-        const char* _temp = nullptr;                                       \
-        while (glfwGetError(&_temp) != GLFW_NO_ERROR) printf("%s", _temp); \
+#define GLFW_CHECK                                                           \
+    {                                                                        \
+        const char* _temp = nullptr;                                         \
+        while (glfwGetError(&_temp) != GLFW_NO_ERROR) printf("%s\n", _temp); \
     }
 
 using namespace rgk;
@@ -133,8 +133,8 @@ void Context_t::initWindow()
 #else
         glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+//        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 #endif
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
         if (has_transparent_framebuffer)
