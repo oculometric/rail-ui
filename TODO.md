@@ -90,7 +90,7 @@
 - [x] converter from char to InputButton
 - [x] fix issue with dotted line nine-slice ITS AN ISSUE WITH THE COMPRESSION/DECOMPRESSION
 
-# milestone 3
+# milestone 3 (complete)
 - [x] make sure we can disable metrics entirely
 - [x] recede focus is not quite working
 - [x] that framerate limiter sucks.
@@ -177,6 +177,10 @@
     - [ ] textbox
     - [ ] image
     - [ ] panel
+- [ ] all modules should have a disable flag (apart from context)
+- [ ] layoutscript mark 2!
+- [ ] runnable on RPI (under XFCE, LXDE)
+- [ ] pool-based allocation for primitives, shortcuts, etc
 
 # milestone 5
 - [ ] ui widgets
@@ -198,11 +202,8 @@
     - [ ] synthesiser...
 - [ ] C++ STL jettison! make it as standalone as possible
 - [ ] CPU-only backend
-- [ ] layoutscript mark 2!
 - [ ] widget heirarchy builder tool (kind of immediate mode ish)
 - [ ] move glfw out of the project
 - [ ] per-widget or per-primitive pixel-perfect flag
 - [ ] simple tools for creating selection (text and box), right click menus, and tooltips
-- [ ] pool-based allocation for primitives, shortcuts, etc
 - [ ] post-processing pass support
-- [ ] runnable on RPI (under XFCE, LXDE)
