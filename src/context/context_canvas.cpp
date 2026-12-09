@@ -9,16 +9,16 @@ static std::vector<Widget> getAllAffectedWidgets(Widget target, const std::vecto
     // the first widget is offered the event
 
     // for each widget, the event is fired IF
-    // - the mode is INPUT_RECEIVE_AND_CONSUME and event was offerred
-    // - the mode is INPUT_RECEIVE_AND_PASS_UP and event was offerred
-    // - the mode is INPUT_RECEIVE_FROM_CHILDREN
+    // - the mode is INPUT_MODE_CONSUME and event was offerred
+    // - the mode is INPUT_MODE_SHARE_UPWARD and event was offerred
+    // - the mode is INPUT_MODE_OBSERVE_CHILDREN
 
     // for each widget, the event will be offered up to its parent IF
-    // - the mode is INPUT_IGNORE and event was offerred
-    // - the mode is INPUT_RECEIVE_AND_PASS_UP and event was offerred
+    // - the mode is INPUT_MODE_IGNORE and event was offerred
+    // - the mode is INPUT_MODE_SHARE_UPWARD and event was offerred
 
     // for any widget in the tree, the event is fired IF
-    // - the mode is INPUT_RECEIVE_IF_HOVERED and the mouse is inside the widget
+    // - the mode is INPUT_MODE_IF_HOVERED and the mouse is inside the widget
 
     std::vector<Widget> to_fire;
     Widget current          = target;
@@ -30,22 +30,22 @@ static std::vector<Widget> getAllAffectedWidgets(Widget target, const std::vecto
     {
         switch (current->receivesInput())
         {
-        case INPUT_IGNORE:
+        case INPUT_MODE_IGNORE:
             if (offered_to_current) offer_to_parent = true;
             break;
-        case INPUT_RECEIVE_AND_CONSUME:
+        case INPUT_MODE_CONSUME:
             if (offered_to_current) { fire_on_current = true; }
             break;
-        case INPUT_RECEIVE_AND_PASS_UP:
+        case INPUT_MODE_SHARE_UPWARD:
             if (offered_to_current)
             {
                 fire_on_current = true;
                 offer_to_parent = true;
             }
             break;
-        case INPUT_RECEIVE_FROM_CHILDREN: fire_on_current = true; break;
-        case INPUT_RECEIVE_IF_HOVERED:    break;
-        default:                          RGK_NEVER(true, "invalid rgk::WidgetInputMode value")
+        case INPUT_MODE_OBSERVE_CHILDREN: fire_on_current = true; break;
+        case INPUT_MODE_IF_HOVERED:    break;
+        default:                          RGK_NEVER(true, "invalid rgk::WInputMode value")
         }
 
         if (fire_on_current) to_fire.push_back(current);
@@ -57,7 +57,7 @@ static std::vector<Widget> getAllAffectedWidgets(Widget target, const std::vecto
 
     for (const auto& w : all_widgets)
     {
-        if (w->receivesInput() == INPUT_RECEIVE_IF_HOVERED &&
+        if (w->receivesInput() == INPUT_MODE_IF_HOVERED &&
             isPointInsideRect(mouse_position, *w->getTransform().getTransformPointer(),
                 w->getTransform().getEvaluatedSize()))
         {
@@ -147,7 +147,7 @@ void Context_t::doWidgetUpdate()
 
     // fire mouse drag/move
     bool is_a_mouse_down = false;
-    for (InputButtonValue b = MOUSE_LEFT; b <= MOUSE_8; b = static_cast<InputButtonValue>(b + 1))
+    for (IButtonValue b = MOUSE_LEFT; b <= MOUSE_8; b = static_cast<IButtonValue>(b + 1))
     {
         if (getInput()->isButtonDown(b))
         {
@@ -159,7 +159,7 @@ void Context_t::doWidgetUpdate()
         for (const auto& w : widgets_to_fire_on) w->mouseMoved(mouse_delta);
 
     // fire mouse pressed/released/clicked
-    for (InputButtonValue b = MOUSE_LEFT; b <= MOUSE_8; b = static_cast<InputButtonValue>(b + 1))
+    for (IButtonValue b = MOUSE_LEFT; b <= MOUSE_8; b = static_cast<IButtonValue>(b + 1))
     {
         const FVec2 local_pos = now_under_cursor
                                     ? (mouse_pos - *now_under_cursor->getTransform().getTransformPointer())
@@ -185,7 +185,7 @@ void Context_t::doWidgetUpdate()
     widgets_to_fire_on = getAllAffectedWidgets(list_base, all_widgets, mouse_pos);
 
     // handle key and char events
-    InputEvent chr = getInput()->getNextEvent();
+    IEvent chr = getInput()->getNextEvent();
     while (chr.isValid())
     {
         if (chr.key.isMouseButton())

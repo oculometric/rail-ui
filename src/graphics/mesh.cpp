@@ -13,7 +13,7 @@
 
 using namespace rgk;
 
-QuadMesh_t::QuadMesh_t()
+GMesh_t::GMesh_t()
 {
 #if RGK_VULKAN_BACKEND
     index_count = 6;
@@ -31,23 +31,23 @@ QuadMesh_t::QuadMesh_t()
 
     {
         // initialise mesh layout
-        glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-            reinterpret_cast<void*>((offsetof(Vertex, position_and_flags))));
+        glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, sizeof(GVertex),
+            reinterpret_cast<void*>((offsetof(GVertex, position_and_flags))));
         glEnableVertexAttribArray(0);
-        glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-            reinterpret_cast<void*>((offsetof(Vertex, colour_foreground))));
+        glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(GVertex),
+            reinterpret_cast<void*>((offsetof(GVertex, colour_foreground))));
         glEnableVertexAttribArray(1);
-        glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-            reinterpret_cast<void*>((offsetof(Vertex, colour_background))));
+        glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, sizeof(GVertex),
+            reinterpret_cast<void*>((offsetof(GVertex, colour_background))));
         glEnableVertexAttribArray(2);
-        glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex),
-            reinterpret_cast<void*>((offsetof(Vertex, uv_and_size))));
+        glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, sizeof(GVertex),
+            reinterpret_cast<void*>((offsetof(GVertex, uv_and_size))));
         glEnableVertexAttribArray(3);
     }
 #endif
 }
 
-QuadMesh_t::~QuadMesh_t()
+GMesh_t::~GMesh_t()
 {
 #if RGK_VULKAN_BACKEND
     vkUnmapMemory(getDevice(), static_cast<VkDeviceMemory>(vk_vertex_buffer_memory));
@@ -61,7 +61,7 @@ QuadMesh_t::~QuadMesh_t()
 #endif
 }
 
-void QuadMesh_t::upload(const std::vector<Vertex>& vertices_as_quads)
+void GMesh_t::upload(const std::vector<GVertex>& vertices_as_quads)
 {
     std::vector<INDEX_TYPE> indices((vertices_as_quads.size() * 6) / 4);
     for (size_t v = 0, i = 0; v < vertices_as_quads.size() / 4; ++v)
@@ -87,11 +87,11 @@ void QuadMesh_t::upload(const std::vector<Vertex>& vertices_as_quads)
 
         createBuffers();
     }
-    memcpy(vertex_buffer_mapped, vertices_as_quads.data(), sizeof(Vertex) * vertices_as_quads.size());
+    memcpy(vertex_buffer_mapped, vertices_as_quads.data(), sizeof(GVertex) * vertices_as_quads.size());
     memcpy(index_buffer_mapped, indices.data(), sizeof(INDEX_TYPE) * indices.size());
 #else
     glBindBuffer(GL_ARRAY_BUFFER, vertex_buffer);
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(Vertex) * vertices_as_quads.size()),
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(sizeof(GVertex) * vertices_as_quads.size()),
         vertices_as_quads.data(), GL_DYNAMIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, index_buffer);
@@ -102,7 +102,7 @@ void QuadMesh_t::upload(const std::vector<Vertex>& vertices_as_quads)
 }
 
 #if !RGK_VULKAN_BACKEND
-void QuadMesh_t::draw(uint32_t first_element, uint32_t num_elements)
+void GMesh_t::draw(uint32_t first_element, uint32_t num_elements)
 {
     glBindVertexArray(vertex_array_object);
     glFrontFace(GL_CW);
@@ -117,11 +117,11 @@ void QuadMesh_t::draw(uint32_t first_element, uint32_t num_elements)
 #endif
 
 #if RGK_VULKAN_BACKEND
-void QuadMesh_t::createBuffers()
+void GMesh_t::createBuffers()
 {
     VkBufferCreateInfo buffer_create_info{};
     buffer_create_info.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    buffer_create_info.size        = ((static_cast<uint32_t>(index_count) * 4) / 6) * sizeof(Vertex);
+    buffer_create_info.size        = ((static_cast<uint32_t>(index_count) * 4) / 6) * sizeof(GVertex);
     buffer_create_info.usage       = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
     buffer_create_info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     CHECK_RESULT(vkCreateBuffer,
@@ -141,7 +141,7 @@ void QuadMesh_t::createBuffers()
     CHECK_RESULT(vkMapMemory, (getDevice(), static_cast<VkDeviceMemory>(vk_vertex_buffer_memory), 0,
                                   buffer_create_info.size, 0, &vertex_buffer_mapped))
 
-    buffer_create_info.size  = static_cast<uint32_t>(index_count) * sizeof(Vertex);
+    buffer_create_info.size  = static_cast<uint32_t>(index_count) * sizeof(GVertex);
     buffer_create_info.usage = VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
     CHECK_RESULT(vkCreateBuffer,
         (getDevice(), &buffer_create_info, nullptr, reinterpret_cast<VkBuffer*>(&vk_index_buffer)))

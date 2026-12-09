@@ -81,11 +81,11 @@ void Widget_t::doUpdate() {}
 
 void Widget_t::doRedraw() {}
 
-void Widget_t::mousePressed(InputButton button, FVec2 local_position) {}
+void Widget_t::mousePressed(IButton button, FVec2 local_position) {}
 
-void Widget_t::mouseReleased(InputButton button, FVec2 local_position) {}
+void Widget_t::mouseReleased(IButton button, FVec2 local_position) {}
 
-void Widget_t::mouseClicked(InputButton button, FVec2 local_position) {}
+void Widget_t::mouseClicked(IButton button, FVec2 local_position) {}
 
 void Widget_t::mouseEntered() {}
 
@@ -93,15 +93,15 @@ void Widget_t::mouseExited() {}
 
 void Widget_t::mouseMoved(FVec2 delta) {}
 
-void Widget_t::mouseDragged(FVec2 delta, InputButton button) {}
+void Widget_t::mouseDragged(FVec2 delta, IButton button) {}
 
 void Widget_t::scrollInput(FVec2 delta) {}
 
-void Widget_t::keyPressed(InputButton key) {}
+void Widget_t::keyPressed(IButton key) {}
 
-void Widget_t::keyReleased(InputButton key) {}
+void Widget_t::keyReleased(IButton key) {}
 
-void Widget_t::keyRepeated(InputButton key) {}
+void Widget_t::keyRepeated(IButton key) {}
 
 void Widget_t::charInput(unsigned int character) {}
 
@@ -111,13 +111,13 @@ void Widget_t::enabledChanged() {}
 
 void Widget_t::focusedChanged() {}
 
-CursorShape Widget_t::getDesiredCursor() { return CURSOR_DONT_CARE; }
+CCursor Widget_t::getDesiredCursor() { return CURSOR_DONT_CARE; }
 
 bool Widget_t::isFocusable() { return false; }
 
 bool Widget_t::consumeFocusAdvance() { return false; }
 
-WidgetInputMode Widget_t::receivesInput() { return INPUT_RECEIVE_AND_CONSUME; }
+WInputMode Widget_t::receivesInput() { return INPUT_MODE_CONSUME; }
 
 void Widget_t::finaliseInit(std::weak_ptr<Widget_t> self, std::weak_ptr<Context_t> context)
 {

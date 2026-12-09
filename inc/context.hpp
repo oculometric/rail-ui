@@ -24,7 +24,7 @@ namespace rgk
 /**
  * @brief enumerates available mouse cursor glyphs
  */
-enum CursorShape : uint8_t
+enum CCursor : uint8_t
 {
     CURSOR_NORMAL,            ///< regular cursor
     CURSOR_RESIZE_HORIZONTAL, ///< horizontal resize arrows
@@ -158,7 +158,7 @@ public:
      *
      * @param type enum value for the shape of cursor desired
      */
-    void setCursor(CursorShape type);
+    void setCursor(CCursor type);
     /**
      * @brief limits the minimum amount of time which can pass from one context update to the next
      *

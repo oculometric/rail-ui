@@ -11,7 +11,7 @@
 
 using namespace rgk;
 
-Texture_t::Texture_t()
+GTexture_t::GTexture_t()
 {
 #if RGK_VULKAN_BACKEND
     createImage();
@@ -21,7 +21,7 @@ Texture_t::Texture_t()
 #endif
 }
 
-Texture_t::~Texture_t()
+GTexture_t::~GTexture_t()
 {
 #if RGK_VULKAN_BACKEND
     vkDestroyImage(getDevice(), static_cast<VkImage>(vk_image), nullptr);
@@ -33,11 +33,11 @@ Texture_t::~Texture_t()
 #endif
 }
 
-IVec2 Texture_t::getSize() const { return size; }
+IVec2 GTexture_t::getSize() const { return size; }
 
-uint32_t Texture_t::getLayers() const { return layer_count; }
+uint32_t GTexture_t::getLayers() const { return layer_count; }
 
-void Texture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, uint32_t layers)
+void GTexture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, uint32_t layers)
 {
     if (layers <= 0) layer_count = 1;
     else
@@ -143,7 +143,7 @@ void Texture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, u
     setFlags(flags);
 }
 
-void Texture_t::setFlags(TextureFlags config)
+void GTexture_t::setFlags(GTextureMode config)
 {
     flags = config;
 
@@ -177,31 +177,31 @@ void Texture_t::setFlags(TextureFlags config)
 #endif
 }
 
-TextureFlags Texture_t::getFlags() const { return flags; }
+GTextureMode GTexture_t::getFlags() const { return flags; }
 
-void Texture_t::setInterpolation(bool pixel_perfect)
+void GTexture_t::setInterpolation(bool pixel_perfect)
 {
-    if (pixel_perfect) setFlags(flags & static_cast<TextureFlags>(~TEXTURE_INTERPOLATION_LINEAR));
+    if (pixel_perfect) setFlags(flags & static_cast<GTextureMode>(~TEXTURE_INTERPOLATION_LINEAR));
     else
         setFlags(flags | TEXTURE_INTERPOLATION_LINEAR);
 }
 
-void Texture_t::setSampler(bool repeating)
+void GTexture_t::setSampler(bool repeating)
 {
     if (repeating) setFlags(flags | TEXTURE_SAMPLER_REPEATING);
     else
-        setFlags(flags & static_cast<TextureFlags>(~TEXTURE_SAMPLER_REPEATING));
+        setFlags(flags & static_cast<GTextureMode>(~TEXTURE_SAMPLER_REPEATING));
 }
 
-void Texture_t::setBlending(bool translucent)
+void GTexture_t::setBlending(bool translucent)
 {
     if (translucent) setFlags(flags | TEXTURE_BLENDING_TRANSLUCENT);
     else
-        setFlags(flags & static_cast<TextureFlags>(~TEXTURE_BLENDING_TRANSLUCENT));
+        setFlags(flags & static_cast<GTextureMode>(~TEXTURE_BLENDING_TRANSLUCENT));
 }
 
 #if !RGK_VULKAN_BACKEND
-void Texture_t::bind(uint32_t slot)
+void GTexture_t::bind(uint32_t slot)
 {
     glActiveTexture(GL_TEXTURE0 + slot);
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
@@ -209,7 +209,7 @@ void Texture_t::bind(uint32_t slot)
 #endif
 
 #if RGK_VULKAN_BACKEND
-void Texture_t::createImage()
+void GTexture_t::createImage()
 {
     VkImageCreateInfo image_create_info{};
     image_create_info.sType         = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
@@ -250,7 +250,7 @@ void Texture_t::createImage()
         (getDevice(), &view_create_info, nullptr, reinterpret_cast<VkImageView*>(&vk_image_view)))
 }
 
-void Texture_t::createSampler()
+void GTexture_t::createSampler()
 {
     VkSamplerCreateInfo create_info{};
     create_info.sType     = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -274,6 +274,6 @@ void Texture_t::createSampler()
         (getDevice(), &create_info, nullptr, reinterpret_cast<VkSampler*>(&vk_sampler)))
 }
 
-APIObject Texture_t::getView() { return vk_image_view; }
-APIObject Texture_t::getSampler() { return vk_sampler; }
+APIObject GTexture_t::getView() { return vk_image_view; }
+APIObject GTexture_t::getSampler() { return vk_sampler; }
 #endif

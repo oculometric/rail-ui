@@ -90,7 +90,7 @@ void Context_t::setAspectRatioLock(int width, int height)
 
 void Context_t::clearAspectRatioLock() { glfwSetWindowAspectRatio(window, GLFW_DONT_CARE, GLFW_DONT_CARE); }
 
-void Context_t::setCursor(CursorShape type)
+void Context_t::setCursor(CCursor type)
 {
     if (type < CURSOR_DONT_CARE) glfwSetCursor(window, cursors[type]);
 }
@@ -419,7 +419,7 @@ void Context_t::doGraphics()
 
 void Context_t::keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept
 {
-    InputModifier modifiers = MODIFIER_NONE;
+    IModifier modifiers = MODIFIER_NONE;
     if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
     if (mods & GLFW_MOD_CAPS_LOCK) modifiers = modifiers | MODIFIER_CAPS;
     if (mods & GLFW_MOD_CONTROL) modifiers = modifiers | MODIFIER_CTRL;
@@ -429,19 +429,19 @@ void Context_t::keyFunction(GLFWwindow* window, int key, int scancode, int actio
     if (action == GLFW_PRESS) modifiers = modifiers | MODIFIER_PRESSED;
     if (action == GLFW_REPEAT) modifiers = modifiers | MODIFIER_HELD;
 
-    InputEvent event = { { key }, modifiers, false, static_cast<uint64_t>(time(nullptr)) };
+    IEvent event = { { key }, modifiers, false, static_cast<uint64_t>(time(nullptr)) };
     windows[window]->input_module->submitEvent(event);
 }
 
 void Context_t::charFunction(GLFWwindow* window, unsigned int codepoint) noexcept
 {
-    InputEvent event = { { codepoint }, MODIFIER_PRESSED, true, static_cast<uint64_t>(time(nullptr)) };
+    IEvent event = { { codepoint }, MODIFIER_PRESSED, true, static_cast<uint64_t>(time(nullptr)) };
     windows[window]->input_module->submitEvent(event);
 }
 
 void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mods) noexcept
 {
-    InputModifier modifiers = MODIFIER_NONE;
+    IModifier modifiers = MODIFIER_NONE;
     if (mods & GLFW_MOD_ALT) modifiers = modifiers | MODIFIER_ALT;
     if (mods & GLFW_MOD_CAPS_LOCK) modifiers = modifiers | MODIFIER_CAPS;
     if (mods & GLFW_MOD_CONTROL) modifiers = modifiers | MODIFIER_CTRL;
@@ -450,7 +450,7 @@ void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mo
     if (mods & GLFW_MOD_SUPER) modifiers = modifiers | MODIFIER_SUPER;
     if (action == GLFW_PRESS) modifiers = modifiers | MODIFIER_PRESSED;
     if (action == GLFW_REPEAT) modifiers = modifiers | MODIFIER_HELD;
-    InputButton but;
+    IButton but;
     switch (button)
     {
     case GLFW_MOUSE_BUTTON_LEFT:   but = MOUSE_LEFT; break;
@@ -464,7 +464,7 @@ void Context_t::mouseFunction(GLFWwindow* window, int button, int action, int mo
     default:                       break;
     }
 
-    InputEvent event = { but, modifiers, false, static_cast<uint64_t>(time(nullptr)) };
+    IEvent event = { but, modifiers, false, static_cast<uint64_t>(time(nullptr)) };
     windows[window]->input_module->submitEvent(event);
 }
 

@@ -25,20 +25,20 @@ typedef uint32_t APIObject; ///< generic API object handle abstraction
  * @{
  */
 
-enum TextureFlags : uint8_t;
-enum PrimitiveModifyFlags : uint8_t;
-enum BorderFlags : uint8_t;
-enum Align : uint8_t;
-enum TextFlags : uint8_t;
-struct Vertex;
-struct TextFormat;
-struct GridAtlas;
-struct CustomAtlas;
-struct PrimitiveData;
-typedef std::shared_ptr<class Texture_t> Texture;     ///< encapsulated texture instance
-typedef std::shared_ptr<class QuadMesh_t> QuadMesh;   ///< encapsulated quad mesh instance
-typedef std::shared_ptr<class Primitive_t> Primitive; ///< encapsulated primitive instance
-typedef std::shared_ptr<class Graphics_t> Graphics;   ///< encapsulated graphics context instance
+enum GTextureMode : uint8_t;
+enum GDirtyState : uint8_t;
+enum GBorder : uint8_t;
+enum GAlign : uint8_t;
+enum GTextFlag : uint8_t;
+struct GVertex;
+struct GTextFormat;
+struct GAtlasGrid;
+struct GAtlasFreeform;
+struct GDrawData;
+typedef std::shared_ptr<class GTexture_t> GTexture;     ///< encapsulated texture instance
+typedef std::shared_ptr<class GMesh_t> GMesh;           ///< encapsulated quad mesh instance
+typedef std::shared_ptr<class GPrimitive_t> GPrimitive; ///< encapsulated primitive instance
+typedef std::shared_ptr<class Graphics_t> Graphics;     ///< encapsulated graphics context instance
 
 /**@}*/
 
@@ -47,12 +47,12 @@ typedef std::shared_ptr<class Graphics_t> Graphics;   ///< encapsulated graphics
  * @{
  */
 
-enum InputModifier : uint8_t;
-enum InputButtonValue : uint32_t;
-struct InputButton;
-struct InputEvent;
-typedef std::shared_ptr<class Shortcut_t> Shortcut; ///< encapsulated shortcut instance
-typedef std::shared_ptr<class Input_t> Input;       ///< encapsulated input context instance
+enum IModifier : uint8_t;
+enum IButtonValue : uint32_t;
+struct IButton;
+struct IEvent;
+typedef std::shared_ptr<class IShortcut_t> IShortcut; ///< encapsulated shortcut instance
+typedef std::shared_ptr<class Input_t> Input;         ///< encapsulated input context instance
 
 /**@}*/
 
@@ -61,7 +61,7 @@ typedef std::shared_ptr<class Input_t> Input;       ///< encapsulated input cont
  * @{
  */
 
-enum CursorShape : uint8_t;
+enum CCursor : uint8_t;
 typedef std::shared_ptr<class Context_t> Context; ///< encapsulated UI context instance
 
 /**@}*/
@@ -71,12 +71,13 @@ typedef std::shared_ptr<class Context_t> Context; ///< encapsulated UI context i
  * @{
  */
 
-enum TransformAnchor : uint8_t;
-enum TransformArranger : uint8_t;
-enum TransformUnit : uint8_t;
-struct TransformDimension;
+enum TAnchor : uint8_t;
+enum TLayout : uint8_t;
+enum TUnit : uint8_t;
+enum WInputMode : uint8_t;
+struct TDimension;
 struct Transform;
-typedef Vec2<struct TransformDimension> TVec2;  ///< 2-component vector of transform dimensions
+typedef Vec2<struct TDimension> TVec2;          ///< 2-component vector of transform dimensions
 typedef std::shared_ptr<class Widget_t> Widget; ///< encapsulated base widget instance
 
 /**@}*/
@@ -86,7 +87,7 @@ typedef std::shared_ptr<class Widget_t> Widget; ///< encapsulated base widget in
  * @{
  */
 
-enum Metric : int8_t;
+enum MType : int8_t;
 typedef std::shared_ptr<class Metrics_t> Metrics; ///< encapsulated metrics manager instance
 
 /**@}*/

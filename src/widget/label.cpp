@@ -10,7 +10,7 @@ using namespace rgk;
 void Label_t::setText(const std::string& str)
 {
     text->makeText({ 0, 0, 0, 1 }, { 0, 0, 0, 0 }, str,
-        TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
+        GTextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
         getContext()->getGraphics()->getDefaultFontAtlas());
 }
 
@@ -22,7 +22,7 @@ void Label_t::construct()
     text->setTransform(getTransform().getTransformPointer());
     text->setRect(FVec2{ 2, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f },
         getTransform().getEvaluatedSize() - FVec2{ 4, 4 });
-    text->makeText("Label", TextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
+    text->makeText("Label", GTextFormat{ .font_size = 16.0f, .align = ALIGN_LEFT },
         getContext()->getGraphics()->getDefaultFontAtlas());
 }
 

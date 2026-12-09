@@ -4,7 +4,7 @@ using namespace rgk;
 
 ///< @cond
 
-static size_t sliceGenerator(Vertex* vbuffer, const PrimitiveData& data)
+static size_t sliceGenerator(GVertex* vbuffer, const GDrawData& data)
 {
     if (!vbuffer) return 1;
 
@@ -12,7 +12,7 @@ static size_t sliceGenerator(Vertex* vbuffer, const PrimitiveData& data)
     const FVec2& size               = data.size;
     const FVec4& col_a              = data.blend_max_colour;
     const FVec4& col_b              = data.blend_min_colour;
-    const BorderFlags& border_flags = data.getBorderFlags();
+    const GBorder& border_flags = data.getBorderFlags();
     const uint16_t& layer           = data.getSimpleAtlas().base_layer;
 
     uint32_t ibits = 1;                                // slice enable flag
@@ -53,7 +53,7 @@ static size_t sliceGenerator(Vertex* vbuffer, const PrimitiveData& data)
 
 static void cutTextIntoLines(const std::string& chars,
     std::vector<std::tuple<size_t, size_t, float, float>>& lines_indices,
-    FVec2 (*size_query_func)(char, const void*), const void* payload_data, const TextFormat& format,
+    FVec2 (*size_query_func)(char, const void*), const void* payload_data, const GTextFormat& format,
     const FVec2& size)
 {
     size_t line_start  = 0;
@@ -77,7 +77,7 @@ static void cutTextIntoLines(const std::string& chars,
         if (char_size.y > line_height) line_height = char_size.y;
         line_width += char_size.x + format.char_spacing;
 
-        if ((format.flags & TEXT_FLAGS_WRAP) && ((line_width + char_size.x) > size.x))
+        if ((format.flags & TEXT_FLAG_WRAP) && ((line_width + char_size.x) > size.x))
         {
             lines_indices.emplace_back(line_start, line_length, line_width - format.char_spacing,
                 line_height);
@@ -98,15 +98,15 @@ static void cutTextIntoLines(const std::string& chars,
 static void generateTextQuads(const std::string& chars,
     const std::vector<std::tuple<size_t, size_t, float, float>>& lines_indices,
     FVec2 (*size_query_func)(char, const void*), const void* size_payload_data,
-    FVec4 (*uv_query_func)(char, const void*), const void* uv_payload_data, const TextFormat& format,
+    FVec4 (*uv_query_func)(char, const void*), const void* uv_payload_data, const GTextFormat& format,
     const FVec2& position, const FVec2& size, const FVec4& foreground, const FVec4& background,
-    Vertex* vbuffer)
+    GVertex* vbuffer)
 {
     uint32_t ibits = 0b10; // bottom bit reserved for indicating slicebox mode
-    if (format.flags & TEXT_FLAGS_UNDERLINE) ibits |= 0b00100;
-    if (format.flags & TEXT_FLAGS_STRIKETHROUGH) ibits |= 0b01000;
+    if (format.flags & TEXT_FLAG_UNDERLINE) ibits |= 0b00100;
+    if (format.flags & TEXT_FLAG_STRIKETHROUGH) ibits |= 0b01000;
     // use a higher layer value for bold atlas
-    if (format.flags & TEXT_FLAGS_BOLD) ibits |= (1 << 5);
+    if (format.flags & TEXT_FLAG_BOLD) ibits |= (1 << 5);
     const float bits = static_cast<float>(ibits);
 
     size_t vert_index   = 0;
@@ -120,7 +120,7 @@ static void generateTextQuads(const std::string& chars,
         case ALIGN_LEFT:   char_top_left.x += 0.0f; break;
         case ALIGN_CENTER: char_top_left.x += std::floor((size.x - length) / 2.0f); break;
         case ALIGN_RIGHT:  char_top_left.x += std::floor(size.x - length); break;
-        default:           RGK_CHECK(true, "invalid rgk::Align enum value")
+        default:           RGK_CHECK(true, "invalid rgk::GAlign enum value")
         }
 
         for (size_t i = std::get<0>(line); i < std::get<0>(line) + std::get<1>(line); ++i)
@@ -128,7 +128,7 @@ static void generateTextQuads(const std::string& chars,
             const char c          = chars[i];
             const FVec4 uv        = uv_query_func(c, uv_payload_data);
             const FVec2 char_size = size_query_func(c, size_payload_data);
-            const FVec2 skew = { (format.flags & TEXT_FLAGS_ITALIC) ? std::round(char_size.x / 2.0f) : 0.0f,
+            const FVec2 skew = { (format.flags & TEXT_FLAG_ITALIC) ? std::round(char_size.x / 2.0f) : 0.0f,
                 0.0f };
 
             const FVec2 tl = char_top_left + skew;
@@ -172,15 +172,15 @@ static void generateTextQuads(const std::string& chars,
     }
 }
 
-static size_t textGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
+static size_t textGeneratorGridAtlas(GVertex* vbuffer, const GDrawData& data)
 {
     const std::string& chars = data.getText();
 
     if (!vbuffer) return chars.size();
 
-    const GridAtlas& atlas   = data.getGridAtlas();
-    const Texture& texture   = atlas.texture.texture;
-    const TextFormat& format = data.getTextFormat();
+    const GAtlasGrid& atlas   = data.getGridAtlas();
+    const GTexture& texture   = atlas.texture.texture;
+    const GTextFormat& format = data.getTextFormat();
     const FVec2& position    = data.position;
     const FVec2& size        = data.size;
     const FVec4& foreground  = data.blend_max_colour;
@@ -226,25 +226,25 @@ static size_t textGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
     return chars.size();
 }
 
-static size_t textGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& data)
+static size_t textGeneratorCustomAtlas(GVertex* vbuffer, const GDrawData& data)
 {
     const std::string& chars = data.getText();
 
     if (!vbuffer) return chars.size();
 
-    const CustomAtlas atlas  = data.getCustomAtlas();
-    const TextFormat& format = data.getTextFormat();
+    const GAtlasFreeform atlas  = data.getCustomAtlas();
+    const GTextFormat& format = data.getTextFormat();
     const FVec2& position    = data.position;
     const FVec2& size        = data.size;
     const FVec4& foreground  = data.blend_max_colour;
     const FVec4& background  = data.blend_min_colour;
 
     const auto size_query_func = [](char c, const void* d) -> FVec2
-    { return reinterpret_cast<const CustomAtlas*>(d)->rects[static_cast<size_t>(c)].second; };
+    { return reinterpret_cast<const GAtlasFreeform*>(d)->rects[static_cast<size_t>(c)].second; };
 
     const auto uv_query_func = [](char c, const void* d) -> FVec4
     {
-        const CustomAtlas& a        = *reinterpret_cast<const CustomAtlas*>(d);
+        const GAtlasFreeform& a        = *reinterpret_cast<const GAtlasFreeform*>(d);
         const auto rect             = a.rects[static_cast<size_t>(c)];
         const FVec2 element_padding = a.element_padding;
         const FVec2 uv_tl           = rect.first + (element_padding / 2.0f);
@@ -262,12 +262,12 @@ static size_t textGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& dat
     return chars.size();
 }
 
-static size_t iconGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
+static size_t iconGeneratorGridAtlas(GVertex* vbuffer, const GDrawData& data)
 {
     if (!vbuffer) return 1;
 
-    const GridAtlas& atlas     = data.getGridAtlas();
-    const Texture& texture     = atlas.texture.texture;
+    const GAtlasGrid& atlas     = data.getGridAtlas();
+    const GTexture& texture     = atlas.texture.texture;
     const uint16_t& icon_index = data.getIconIndex();
     const FVec2& position      = data.position;
     const FVec2& size          = data.size;
@@ -316,12 +316,12 @@ static size_t iconGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
     return 1;
 }
 
-static size_t iconGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& data)
+static size_t iconGeneratorCustomAtlas(GVertex* vbuffer, const GDrawData& data)
 {
     if (!vbuffer) return 1;
 
-    const CustomAtlas& atlas   = data.getCustomAtlas();
-    const Texture& texture     = atlas.texture.texture;
+    const GAtlasFreeform& atlas   = data.getCustomAtlas();
+    const GTexture& texture     = atlas.texture.texture;
     const uint16_t& icon_index = data.getIconIndex();
     const FVec2& position      = data.position;
     const FVec2& size          = data.size;
@@ -370,7 +370,7 @@ static size_t iconGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& dat
     return 1;
 }
 
-static size_t lineGenerator(Vertex* vbuffer, const PrimitiveData& data)
+static size_t lineGenerator(GVertex* vbuffer, const GDrawData& data)
 {
     if (!vbuffer) return 1;
 
@@ -388,7 +388,7 @@ static size_t lineGenerator(Vertex* vbuffer, const PrimitiveData& data)
     const float radius    = thickness / 2;
 
     uint32_t ibits = 1;
-    ibits |= static_cast<uint32_t>(BORDERS_VERTICAL) << 1;
+    ibits |= static_cast<uint32_t>(BORDER_VERTICAL) << 1;
     const float bits = static_cast<float>(ibits);
     const FVec2 p1   = { start_point.x - (radius * cms), start_point.y - (radius * cps) };
     const FVec2 p2   = { end_point.x + (radius * cps), end_point.y + (radius * smc) };
@@ -427,7 +427,7 @@ static size_t lineGenerator(Vertex* vbuffer, const PrimitiveData& data)
     return 1;
 }
 
-static size_t imageGenerator(Vertex* vbuffer, const PrimitiveData& data)
+static size_t imageGenerator(GVertex* vbuffer, const GDrawData& data)
 {
     if (!vbuffer) return 1;
 
@@ -467,7 +467,7 @@ static size_t imageGenerator(Vertex* vbuffer, const PrimitiveData& data)
     return 1;
 }
 
-void Primitive_t::makeSlicebox(BorderFlags borders, const SimpleAtlas& atlas)
+void GPrimitive_t::makeSlicebox(GBorder borders, const SimpleAtlas& atlas)
 {
     data.getBorderFlags() = borders;
     data.getSimpleAtlas() = atlas;
@@ -475,14 +475,14 @@ void Primitive_t::makeSlicebox(BorderFlags borders, const SimpleAtlas& atlas)
     setGenerator(sliceGenerator);
 }
 
-void Primitive_t::makeSlicebox(FVec4 high_colour, FVec4 low_colour, BorderFlags borders,
+void GPrimitive_t::makeSlicebox(FVec4 high_colour, FVec4 low_colour, GBorder borders,
     const SimpleAtlas& atlas)
 {
     setBlend(high_colour, low_colour);
     makeSlicebox(borders, atlas);
 }
 
-void Primitive_t::makeText(const std::string& text, const TextFormat& format, const GridAtlas& atlas)
+void GPrimitive_t::makeText(const std::string& text, const GTextFormat& format, const GAtlasGrid& atlas)
 {
     data.getText()       = text;
     data.getTextFormat() = format;
@@ -491,14 +491,14 @@ void Primitive_t::makeText(const std::string& text, const TextFormat& format, co
     setGenerator(textGeneratorGridAtlas);
 }
 
-void Primitive_t::makeText(FVec4 foreground, FVec4 background, const std::string& text,
-    const TextFormat& format, const GridAtlas& atlas)
+void GPrimitive_t::makeText(FVec4 foreground, FVec4 background, const std::string& text,
+    const GTextFormat& format, const GAtlasGrid& atlas)
 {
     setBlend(foreground, background);
     makeText(text, format, atlas);
 }
 
-void Primitive_t::makeText(const std::string& text, const TextFormat& format, const CustomAtlas& atlas)
+void GPrimitive_t::makeText(const std::string& text, const GTextFormat& format, const GAtlasFreeform& atlas)
 {
     data.getText()        = text;
     data.getTextFormat()  = format;
@@ -507,14 +507,14 @@ void Primitive_t::makeText(const std::string& text, const TextFormat& format, co
     setGenerator(textGeneratorCustomAtlas);
 }
 
-void Primitive_t::makeText(FVec4 foreground, FVec4 background, const std::string& text,
-    const TextFormat& format, const CustomAtlas& atlas)
+void GPrimitive_t::makeText(FVec4 foreground, FVec4 background, const std::string& text,
+    const GTextFormat& format, const GAtlasFreeform& atlas)
 {
     setBlend(foreground, background);
     makeText(text, format, atlas);
 }
 
-void Primitive_t::makeIcon(uint16_t icon_index, const GridAtlas& atlas)
+void GPrimitive_t::makeIcon(uint16_t icon_index, const GAtlasGrid& atlas)
 {
     data.getIconIndex() = icon_index;
     data.getGridAtlas() = atlas;
@@ -522,13 +522,13 @@ void Primitive_t::makeIcon(uint16_t icon_index, const GridAtlas& atlas)
     setGenerator(iconGeneratorGridAtlas);
 }
 
-void Primitive_t::makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const GridAtlas& atlas)
+void GPrimitive_t::makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const GAtlasGrid& atlas)
 {
     setBlend(high_colour, low_colour);
     makeIcon(icon_index, atlas);
 }
 
-void Primitive_t::makeIcon(uint16_t icon_index, const CustomAtlas& atlas)
+void GPrimitive_t::makeIcon(uint16_t icon_index, const GAtlasFreeform& atlas)
 {
     data.getIconIndex()   = icon_index;
     data.getCustomAtlas() = atlas;
@@ -536,35 +536,35 @@ void Primitive_t::makeIcon(uint16_t icon_index, const CustomAtlas& atlas)
     setGenerator(iconGeneratorCustomAtlas);
 }
 
-void Primitive_t::makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index,
-    const CustomAtlas& atlas)
+void GPrimitive_t::makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index,
+    const GAtlasFreeform& atlas)
 {
     setBlend(high_colour, low_colour);
     makeIcon(icon_index, atlas);
 }
 
-void Primitive_t::makeLine(float thickness)
+void GPrimitive_t::makeLine(float thickness)
 {
     data.getLineThickness() = thickness;
     setParamsChangedFlag();
     setGenerator(lineGenerator);
 }
 
-void Primitive_t::makeLine(FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness)
+void GPrimitive_t::makeLine(FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness)
 {
     setBlend(colour, { 0, 0, 0, 0 });
     setRect(start_point.min(end_point), (end_point - start_point).abs());
     makeLine(thickness);
 }
 
-void Primitive_t::makeImage(const SimpleAtlas& texture)
+void GPrimitive_t::makeImage(const SimpleAtlas& texture)
 {
     data.getSimpleAtlas() = texture;
     setParamsChangedFlag();
     setGenerator(imageGenerator);
 }
 
-void Primitive_t::makeImage(FVec4 tint, const SimpleAtlas& texture)
+void GPrimitive_t::makeImage(FVec4 tint, const SimpleAtlas& texture)
 {
     setBlend(tint, { 0, 0, 0, 0 });
     makeImage(texture);

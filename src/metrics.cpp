@@ -5,7 +5,7 @@
 
 using namespace rgk;
 
-float Metrics_t::queryTimerMetric(Metric metric) const
+float Metrics_t::queryTimerMetric(MType metric) const
 {
 #if RGK_ENABLE_METRICS
     if (metric == METRIC_FRAMETIME) return frame_delta;
@@ -18,7 +18,7 @@ float Metrics_t::queryTimerMetric(Metric metric) const
 #endif
 }
 
-size_t Metrics_t::queryCounterMetric(Metric metric) const
+size_t Metrics_t::queryCounterMetric(MType metric) const
 {
 #if RGK_ENABLE_METRICS
     if (metric >= METRIC_COUNT_INPUTS_HANDLED && metric <= METRIC_COUNT_WIDGETS_UPDATED)
@@ -152,7 +152,7 @@ void Metrics_t::tickFrame()
 #endif
 }
 
-void Metrics_t::timer(Metric metric, bool stop)
+void Metrics_t::timer(MType metric, bool stop)
 {
 #if RGK_ENABLE_METRICS
     if (metric >= METRIC_TIME_INPUT_PROCESSING && metric <= METRIC_TIME_INPUT_TO_SCREEN)
@@ -177,7 +177,7 @@ void Metrics_t::submitDrawTime(float duration)
 #endif
 }
 
-void Metrics_t::counter(Metric metric, size_t count)
+void Metrics_t::counter(MType metric, size_t count)
 {
 #if RGK_ENABLE_METRICS
     if (metric >= METRIC_COUNT_INPUTS_HANDLED && metric <= METRIC_COUNT_WIDGETS_UPDATED)

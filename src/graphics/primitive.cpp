@@ -4,12 +4,12 @@
 
 using namespace rgk;
 
-PrimitiveData::PrimitiveData()
+GDrawData::GDrawData()
 {
     using_atlas = 0;
     new (&texture) SimpleAtlas();
     using_text   = false;
-    border_flags = BORDERS_ALL;
+    border_flags = BORDER_ALL;
     icon_index   = 0;
 }
 
@@ -17,17 +17,17 @@ PrimitiveData::PrimitiveData()
 #pragma warning(push)
 #pragma warning(disable : 4583)
 #endif
-PrimitiveData::~PrimitiveData()
+GDrawData::~GDrawData()
 {
     if (using_atlas == 0) texture.~SimpleAtlas();
     else if (using_atlas == 1)
-        grid_atlas.~GridAtlas();
+        grid_atlas.~GAtlasGrid();
     else if (using_atlas == 2)
-        custom_atlas.~CustomAtlas();
+        custom_atlas.~GAtlasFreeform();
 
     if (using_text)
     {
-        text_format.~TextFormat();
+        text_format.~GTextFormat();
         text.~basic_string();
     }
 }
@@ -35,91 +35,91 @@ PrimitiveData::~PrimitiveData()
 #pragma warning(pop)
 #endif
 
-SimpleAtlas& PrimitiveData::getSimpleAtlas()
+SimpleAtlas& GDrawData::getSimpleAtlas()
 {
     if (using_atlas == 0) return texture;
     else if (using_atlas == 1)
-        grid_atlas.~GridAtlas();
+        grid_atlas.~GAtlasGrid();
     else if (using_atlas == 2)
-        custom_atlas.~CustomAtlas();
+        custom_atlas.~GAtlasFreeform();
     using_atlas = 0;
     new (&texture) SimpleAtlas();
     return texture;
 }
 
-SimpleAtlas PrimitiveData::getSimpleAtlas() const
+SimpleAtlas GDrawData::getSimpleAtlas() const
 {
     if (using_atlas == 0) return texture;
     return SimpleAtlas();
 }
 
-GridAtlas& PrimitiveData::getGridAtlas()
+GAtlasGrid& GDrawData::getGridAtlas()
 {
     if (using_atlas == 1) return grid_atlas;
     else if (using_atlas == 0)
         texture.~SimpleAtlas();
     else if (using_atlas == 2)
-        custom_atlas.~CustomAtlas();
+        custom_atlas.~GAtlasFreeform();
     using_atlas = 1;
-    new (&grid_atlas) GridAtlas();
+    new (&grid_atlas) GAtlasGrid();
     return grid_atlas;
 }
 
-GridAtlas PrimitiveData::getGridAtlas() const
+GAtlasGrid GDrawData::getGridAtlas() const
 {
     if (using_atlas == 1) return grid_atlas;
-    return GridAtlas();
+    return GAtlasGrid();
 }
 
-CustomAtlas& PrimitiveData::getCustomAtlas()
+GAtlasFreeform& GDrawData::getCustomAtlas()
 {
     if (using_atlas == 2) return custom_atlas;
     else if (using_atlas == 0)
         texture.~SimpleAtlas();
     else if (using_atlas == 1)
-        grid_atlas.~GridAtlas();
+        grid_atlas.~GAtlasGrid();
     using_atlas = 2;
-    new (&custom_atlas) CustomAtlas();
+    new (&custom_atlas) GAtlasFreeform();
     return custom_atlas;
 }
 
-CustomAtlas PrimitiveData::getCustomAtlas() const
+GAtlasFreeform GDrawData::getCustomAtlas() const
 {
     if (using_atlas == 2) return custom_atlas;
-    return CustomAtlas();
+    return GAtlasFreeform();
 }
 
-BorderFlags& PrimitiveData::getBorderFlags()
+GBorder& GDrawData::getBorderFlags()
 {
     if (!using_text) return border_flags;
     else
-        text_format.~TextFormat();
+        text_format.~GTextFormat();
     using_text   = false;
-    border_flags = BORDERS_ALL;
+    border_flags = BORDER_ALL;
     return border_flags;
 }
 
-BorderFlags PrimitiveData::getBorderFlags() const
+GBorder GDrawData::getBorderFlags() const
 {
     if (!using_text) return border_flags;
-    return BORDERS_ALL;
+    return BORDER_ALL;
 }
 
-TextFormat& PrimitiveData::getTextFormat()
+GTextFormat& GDrawData::getTextFormat()
 {
     if (using_text) return text_format;
     using_text = true;
-    new (&text_format) TextFormat();
+    new (&text_format) GTextFormat();
     return text_format;
 }
 
-TextFormat PrimitiveData::getTextFormat() const
+GTextFormat GDrawData::getTextFormat() const
 {
     if (using_text) return text_format;
-    return TextFormat();
+    return GTextFormat();
 }
 
-uint16_t& PrimitiveData::getIconIndex()
+uint16_t& GDrawData::getIconIndex()
 {
     if (!using_text) return icon_index;
     else
@@ -129,13 +129,13 @@ uint16_t& PrimitiveData::getIconIndex()
     return icon_index;
 }
 
-uint16_t PrimitiveData::getIconIndex() const
+uint16_t GDrawData::getIconIndex() const
 {
     if (!using_text) return icon_index;
     return 0;
 }
 
-float& PrimitiveData::getLineThickness()
+float& GDrawData::getLineThickness()
 {
     if (!using_text) return line_thickness;
     else
@@ -145,13 +145,13 @@ float& PrimitiveData::getLineThickness()
     return line_thickness;
 }
 
-float PrimitiveData::getLineThickness() const
+float GDrawData::getLineThickness() const
 {
     if (!using_text) return line_thickness;
     return 1.0f;
 }
 
-std::string& PrimitiveData::getText()
+std::string& GDrawData::getText()
 {
     if (using_text) return text;
     using_text = true;
@@ -159,30 +159,30 @@ std::string& PrimitiveData::getText()
     return text;
 }
 
-std::string PrimitiveData::getText() const
+std::string GDrawData::getText() const
 {
     if (using_text) return text;
     return std::string();
 }
 
-Texture PrimitiveData::getTexture() const
+GTexture GDrawData::getTexture() const
 {
     if (using_atlas == 0) return texture.texture;
     else if (using_atlas == 1)
         return grid_atlas.texture.texture;
     else if (using_atlas == 2)
         return custom_atlas.texture.texture;
-    RGK_NEVER(true, "atlas mode for rgk::PrimitiveData was invalid, this likely indicates heap corruption")
+    RGK_NEVER(true, "atlas mode for rgk::GDrawData was invalid, this likely indicates heap corruption")
     return nullptr;
 }
 
-Primitive_t::Primitive_t(std::weak_ptr<Graphics_t> context)
+GPrimitive_t::GPrimitive_t(std::weak_ptr<Graphics_t> context)
 {
     owner = context;
     commitOrdering();
 }
 
-Primitive_t::~Primitive_t()
+GPrimitive_t::~GPrimitive_t()
 {
     for (auto it = owner.lock()->allocated_primitives.begin();
         it != owner.lock()->allocated_primitives.end(); ++it)
@@ -193,43 +193,43 @@ Primitive_t::~Primitive_t()
             return;
         }
     }
-    RGK_NEVER(true, "rgk::Primitive could not be found in owner's allocated list")
+    RGK_NEVER(true, "rgk::GPrimitive could not be found in owner's allocated list")
 }
 
-void Primitive_t::setVisible(bool is_visible)
+void GPrimitive_t::setVisible(bool is_visible)
 {
     visible = is_visible;
     setParamsChangedFlag();
 }
 
-void Primitive_t::setClippingRect(FVec2 clip_min, FVec2 clip_max)
+void GPrimitive_t::setClippingRect(FVec2 clip_min, FVec2 clip_max)
 {
     clip_start = clip_min;
     clip_end   = clip_max;
     setParamsChangedFlag();
 }
 
-void Primitive_t::clearClippingRect()
+void GPrimitive_t::clearClippingRect()
 {
     clip_start = { -1e10, -1e10 };
     clip_end   = { 1e10, 1e10 };
     setParamsChangedFlag();
 }
 
-void Primitive_t::setTransform(const FVec2* transform_ptr)
+void GPrimitive_t::setTransform(const FVec2* transform_ptr)
 {
     transform_pointer = transform_ptr;
     setParamsChangedFlag();
 }
 
-void Primitive_t::setGenerator(GeometryGenerator generator)
+void GPrimitive_t::setGenerator(GeometryGenerator generator)
 {
     if (geometry_generator == generator) return;
     geometry_generator = generator;
     setParamsChangedFlag();
 }
 
-void Primitive_t::commitOrdering()
+void GPrimitive_t::commitOrdering()
 {
     size_t new_index = owner.lock()->primitive_index_marker++;
     if (new_index == ordering_index) return;
@@ -237,47 +237,47 @@ void Primitive_t::commitOrdering()
     setOrderChangedFlag();
 }
 
-void Primitive_t::setParamsChangedFlag()
-{ modifications = static_cast<PrimitiveModifyFlags>(modifications | PRIMITIVE_MODIFIED_IN_PLACE); }
+void GPrimitive_t::setParamsChangedFlag()
+{ modifications = static_cast<GDirtyState>(modifications | DIRTY_STATE_MODIFIED); }
 
-void Primitive_t::setQuadCountChangedFlag()
+void GPrimitive_t::setQuadCountChangedFlag()
 {
-    modifications = static_cast<PrimitiveModifyFlags>(
-        modifications | PRIMITIVE_MODIFIED_QUAD_COUNT | PRIMITIVE_MODIFIED_IN_PLACE);
+    modifications = static_cast<GDirtyState>(
+        modifications | DIRTY_STATE_COUNT_CHANGED | DIRTY_STATE_MODIFIED);
 }
 
-void Primitive_t::setOrderChangedFlag()
+void GPrimitive_t::setOrderChangedFlag()
 {
     modifications =
-        static_cast<PrimitiveModifyFlags>(modifications | PRIMITIVE_MODIFIED_ORDER |
-                                          PRIMITIVE_MODIFIED_QUAD_COUNT | PRIMITIVE_MODIFIED_IN_PLACE);
+        static_cast<GDirtyState>(modifications | DIRTY_STATE_REORDERED |
+                                          DIRTY_STATE_COUNT_CHANGED | DIRTY_STATE_MODIFIED);
 }
 
-PrimitiveModifyFlags Primitive_t::getModificationFlags() const { return modifications; }
+GDirtyState GPrimitive_t::getModificationFlags() const { return modifications; }
 
-void Primitive_t::setPosition(FVec2 local_position_pixels)
+void GPrimitive_t::setPosition(FVec2 local_position_pixels)
 {
     if (data.position == local_position_pixels) return;
     data.position = local_position_pixels;
     setParamsChangedFlag();
 }
 
-void Primitive_t::setSize(FVec2 size_pixels)
+void GPrimitive_t::setSize(FVec2 size_pixels)
 {
     if (data.size == size_pixels) return;
     data.size = size_pixels;
     setParamsChangedFlag();
 }
 
-void Primitive_t::setRect(FVec2 local_position_pixels, FVec2 size_pixels)
+void GPrimitive_t::setRect(FVec2 local_position_pixels, FVec2 size_pixels)
 {
     setPosition(local_position_pixels);
     setSize(size_pixels);
 }
 
-void Primitive_t::setTint(FVec4 tint) { setBlend(tint, { 0, 0, 0, 0 }); }
+void GPrimitive_t::setTint(FVec4 tint) { setBlend(tint, { 0, 0, 0, 0 }); }
 
-void Primitive_t::setBlend(FVec4 high_colour, FVec4 low_colour)
+void GPrimitive_t::setBlend(FVec4 high_colour, FVec4 low_colour)
 {
     if (data.blend_max_colour == high_colour && data.blend_min_colour == low_colour) return;
     data.blend_max_colour = high_colour;
@@ -285,7 +285,7 @@ void Primitive_t::setBlend(FVec4 high_colour, FVec4 low_colour)
     setParamsChangedFlag();
 }
 
-size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, bool snap)
+size_t GPrimitive_t::generateGeometry(GTexture& texture, GVertex* buffer, float z, bool snap)
 {
     if (!geometry_generator) return 0;
 
@@ -335,8 +335,8 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, 
             continue;
         }
 
-        Vertex verts[4];
-        memcpy(verts, buffer + i, sizeof(Vertex) * 4);
+        GVertex verts[4];
+        memcpy(verts, buffer + i, sizeof(GVertex) * 4);
 
         FVec2 clip_tl_pos = (clip_start - quad_min).max({ 0, 0 });
         FVec2 clip_br_pos = (quad_max - clip_end).max({ 0, 0 });
@@ -383,4 +383,4 @@ size_t Primitive_t::generateGeometry(Texture& texture, Vertex* buffer, float z, 
     return count;
 }
 
-void Primitive_t::resetModificationFlags() { modifications = PRIMITIVE_UNMODIFIED; }
+void GPrimitive_t::resetModificationFlags() { modifications = DIRTY_STATE_UNMODIFIED; }

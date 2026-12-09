@@ -26,7 +26,7 @@ namespace rgk
  * BL - BC - BR
  * @endcode
  */
-enum TransformAnchor : uint8_t
+enum TAnchor : uint8_t
 {
     ANCHOR_TOP_LEFT      = 0b0000, ///< top left anchor
     ANCHOR_TOP_CENTER    = 0b0001, ///< top center anchor
@@ -42,20 +42,20 @@ enum TransformAnchor : uint8_t
 /**
  * @brief enumerates transform arrangement techniques
  */
-enum TransformArranger : uint8_t
+enum TLayout : uint8_t
 {
-    ARRANGER_POSITION_SIZE, ///< specify a desired position and size for the transform, a choice of where in
-                            ///< the parent the position should be relative to, and how the transform should
-                            ///< be offset relative to its own size
-    ARRANGER_ANCHOR_OFFSET  ///< specify a pair of offsets for the top-left and bottom-right corners of the
-                            ///< transform, as well as anchors in the parent for where those offsets should
-                            ///< be calculated relative to
+    LAYOUT_POSITION_SIZE, ///< specify a desired position and size for the transform, a choice of where in
+                          ///< the parent the position should be relative to, and how the transform should
+                          ///< be offset relative to its own size
+    LAYOUT_ANCHOR_OFFSET  ///< specify a pair of offsets for the top-left and bottom-right corners of the
+                          ///< transform, as well as anchors in the parent for where those offsets should
+                          ///< be calculated relative to
 };
 
 /**
  * @brief enumerates possible unit values for transform sizes/positions/offsets
  */
-enum TransformUnit : uint8_t
+enum TUnit : uint8_t
 {
     UNIT_PIXELS, ///< measured in pixels (base value)
     UNIT_CHARS,  ///< measured in text character size (X, Y)
@@ -65,10 +65,10 @@ enum TransformUnit : uint8_t
 /**
  * @brief describes a measure of size/position/offset with a value and a unit scale
  */
-struct TransformDimension final
+struct TDimension final
 {
-    float value;         ///< dimension value
-    TransformUnit units; ///< dimension unit
+    float value; ///< dimension value
+    TUnit units; ///< dimension unit
 
     /**
      * @brief converts the stored value to be measured in pixels
@@ -77,7 +77,7 @@ struct TransformDimension final
      * @param char_dim size of text characters in the relevant axis, for character units
      * @returns new dimension measured in pixels, with the same physical size as the existing one
      */
-    TransformDimension toPixels(float parent_dim, float char_dim) const;
+    TDimension toPixels(float parent_dim, float char_dim) const;
     /**
      * @brief converts the stored value to be measured in text characters
      *
@@ -85,7 +85,7 @@ struct TransformDimension final
      * @param char_dim size of text characters in the relevant axis, for character units
      * @returns new dimension measured in characters, with the same physical size as the existing one
      */
-    TransformDimension toChars(float parent_dim, float char_dim) const;
+    TDimension toChars(float parent_dim, float char_dim) const;
     /**
      * @brief converts the stored value to be measured in percentage of the parent
      *
@@ -93,7 +93,7 @@ struct TransformDimension final
      * @param char_dim size of text characters in the relevant axis, for character units
      * @returns new dimension measured in percent, with the same physical size as the existing one
      */
-    TransformDimension toPercent(float parent_dim, float char_dim) const;
+    TDimension toPercent(float parent_dim, float char_dim) const;
     /**
      * @brief converts the stored value to be measured in a different unit
      *
@@ -102,7 +102,7 @@ struct TransformDimension final
      * @param char_dim size of text characters in the relevant axis, for character units
      * @returns new dimension measured in the desired units, with the same physical size as the existing one
      */
-    TransformDimension to(TransformUnit unit, float parent_dim, float char_dim) const;
+    TDimension to(TUnit unit, float parent_dim, float char_dim) const;
     /**
      * @brief evaluates the physical size of the dimension
      *
@@ -114,13 +114,13 @@ struct TransformDimension final
 };
 
 ///< @cond
-constexpr TransformDimension pixels(float p) { return { p, UNIT_PIXELS }; }
+constexpr TDimension pixels(float p) { return { p, UNIT_PIXELS }; }
 constexpr TVec2 pixels(float x, float y) { return { pixels(x), pixels(y) }; }
 constexpr TVec2 pixels(FVec2 v) { return pixels(v.x, v.y); }
-constexpr TransformDimension chars(float c) { return { c, UNIT_CHARS }; }
+constexpr TDimension chars(float c) { return { c, UNIT_CHARS }; }
 constexpr TVec2 chars(float x, float y) { return { chars(x), chars(y) }; }
 constexpr TVec2 chars(FVec2 v) { return chars(v.x, v.y); }
-constexpr TransformDimension percent(float p) { return { p, UNIT_PERCENT }; }
+constexpr TDimension percent(float p) { return { p, UNIT_PERCENT }; }
 constexpr TVec2 percent(float x, float y) { return { percent(x), percent(y) }; }
 constexpr TVec2 percent(FVec2 v) { return percent(v.x, v.y); }
 ///< @endcond
@@ -130,7 +130,7 @@ constexpr TVec2 percent(FVec2 v) { return percent(v.x, v.y); }
  *
  * can also be used outside widgets to transfer/store positioning and sizing information, but hierarchy
  * information is discarded in such cases. offers two different methods for positioning/sizing the transform
- * rect, see `ARRANGER_POSITION_SIZE` and `ARRANGER_ANCHOR_OFFSET` for more info.
+ * rect, see `LAYOUT_POSITION_SIZE` and `LAYOUT_ANCHOR_OFFSET` for more info.
  */
 struct Transform final
 {
@@ -141,18 +141,18 @@ private:
     std::weak_ptr<Widget_t> parent; ///< parent widget of the owner widget
     std::vector<Widget> children;   ///< child widgets of the owner widget
 
-    TransformArranger transform_mode = ARRANGER_POSITION_SIZE; ///< technique used for arranging
+    TLayout transform_mode = LAYOUT_POSITION_SIZE; ///< technique used for arranging
 
-    TransformAnchor anchor_or_tl = ANCHOR_TOP_LEFT; ///< in P/S mode, point in the parent to anchor to;
-                                                    ///< in A/O mode, parent anchor for top-left corner
-    TransformAnchor pivot_or_br  = ANCHOR_TOP_LEFT; ///< in P/S mode, point in the self to pivot around;
-                                                    ///< in A/O mode, parent anchor for bottom-right corner
-    TVec2 position_or_tl         = pixels(0, 0);    ///< in P/S mode, offset between parent anchor and
-                                                    ///< self pivot; in A/O mode, offset between
-                                                    ///< top-left anchor of parent and top left rect corner
-    TVec2 size_or_br             = pixels(10, 10);  ///< in P/S mode, size of transform; in A/O mode, offset
-                                                    ///< between bottom-left anchor of parent and
-                                                    ///< bottom-left rect corner
+    TAnchor anchor_or_tl = ANCHOR_TOP_LEFT; ///< in P/S mode, point in the parent to anchor to;
+                                            ///< in A/O mode, parent anchor for top-left corner
+    TAnchor pivot_or_br  = ANCHOR_TOP_LEFT; ///< in P/S mode, point in the self to pivot around;
+                                            ///< in A/O mode, parent anchor for bottom-right corner
+    TVec2 position_or_tl = pixels(0, 0);    ///< in P/S mode, offset between parent anchor and
+                                            ///< self pivot; in A/O mode, offset between
+                                            ///< top-left anchor of parent and top left rect corner
+    TVec2 size_or_br     = pixels(10, 10);  ///< in P/S mode, size of transform; in A/O mode, offset
+                                            ///< between bottom-left anchor of parent and
+                                            ///< bottom-left rect corner
 
     FVec2 calculated_offset   = { 0, 0 }; ///< world-space calculated position in pixels (after arrange)
     FVec2 calculated_position = { 0, 0 }; ///< position-size mode equivalent of anchor-offset params
@@ -170,7 +170,7 @@ public:
     /**
      * @brief fetches a fixed pointer to the location of the world-space transform vector
      *
-     * can be passed to `Primitive`s owned by `Widget`s. don't bother trying to modify it.
+     * can be passed to `GPrimitive`s owned by `Widget`s. don't bother trying to modify it.
      *
      * @returns pointer to the calculated world-space transform
      */
@@ -181,65 +181,65 @@ public:
      *
      * @returns current arrange technique
      */
-    TransformArranger getArrangeMode() const;
+    TLayout getLayoutMode() const;
     /**
      * @brief updates the arrangement method, optionally preserving the current calculated dimensions
      *
      * @param arrange_mode new arrange technique
      * @param preserve_calculated if `true`, will attempt to preserve the calculated position and size
      */
-    void setArrangeMode(TransformArranger arrange_mode, bool preserve_calculated = true);
+    void setLayoutMode(TLayout arrange_mode, bool preserve_calculated = true);
 
     /**
-     * @brief queries the parent anchor currently in use, if using `ARRANGER_POSITION_SIZE`
+     * @brief queries the parent anchor currently in use, if using `LAYOUT_POSITION_SIZE`
      *
      * may not give meaningful results if the transform is not currently using the position-size arrangement
      * technique. see `setAnchor` for more info.
      *
      * @returns current parent anchor
      */
-    TransformAnchor getAnchor() const;
+    TAnchor getAnchor() const;
     /**
-     * @brief queries the self pivot currently in use, if using `ARRANGER_POSITION_SIZE`
+     * @brief queries the self pivot currently in use, if using `LAYOUT_POSITION_SIZE`
      *
      * may not give meaningful results if the transform is not currently using the position-size arrangement
      * technique. see `setAnchor` for more info.
      *
      * @returns current self pivot
      */
-    TransformAnchor getPivot() const;
+    TAnchor getPivot() const;
     /**
      * @brief queries the current position of the transform rect
      *
-     * @returns desired position dimension, if using `ARRANGER_POSITION_SIZE`, otherwise the calculated
+     * @returns desired position dimension, if using `LAYOUT_POSITION_SIZE`, otherwise the calculated
      * local position in pixels
      */
     TVec2 getPosition() const;
     /**
      * @brief queries the current size of the transform rect
      *
-     * @returns desired size dimension, if using `ARRANGER_POSITION_SIZE`, otherwise the calculated size in
+     * @returns desired size dimension, if using `LAYOUT_POSITION_SIZE`, otherwise the calculated size in
      * pixels
      */
     TVec2 getSize() const;
     /**
-     * @brief queries the top-left anchor and offset currently in use, if using `ARRANGER_ANCHOR_OFFSET`
+     * @brief queries the top-left anchor and offset currently in use, if using `LAYOUT_ANCHOR_OFFSET`
      *
      * may not give meaningful results if the transform is not currently using the anchor-offset arrangement
      * technique. see `setTopLeft` for more info.
      *
      * @returns pair containing the anchor and offset
      */
-    std::pair<TransformAnchor, TVec2> getTopLeft() const;
+    std::pair<TAnchor, TVec2> getTopLeft() const;
     /**
-     * @brief queries the bottom-right anchor and offset currently in use, if using `ARRANGER_ANCHOR_OFFSET`
+     * @brief queries the bottom-right anchor and offset currently in use, if using `LAYOUT_ANCHOR_OFFSET`
      *
      * may not give meaningful results if the transform is not currently using the anchor-offset arrangement
      * technique. see `setBottomRight` for more info.
      *
      * @returns pair containing the anchor and offset
      */
-    std::pair<TransformAnchor, TVec2> getBottomRight() const;
+    std::pair<TAnchor, TVec2> getBottomRight() const;
 
     /**
      * @brief queries the local physical position of the transform in pixels
@@ -264,11 +264,11 @@ public:
      * mapped to the top-center of the parent transform. this can be combined with the pivot parameter to
      * control widget positioning however you like.
      *
-     * automatically switches to `ARRANGER_POSITION_SIZE` mode if this is not the current mode.
+     * automatically switches to `LAYOUT_POSITION_SIZE` mode if this is not the current mode.
      *
      * @param anchor new parent anchor to apply
      */
-    void setAnchor(TransformAnchor anchor);
+    void setAnchor(TAnchor anchor);
     /**
      * @brief updates the current self pivot
      *
@@ -277,17 +277,17 @@ public:
      * to the top-left corner of the parent transform. this can be combined with the anchor parameter to
      * control widget positioning however you like.
      *
-     * automatically switches to `ARRANGER_POSITION_SIZE` mode if this is not the current mode.
+     * automatically switches to `LAYOUT_POSITION_SIZE` mode if this is not the current mode.
      *
      * @param pivot new self pivot to apply
      */
-    void setPivot(TransformAnchor pivot);
+    void setPivot(TAnchor pivot);
     /**
      * @brief updates the current position
      *
      * the position defines the offset between the parent anchor and the self pivot.
      *
-     * automatically switches to `ARRANGER_POSITION_SIZE` mode if this is not the current mode.
+     * automatically switches to `LAYOUT_POSITION_SIZE` mode if this is not the current mode.
      *
      * @param position new position to apply
      */
@@ -298,13 +298,13 @@ public:
      * the size defines the size of the transform rect, and is used to help position the rect for some pivot
      * modes.
      *
-     * automatically switches to `ARRANGER_POSITION_SIZE` mode if this is not the current mode.
+     * automatically switches to `LAYOUT_POSITION_SIZE` mode if this is not the current mode.
      *
      * @param size new size to apply
      */
     void setSize(TVec2 size);
     /**
-     * @brief offsets the current position of the transform, only in `ARRANGER_POSITION_SIZE` mode
+     * @brief offsets the current position of the transform, only in `LAYOUT_POSITION_SIZE` mode
      *
      * the units of the internal and `offset` dimensions do not have to match.
      *
@@ -312,7 +312,7 @@ public:
      */
     void translate(TVec2 offset);
     /**
-     * @brief scales the current size of the transform, only in `ARRANGER_POSITION_SIZE` mode
+     * @brief scales the current size of the transform, only in `LAYOUT_POSITION_SIZE` mode
      *
      * the units of the internal and `factor` dimensions do not have to match.
      *
@@ -320,7 +320,7 @@ public:
      */
     void scale(FVec2 factor);
     /**
-     * @brief configures all parameters of the transform for `ARRANGER_POSITION_SIZE` mode
+     * @brief configures all parameters of the transform for `LAYOUT_POSITION_SIZE` mode
      *
      * useful for configuring an entire transform in place, streamlining initialisation and avoiding
      * pointless math internally. sets the arrangement technique to position-size internally. see
@@ -331,10 +331,10 @@ public:
      * @param parent_anchor which part of the parent transform to anchor relative to
      * @param self_pivot which part of the self rect to anchor relative to
      */
-    void configure(TVec2 position, TVec2 size, TransformAnchor parent_anchor = ANCHOR_TOP_LEFT,
-        TransformAnchor self_pivot = ANCHOR_TOP_LEFT);
+    void configure(TVec2 position, TVec2 size, TAnchor parent_anchor = ANCHOR_TOP_LEFT,
+        TAnchor self_pivot = ANCHOR_TOP_LEFT);
     /**
-     * @brief configures all parameters of the transform for `ARRANGER_POSITION_SIZE` mode
+     * @brief configures all parameters of the transform for `LAYOUT_POSITION_SIZE` mode
      *
      * constructs a fully configured transform, streamlining initialisation and avoiding pointless math
      * internally. sets the arrangement technique to position-size internally. see `setPosition`, `setSize`,
@@ -346,8 +346,8 @@ public:
      * @param self_pivot which part of the self rect to anchor relative to
      * @returns fully configured transform object
      */
-    static Transform make(TVec2 position, TVec2 size, TransformAnchor parent_anchor = ANCHOR_TOP_LEFT,
-        TransformAnchor self_pivot = ANCHOR_TOP_LEFT);
+    static Transform make(TVec2 position, TVec2 size, TAnchor parent_anchor = ANCHOR_TOP_LEFT,
+        TAnchor self_pivot = ANCHOR_TOP_LEFT);
 
     /**
      * @brief updates the current top-left anchor and offset
@@ -355,26 +355,26 @@ public:
      * the anchor defines the point in the parent transform to anchor relative to, and the offset describes
      * the offset between it and the top-left of the self rect.
      *
-     * automatically switches to `ARRANGER_ANCHOR_OFFSET` mode if this is not the current mode.
+     * automatically switches to `LAYOUT_ANCHOR_OFFSET` mode if this is not the current mode.
      *
      * @param anchor new anchor to apply
      * @param offset new offset to apply
      */
-    void setTopLeft(TransformAnchor anchor, TVec2 offset);
+    void setTopLeft(TAnchor anchor, TVec2 offset);
     /**
      * @brief updates the current bottom-right anchor and offset
      *
      * the anchor defines the point in the parent transform to anchor relative to, and the offset describes
      * the offset between it and the bottom-right of the self rect.
      *
-     * automatically switches to `ARRANGER_ANCHOR_OFFSET` mode if this is not the current mode.
+     * automatically switches to `LAYOUT_ANCHOR_OFFSET` mode if this is not the current mode.
      *
      * @param anchor new anchor to apply
      * @param offset new offset to apply
      */
-    void setBottomRight(TransformAnchor anchor, TVec2 offset);
+    void setBottomRight(TAnchor anchor, TVec2 offset);
     /**
-     * @brief configures all parameters of the transform for `ARRANGER_ANCHOR_OFFSET` mode
+     * @brief configures all parameters of the transform for `LAYOUT_ANCHOR_OFFSET` mode
      *
      * useful for configuring an entire transform in place, streamlining initialisation and avoiding
      * pointless math internally. sets the arrangement technique to anchor-offset internally. see
@@ -385,9 +385,9 @@ public:
      * @param anchor_br parent anchor for the bottom-right corner
      * @param offset_br offset from bottom-right anchor to bottom-right corner
      */
-    void configure(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br, TVec2 offset_br);
+    void configure(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br, TVec2 offset_br);
     /**
-     * @brief configures all parameters of the transform for `ARRANGER_ANCHOR_OFFSET` mode
+     * @brief configures all parameters of the transform for `LAYOUT_ANCHOR_OFFSET` mode
      *
      * constructs a fully configured transform, streamlining initialisation and avoiding pointless math
      * internally. sets the arrangement technique to anchor-offset internally. see `setTopLeft` and
@@ -399,8 +399,7 @@ public:
      * @param offset_br offset from bottom-right anchor to bottom-right corner
      * @returns fully configured transform object
      */
-    static Transform make(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br,
-        TVec2 offset_br);
+    static Transform make(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br, TVec2 offset_br);
 
     /**
      * @brief retrieves the widget (if any) to which this transform belongs
@@ -487,7 +486,7 @@ private:
      * @param dim_pixels dimension in pixels
      * @returns reconstructed 2D dimension vector in the given unit format
      */
-    TVec2 reverseDimension(FVec2 dim_pixels, TransformUnit unit) const;
+    TVec2 reverseDimension(FVec2 dim_pixels, TUnit unit) const;
 
     /**
      * @brief allows a widget to take ownership of this transform during construction
@@ -505,13 +504,13 @@ private:
  * allows different types of widgets to specify how and when input should be sent to them, their parent, and
  * their children.
  */
-enum WidgetInputMode
+enum WInputMode : uint8_t
 {
-    INPUT_IGNORE,                ///< widget will not receive events, they will be sent to the parent
-    INPUT_RECEIVE_AND_CONSUME,   ///< widget will receive events, and keep them to itself
-    INPUT_RECEIVE_AND_PASS_UP,   ///< widget will receive events, but they will also be sent to the parent
-    INPUT_RECEIVE_FROM_CHILDREN, ///< widget will always receive events from focused children
-    INPUT_RECEIVE_IF_HOVERED,    ///< widget will always receive if the cursor is inside it
+    INPUT_MODE_IGNORE,           ///< widget will not receive events, they will be sent to the parent
+    INPUT_MODE_CONSUME,          ///< widget will receive events, and keep them to itself
+    INPUT_MODE_SHARE_UPWARD,     ///< widget will receive events, but they will also be sent to the parent
+    INPUT_MODE_OBSERVE_CHILDREN, ///< widget will always receive events from focused children
+    INPUT_MODE_IF_HOVERED,       ///< widget will always receive if the cursor is inside it
 };
 
 /**
@@ -531,7 +530,7 @@ private:
     std::weak_ptr<Widget_t> weak_self; ///< self reference so transforms/widgets can know who we are
     std::weak_ptr<Context_t> owner;    ///< overall context which owns this widget
     bool is_constructed = false;       ///< if `false` the widget is in an invalid/incomplete state
-    Transform transform;               ///< manages position/size and hierarchy for us
+    Transform transform;              ///< manages position/size and hierarchy for us
     uint8_t enabled = 0b11;            ///< if the widget is visible and receives input events; first bit
                                        ///< means self enabled, second bit means parent enabled
     bool focused    = false;           ///< if `true`, the widget is currently focused by keyboard input
@@ -636,7 +635,7 @@ public:
      *
      * @returns desired cursor shape
      */
-    virtual CursorShape getDesiredCursor();
+    virtual CCursor getDesiredCursor();
     /**
      * @brief called to query if the widget is able to receive keyboard focus
      *
@@ -663,7 +662,7 @@ public:
      *
      * @returns enum describing the input behaviour for the widget
      */
-    virtual WidgetInputMode receivesInput();
+    virtual WInputMode receivesInput();
 
 protected:
     /**
@@ -689,7 +688,7 @@ protected:
      * @brief called to re-order graphics primitives
      *
      * child classes should override this to reorder its primitives by calling
-     * `Primitive_t::commitOrdering`.
+     * `GPrimitive_t::commitOrdering`.
      */
     virtual void doRedraw();
 
@@ -701,7 +700,7 @@ protected:
      * @param button mouse button for which the event is happening
      * @param local_position position within the widget where the event happened
      */
-    virtual void mousePressed(InputButton button, FVec2 local_position);
+    virtual void mousePressed(IButton button, FVec2 local_position);
     /**
      * @brief called when the mouse button stops being pressed down within the widget
      *
@@ -710,7 +709,7 @@ protected:
      * @param button mouse button for which the event is happening
      * @param local_position position within the widget where the event happened
      */
-    virtual void mouseReleased(InputButton button, FVec2 local_position);
+    virtual void mouseReleased(IButton button, FVec2 local_position);
     /**
      * @brief called when the mouse button is clicked (down then up) within the widget
      *
@@ -719,7 +718,7 @@ protected:
      * @param button mouse button for which the event is happening
      * @param local_position position within the widget where the event happened
      */
-    virtual void mouseClicked(InputButton button, FVec2 local_position);
+    virtual void mouseClicked(IButton button, FVec2 local_position);
 
     /**
      * @brief called when the mouse enters the widget rectangle
@@ -749,7 +748,7 @@ protected:
      * @param delta movement distance this frame in pixels
      * @param button mouse button currently held down
      */
-    virtual void mouseDragged(FVec2 delta, InputButton button);
+    virtual void mouseDragged(FVec2 delta, IButton button);
     /**
      * @brief called when scroll-wheel within the widget rectangle
      *
@@ -767,7 +766,7 @@ protected:
      *
      * @param key keyboard key for which the event is happening
      */
-    virtual void keyPressed(InputButton key);
+    virtual void keyPressed(IButton key);
     /**
      * @brief called when a keyboard key stops being pressed down with the widget focused
      *
@@ -776,7 +775,7 @@ protected:
      *
      * @param key keyboard key for which the event is happening
      */
-    virtual void keyReleased(InputButton key);
+    virtual void keyReleased(IButton key);
     /**
      * @brief called when a keyboard key is held down with the widget focused
      *
@@ -785,7 +784,7 @@ protected:
      *
      * @param key keyboard key for which the event is happening
      */
-    virtual void keyRepeated(InputButton key);
+    virtual void keyRepeated(IButton key);
 
     /**
      * @brief called when a text character is entered with the widget focused
@@ -847,7 +846,7 @@ typedef std::shared_ptr<class Label_t> Label;
 class Label_t final : public Widget_t
 {
 private:
-    Primitive text;
+    GPrimitive text;
 
 public:
     void setText(const std::string& str);
@@ -863,22 +862,22 @@ typedef std::shared_ptr<class Button_t> Button;
 class Button_t final : public Widget_t
 {
 private:
-    Primitive box;
-    Primitive text;
-    Primitive focuser;
+    GPrimitive box;
+    GPrimitive text;
+    GPrimitive focuser;
 
 protected:
     void construct() override;
-    void mousePressed(InputButton button, FVec2 local_position) override;
-    void mouseReleased(InputButton button, FVec2 local_position) override;
+    void mousePressed(IButton button, FVec2 local_position) override;
+    void mouseReleased(IButton button, FVec2 local_position) override;
     void mouseEntered() override;
     void mouseExited() override;
-    void keyPressed(InputButton key) override;
-    void keyReleased(InputButton key) override;
+    void keyPressed(IButton key) override;
+    void keyReleased(IButton key) override;
     void doRedraw() override;
     void sizeChanged() override;
     void enabledChanged() override;
-    CursorShape getDesiredCursor() override;
+    CCursor getDesiredCursor() override;
     bool isFocusable() override;
     void focusedChanged() override;
 };

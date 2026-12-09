@@ -16,9 +16,9 @@ namespace rgk
  */
 
 /**
- * @brief enumerates modifier key bitflags for `InputEvent`s
+ * @brief enumerates modifier key bitflags for `IEvent`s
  */
-enum InputModifier : uint8_t
+enum IModifier : uint8_t
 {
     MODIFIER_NONE  = 0,        ///< no modifier keys
     MODIFIER_SHIFT = (1 << 0), ///< shift (left or right)
@@ -34,20 +34,20 @@ enum InputModifier : uint8_t
 };
 
 ///< @cond
-inline InputModifier operator|(InputModifier a, InputModifier b)
-{ return static_cast<InputModifier>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
-inline InputModifier operator&(InputModifier a, InputModifier b)
-{ return static_cast<InputModifier>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
-inline InputModifier operator~(InputModifier a)
-{ return static_cast<InputModifier>(~static_cast<uint8_t>(a)); }
+inline IModifier operator|(IModifier a, IModifier b)
+{ return static_cast<IModifier>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+inline IModifier operator&(IModifier a, IModifier b)
+{ return static_cast<IModifier>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
+inline IModifier operator~(IModifier a)
+{ return static_cast<IModifier>(~static_cast<uint8_t>(a)); }
 ///< @endcond
 
 /**
- * @brief enumerates `InputEvent` values mouse buttons for special keys
+ * @brief enumerates `IEvent` values mouse buttons for special keys
  *
  * numbered mouse button keys may vary depending on hardware.
  */
-enum InputButtonValue : uint32_t
+enum IButtonValue : uint32_t
 {
     KEY_NONE = 0, ///< no key is pressed (null)
 
@@ -135,24 +135,24 @@ enum InputButtonValue : uint32_t
 };
 
 /**
- * @brief encapsulates the value (mouse button, keys, unicodes) attached to an `InputEvent`
+ * @brief encapsulates the value (mouse button, keys, unicodes) attached to an `IEvent`
  *
  * provides a bunch of constructors, comparators, and utility methods for convenience.
  */
-struct InputButton
+struct IButton
 {
-    InputButtonValue value = KEY_NONE; ///< the underlying button value
+    IButtonValue value = KEY_NONE; ///< the underlying button value
 
-    InputButton() : value(KEY_NONE) {}
+    IButton() : value(KEY_NONE) {}
 
     ///< @cond
-    InputButton(InputButtonValue v) : value(v) {}
-    InputButton(int i) : value(static_cast<InputButtonValue>(i)) {}
-    InputButton(unsigned int i) : value(static_cast<InputButtonValue>(i)) {}
-    InputButton(char c) : value(static_cast<InputButtonValue>(c)) {}
+    IButton(IButtonValue v) : value(v) {}
+    IButton(int i) : value(static_cast<IButtonValue>(i)) {}
+    IButton(unsigned int i) : value(static_cast<IButtonValue>(i)) {}
+    IButton(char c) : value(static_cast<IButtonValue>(c)) {}
 
-    bool operator==(const InputButton& other) const;
-    bool operator<(const InputButton& other) const;
+    bool operator==(const IButton& other) const;
+    bool operator<(const IButton& other) const;
     ///< @endcond
 
     /**
@@ -172,16 +172,16 @@ struct InputButton
      *
      * @returns uppercase version if the event was an alphabetic key, or the existing event
      */
-    InputButton uppercase() const;
+    IButton uppercase() const;
 };
 
 /**
  * @brief describes an input action/event
  */
-struct InputEvent final
+struct IEvent final
 {
-    InputButton key         = KEY_NONE;      ///< key, button, or unicode value of the event
-    InputModifier modifiers = MODIFIER_NONE; ///< modifier keys and pressed/held state
+    IButton key         = KEY_NONE;      ///< key, button, or unicode value of the event
+    IModifier modifiers = MODIFIER_NONE; ///< modifier keys and pressed/held state
     bool is_unicode_point   = false;         ///< determines how the key should be interpreted
     uint64_t time           = 0;             ///< nanoseconds time when the event was received
 
@@ -218,21 +218,21 @@ struct InputEvent final
  *
  * should always be handled via a smart pointer. constructed by calling `Input_t::createShortcut`.
  */
-class Shortcut_t final
+class IShortcut_t final
 {
     friend class Input_t;
 
 private:
     std::weak_ptr<Input_t> owner;               ///< input context which owns this shortcut
-    InputButton trigger_key    = KEY_NONE;      ///< key event which will be matched to trigger the callback
-    InputModifier trigger_mods = MODIFIER_NONE; ///< modifier keys which must be matched to trigger
+    IButton trigger_key    = KEY_NONE;      ///< key event which will be matched to trigger the callback
+    IModifier trigger_mods = MODIFIER_NONE; ///< modifier keys which must be matched to trigger
     std::function<bool()> trigger_condition;    ///< optional predicate which is checked before triggering
     std::function<void()> callback;             ///< callback function called when the shortcut triggers
 
 public:
-    Shortcut_t& operator=(const Shortcut_t&) = delete;
-    Shortcut_t(const Shortcut_t&)            = delete;
-    ~Shortcut_t();
+    IShortcut_t& operator=(const IShortcut_t&) = delete;
+    IShortcut_t(const IShortcut_t&)            = delete;
+    ~IShortcut_t();
 
     /**
      * @brief setup trigger conditions and callback
@@ -245,7 +245,7 @@ public:
      * @param callback_func code to execute when the triggering conditions are met
      * @param condition additional predicate for the callback function being fired
      */
-    void configure(InputButton trigger, InputModifier mods, std::function<void()> callback_func,
+    void configure(IButton trigger, IModifier mods, std::function<void()> callback_func,
         std::function<bool()> condition = nullptr);
     /**
      * @brief sets the trigger key and modifiers required for the shortcut to fire
@@ -253,7 +253,7 @@ public:
      * @param trigger key which is matched for triggering the shortcut
      * @param mods modifier keys which must be held in addition to the trigger key
      */
-    void setTrigger(InputButton trigger, InputModifier mods);
+    void setTrigger(IButton trigger, IModifier mods);
     /**
      * @brief sets the callback function to be exected when the triggering conditions are met
      *
@@ -284,10 +284,10 @@ public:
     void fire(bool override_condition = true);
 
 private:
-    Shortcut_t(std::weak_ptr<Input_t> context);
+    IShortcut_t(std::weak_ptr<Input_t> context);
 
     /**
-     * @brief checks if a given `InputEvent` matches the triggering conditions
+     * @brief checks if a given `IEvent` matches the triggering conditions
      *
      * the event will only be matched if it is not a unicode event, and the button value matches the trigger
      * key, and the modifier flags exactly match the trigger modifiers. if the event is matched
@@ -297,7 +297,7 @@ private:
      * @returns `true` if the input event matched the trigger conditions and should be considered consumed,
      * otherwise `false`
      */
-    bool check(const InputEvent& event);
+    bool check(const IEvent& event);
 };
 
 /**
@@ -308,7 +308,7 @@ private:
 class Input_t final
 {
     friend class Context_t;
-    friend class Shortcut_t;
+    friend class IShortcut_t;
 
 private:
     std::weak_ptr<Input_t> weak_self;             ///< self reference so shortcuts can know who we are
@@ -317,9 +317,9 @@ private:
     FVec2 mouse_delta         = FVec2{ 0, 0 };    ///< mouse movement since last frame
     FVec2 scroll_delta        = FVec2{ 0, 0 };    ///< scrollwheel movement accumulated this frame
     FVec2 scroll_delta_last   = FVec2{ 0, 0 };    ///< scrollwheel movement since last frame
-    std::deque<InputEvent> pending_events;        ///< used for tracking events which accuulated this frame
-    std::set<InputButton> currently_held_buttons; ///< set of keys/buttons currently known to be pressed
-    std::vector<std::weak_ptr<Shortcut_t>> allocated_shortcuts; ///< all shortcuts currently known about by
+    std::deque<IEvent> pending_events;        ///< used for tracking events which accuulated this frame
+    std::set<IButton> currently_held_buttons; ///< set of keys/buttons currently known to be pressed
+    std::vector<std::weak_ptr<IShortcut_t>> allocated_shortcuts; ///< all shortcuts currently known about by
                                                                 ///< this input context; shortcuts remove
                                                                 ///< themselves when deallocated
 
@@ -338,9 +338,9 @@ public:
      * @brief checks if a specific button or key is currently pressed down
      *
      * @param button key or button to check for
-     * @returns `true` if the specified `InputButton` is down, otherwise `false`
+     * @returns `true` if the specified `IButton` is down, otherwise `false`
      */
-    bool isButtonDown(InputButton button) const;
+    bool isButtonDown(IButton button) const;
 
     /**
      * @brief queries how far the mouse moved since the last frame
@@ -358,37 +358,37 @@ public:
      * @brief checks if a button started being pressed down this frame
      *
      * @param button key or button value to query for
-     * @returns the corresponding `InputEvent` if the button was pressed down this frame, otherwise a blank
+     * @returns the corresponding `IEvent` if the button was pressed down this frame, otherwise a blank
      * event
      */
-    InputEvent wasButtonPressed(InputButton button) const;
+    IEvent wasButtonPressed(IButton button) const;
     /**
      * @brief checks if a button stopped being pressed down this frame
      *
      * @param button key or button value to query for
-     * @returns the corresponding `InputEvent` if the button was released this frame, otherwise an invalid
+     * @returns the corresponding `IEvent` if the button was released this frame, otherwise an invalid
      * event
      */
-    InputEvent wasButtonReleased(InputButton button) const;
+    IEvent wasButtonReleased(IButton button) const;
 
     /**
-     * @brief initialises a new `Shortcut_t` owned by this input context
+     * @brief initialises a new `IShortcut_t` owned by this input context
      *
      * allocated shortcuts will always be checked, and always by this input context.
      *
      * @returns newly created blank shortcut
      */
-    Shortcut createShortcut();
+    IShortcut createShortcut();
 
     /**
      * @brief pulls the next available input event from the queue
      *
      * the event is removed from the queue (consumed) in the process. the return value of the function
-     * should be checked using `InputEvent::isValid`.
+     * should be checked using `IEvent::isValid`.
      *
      * @returns the next event, or an invalid event if there is none available
      */
-    InputEvent getNextEvent();
+    IEvent getNextEvent();
     /**
      * @brief clears all input events in the event queue
      */
@@ -414,7 +414,7 @@ private:
      *
      * @param event description of the input event that ocurred
      */
-    void submitEvent(InputEvent event);
+    void submitEvent(IEvent event);
     /**
      * @brief adds a scroll vector to the accumulating total for this frame
      *

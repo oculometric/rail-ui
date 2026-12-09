@@ -18,7 +18,7 @@ namespace rgk
  *
  * all metrics are tracked and reset on a per-frame basis. smoothed delta-time is queried separately.
  */
-enum Metric : int8_t
+enum MType : int8_t
 {
     METRIC_FRAMETIME = -1, ///< delta time for the last frame (round-trip time)
 
@@ -88,7 +88,7 @@ public:
      * @param metric enum value denoting the specific metric to query
      * @returns time spent in code blocks relevant to the metric, or zero if the enum value is invalid
      */
-    float queryTimerMetric(Metric metric) const;
+    float queryTimerMetric(MType metric) const;
     /**
      * @brief queries the result of a counter-based performance metric
      *
@@ -97,7 +97,7 @@ public:
      * @param metric enum value denoting the specific metric to query
      * @returns number of times the counter metric was triggered, or zero if the enum value is invalid
      */
-    size_t queryCounterMetric(Metric metric) const;
+    size_t queryCounterMetric(MType metric) const;
     /**
      * @brief queries the average round-trip frame time for the last few frames in milliseconds
      *
@@ -144,7 +144,7 @@ private:
      * @param stop if `false` the call will cause the timer to be started; if `true` the timer is stopped
      * and its duration is recorded
      */
-    void timer(Metric metric, bool stop);
+    void timer(MType metric, bool stop);
     /**
      * @brief records the GPU time taken for rendering the frame in milliseconds
      *
@@ -159,7 +159,7 @@ private:
      * @param metric enum value denoting the specific counter to increment
      * @param count number of increments to add to the counter
      */
-    void counter(Metric metric, size_t count = 1);
+    void counter(MType metric, size_t count = 1);
 };
 
 /**@}*/

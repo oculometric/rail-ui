@@ -4,50 +4,50 @@ using namespace rgk;
 
 constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
 
-TransformDimension TransformDimension::toPixels(float parent_dim, float char_dim) const
+TDimension TDimension::toPixels(float parent_dim, float char_dim) const
 {
     switch (units)
     {
     case UNIT_PIXELS:  return { value, UNIT_PIXELS };
     case UNIT_CHARS:   return { value * char_dim, UNIT_PIXELS };
     case UNIT_PERCENT: return { value * (parent_dim / 100.0f), UNIT_PIXELS };
-    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
+    default:           RGK_CHECK(true, "invalid rgk::TUnit enum value")
     }
     return pixels(0);
 }
 
-TransformDimension TransformDimension::toChars(float parent_dim, float char_dim) const
+TDimension TDimension::toChars(float parent_dim, float char_dim) const
 {
     switch (units)
     {
     case UNIT_PIXELS:  return { value / char_dim, UNIT_CHARS };
     case UNIT_CHARS:   return { value, UNIT_CHARS };
     case UNIT_PERCENT: return { (value / char_dim) * (parent_dim / 100.0f), UNIT_CHARS };
-    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
+    default:           RGK_CHECK(true, "invalid rgk::TUnit enum value")
     }
     return pixels(0);
 }
 
-TransformDimension TransformDimension::toPercent(float parent_dim, float char_dim) const
+TDimension TDimension::toPercent(float parent_dim, float char_dim) const
 {
     switch (units)
     {
     case UNIT_PIXELS:  return { value / (parent_dim / 100.0f), UNIT_PERCENT };
     case UNIT_CHARS:   return { (value * char_dim) / (parent_dim / 100.0f), UNIT_PERCENT };
     case UNIT_PERCENT: return { value, UNIT_PERCENT };
-    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
+    default:           RGK_CHECK(true, "invalid rgk::TUnit enum value")
     }
     return pixels(0);
 }
 
-TransformDimension TransformDimension::to(TransformUnit unit, float parent_dim, float char_dim) const
+TDimension TDimension::to(TUnit unit, float parent_dim, float char_dim) const
 {
     switch (unit)
     {
     case UNIT_PIXELS:  return toPixels(parent_dim, char_dim);
     case UNIT_CHARS:   return toChars(parent_dim, char_dim);
     case UNIT_PERCENT: return toPercent(parent_dim, char_dim);
-    default:           RGK_CHECK(true, "invalid rgk::TransformUnit enum value")
+    default:           RGK_CHECK(true, "invalid rgk::TUnit enum value")
     }
     return pixels(0);
 }
@@ -77,9 +77,9 @@ Transform::Transform(const Transform& other) { *this = other; }
 
 const FVec2* Transform::getTransformPointer() const { return &calculated_offset; }
 
-TransformArranger Transform::getArrangeMode() const { return transform_mode; }
+TLayout Transform::getLayoutMode() const { return transform_mode; }
 
-void Transform::setArrangeMode(TransformArranger arrange_mode, bool preserve_calculated)
+void Transform::setLayoutMode(TLayout arrange_mode, bool preserve_calculated)
 {
     if (arrange_mode == transform_mode) return;
 
@@ -89,7 +89,7 @@ void Transform::setArrangeMode(TransformArranger arrange_mode, bool preserve_cal
         return;
     }
 
-    if (transform_mode == ARRANGER_POSITION_SIZE)
+    if (transform_mode == LAYOUT_POSITION_SIZE)
     {
         // calculate anchor/offset params based on calculated position and size
         const FVec2 parent_size = getParentSize();
@@ -98,7 +98,7 @@ void Transform::setArrangeMode(TransformArranger arrange_mode, bool preserve_cal
         pivot_or_br             = ANCHOR_BOTTOM_RIGHT;
         size_or_br              = pixels(parent_size - (calculated_position + calculated_size));
     }
-    else if (transform_mode == ARRANGER_ANCHOR_OFFSET)
+    else if (transform_mode == LAYOUT_ANCHOR_OFFSET)
     {
         // calculate position/size params based on calculated position and size
         anchor_or_tl   = ANCHOR_TOP_LEFT;
@@ -108,21 +108,21 @@ void Transform::setArrangeMode(TransformArranger arrange_mode, bool preserve_cal
     }
     else
     {
-        RGK_CHECK(true, "invalid rgk::TransformArranger enum value")
+        RGK_CHECK(true, "invalid rgk::TLayout enum value")
     }
 
     transform_mode = arrange_mode;
 }
 
-TransformAnchor Transform::getAnchor() const { return anchor_or_tl; }
+TAnchor Transform::getAnchor() const { return anchor_or_tl; }
 
-TransformAnchor Transform::getPivot() const
+TAnchor Transform::getPivot() const
 {
     switch (transform_mode)
     {
-    case ARRANGER_POSITION_SIZE: return pivot_or_br;
-    case ARRANGER_ANCHOR_OFFSET: return ANCHOR_TOP_LEFT;
-    default:                     RGK_CHECK(true, "invalid rgk::TransformArranger enum value")
+    case LAYOUT_POSITION_SIZE: return pivot_or_br;
+    case LAYOUT_ANCHOR_OFFSET: return ANCHOR_TOP_LEFT;
+    default:                     RGK_CHECK(true, "invalid rgk::TLayout enum value")
     }
     return ANCHOR_TOP_LEFT;
 }
@@ -131,9 +131,9 @@ TVec2 Transform::getPosition() const
 {
     switch (transform_mode)
     {
-    case ARRANGER_POSITION_SIZE: return position_or_tl;
-    case ARRANGER_ANCHOR_OFFSET: return pixels(calculated_position);
-    default:                     RGK_CHECK(true, "invalid rgk::TransformArranger enum value")
+    case LAYOUT_POSITION_SIZE: return position_or_tl;
+    case LAYOUT_ANCHOR_OFFSET: return pixels(calculated_position);
+    default:                     RGK_CHECK(true, "invalid rgk::TLayout enum value")
     }
     return pixels(0, 0);
 }
@@ -142,32 +142,32 @@ TVec2 Transform::getSize() const
 {
     switch (transform_mode)
     {
-    case ARRANGER_POSITION_SIZE: return size_or_br;
-    case ARRANGER_ANCHOR_OFFSET: return pixels(calculated_size);
-    default:                     RGK_CHECK(true, "invalid rgk::TransformArranger enum value")
+    case LAYOUT_POSITION_SIZE: return size_or_br;
+    case LAYOUT_ANCHOR_OFFSET: return pixels(calculated_size);
+    default:                     RGK_CHECK(true, "invalid rgk::TLayout enum value")
     }
     return pixels(0, 0);
 }
 
-std::pair<TransformAnchor, TVec2> Transform::getTopLeft() const { return { anchor_or_tl, position_or_tl }; }
+std::pair<TAnchor, TVec2> Transform::getTopLeft() const { return { anchor_or_tl, position_or_tl }; }
 
-std::pair<TransformAnchor, TVec2> Transform::getBottomRight() const { return { pivot_or_br, size_or_br }; }
+std::pair<TAnchor, TVec2> Transform::getBottomRight() const { return { pivot_or_br, size_or_br }; }
 
 FVec2 Transform::getEvaluatedPosition() const { return calculated_position; }
 
 FVec2 Transform::getEvaluatedSize() const { return calculated_size; }
 
-void Transform::setAnchor(TransformAnchor anchor)
+void Transform::setAnchor(TAnchor anchor)
 {
-    setArrangeMode(ARRANGER_POSITION_SIZE);
+    setLayoutMode(LAYOUT_POSITION_SIZE);
     if (anchor_or_tl == anchor) return;
     anchor_or_tl = anchor;
     arrange();
 }
 
-void Transform::setPivot(TransformAnchor pivot)
+void Transform::setPivot(TAnchor pivot)
 {
-    setArrangeMode(ARRANGER_POSITION_SIZE);
+    setLayoutMode(LAYOUT_POSITION_SIZE);
     if (pivot_or_br == pivot) return;
     pivot_or_br = pivot;
     arrange();
@@ -175,7 +175,7 @@ void Transform::setPivot(TransformAnchor pivot)
 
 void Transform::setPosition(TVec2 position)
 {
-    setArrangeMode(ARRANGER_POSITION_SIZE);
+    setLayoutMode(LAYOUT_POSITION_SIZE);
     if (evaluateDimension(position_or_tl) == evaluateDimension(position)) return;
     position_or_tl = position;
     arrange();
@@ -183,7 +183,7 @@ void Transform::setPosition(TVec2 position)
 
 void Transform::setSize(TVec2 size)
 {
-    setArrangeMode(ARRANGER_POSITION_SIZE);
+    setLayoutMode(LAYOUT_POSITION_SIZE);
     if (evaluateDimension(size_or_br) == evaluateDimension(size)) return;
     size_or_br = size;
     arrange();
@@ -191,7 +191,7 @@ void Transform::setSize(TVec2 size)
 
 void Transform::translate(TVec2 offset)
 {
-    if (getArrangeMode() != ARRANGER_POSITION_SIZE) return;
+    if (getLayoutMode() != LAYOUT_POSITION_SIZE) return;
     if ((offset.x.value - 0.0f) < 0.00001f && (offset.y.value - 0.0f) < 0.00001f) return;
 
     const FVec2 evaluated = evaluateDimension(position_or_tl) + evaluateDimension(offset);
@@ -204,7 +204,7 @@ void Transform::translate(TVec2 offset)
 
 void Transform::scale(FVec2 factor)
 {
-    if (getArrangeMode() != ARRANGER_POSITION_SIZE) return;
+    if (getLayoutMode() != LAYOUT_POSITION_SIZE) return;
     if ((factor.x - 1.0f) < 0.00001f && (factor.y - 1.0f) < 0.00001f) return;
 
     const FVec2 evaluated = evaluateDimension(size_or_br) * factor;
@@ -215,10 +215,10 @@ void Transform::scale(FVec2 factor)
     arrange();
 }
 
-void Transform::configure(TVec2 position, TVec2 size, TransformAnchor parent_anchor,
-    TransformAnchor self_pivot)
+void Transform::configure(TVec2 position, TVec2 size, TAnchor parent_anchor,
+    TAnchor self_pivot)
 {
-    setArrangeMode(ARRANGER_POSITION_SIZE);
+    setLayoutMode(LAYOUT_POSITION_SIZE);
     position_or_tl = position;
     size_or_br     = size;
     anchor_or_tl   = parent_anchor;
@@ -226,36 +226,36 @@ void Transform::configure(TVec2 position, TVec2 size, TransformAnchor parent_anc
     arrange();
 }
 
-Transform Transform::make(TVec2 position, TVec2 size, TransformAnchor parent_anchor,
-    TransformAnchor self_pivot)
+Transform Transform::make(TVec2 position, TVec2 size, TAnchor parent_anchor,
+    TAnchor self_pivot)
 {
     Transform t;
     t.configure(position, size, parent_anchor, self_pivot);
     return t;
 }
 
-void Transform::setTopLeft(TransformAnchor anchor, TVec2 offset)
+void Transform::setTopLeft(TAnchor anchor, TVec2 offset)
 {
-    setArrangeMode(ARRANGER_ANCHOR_OFFSET);
+    setLayoutMode(LAYOUT_ANCHOR_OFFSET);
     if (anchor_or_tl == anchor && evaluateDimension(position_or_tl) == evaluateDimension(offset)) return;
     anchor_or_tl   = anchor;
     position_or_tl = offset;
     arrange();
 }
 
-void Transform::setBottomRight(TransformAnchor anchor, TVec2 offset)
+void Transform::setBottomRight(TAnchor anchor, TVec2 offset)
 {
-    setArrangeMode(ARRANGER_ANCHOR_OFFSET);
+    setLayoutMode(LAYOUT_ANCHOR_OFFSET);
     if (pivot_or_br == anchor && evaluateDimension(size_or_br) == evaluateDimension(offset)) return;
     pivot_or_br = anchor;
     size_or_br  = offset;
     arrange();
 }
 
-void Transform::configure(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br,
+void Transform::configure(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br,
     TVec2 offset_br)
 {
-    setArrangeMode(ARRANGER_ANCHOR_OFFSET);
+    setLayoutMode(LAYOUT_ANCHOR_OFFSET);
     anchor_or_tl   = anchor_tl;
     position_or_tl = offset_tl;
     pivot_or_br    = anchor_br;
@@ -263,7 +263,7 @@ void Transform::configure(TransformAnchor anchor_tl, TVec2 offset_tl, TransformA
     arrange();
 }
 
-Transform Transform::make(TransformAnchor anchor_tl, TVec2 offset_tl, TransformAnchor anchor_br,
+Transform Transform::make(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br,
     TVec2 offset_br)
 {
     Transform t;
@@ -355,7 +355,7 @@ void Transform::addChild(Widget other)
 void Transform::arrange()
 {
     const FVec2 parent_size = getParentSize();
-    if (transform_mode == ARRANGER_POSITION_SIZE)
+    if (transform_mode == LAYOUT_POSITION_SIZE)
     {
         // basic position and size
         calculated_position = evaluateDimension(position_or_tl);
@@ -373,7 +373,7 @@ void Transform::arrange()
         if (pivot_or_br & 0b1100)
             calculated_position.y -= calculated_size.y * ((pivot_or_br & 0b1000) ? 1.0f : 0.5f);
     }
-    else if (transform_mode == ARRANGER_ANCHOR_OFFSET)
+    else if (transform_mode == LAYOUT_ANCHOR_OFFSET)
     {
         // offsets into temporary variables (tl, br)
         calculated_position = evaluateDimension(position_or_tl);
@@ -416,7 +416,7 @@ FVec2 Transform::evaluateDimension(TVec2 dimension) const
         dimension.y.evaluate(parent_size.y, char_dim.y) };
 }
 
-TVec2 Transform::reverseDimension(FVec2 dim_pixels, TransformUnit unit) const
+TVec2 Transform::reverseDimension(FVec2 dim_pixels, TUnit unit) const
 {
     const FVec2 parent_size = getParentSize();
     const FVec2 char_dim    = chararacter_dimension_temp;

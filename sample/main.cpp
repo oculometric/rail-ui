@@ -18,7 +18,7 @@ int main()
         // c->setIcon(icon_data, 128, 128);
         // c->setRefreshRateLimit(10.0f);
 
-        // rgk::Texture bunny = c->getGraphics()->createTexture();
+        // rgk::GTexture bunny = c->getGraphics()->createTexture();
         // bunny->upload(icon_data, 128, 128);
         // rgk::makeImage(i1, bunny);
 
@@ -27,18 +27,18 @@ int main()
         // rgk::makeText(p3,
         //     "The quick brown fox jumps over the lazy dog!?@#$%^&*()-=_+[];:'\",.<>/?\\|~`1234567890",
         //     { 0, 0, 0, 1 },
-        //     rgk::TextFormat{ 16.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_WRAP | rgk::TEXT_FLAGS_ITALIC },
+        //     rgk::GTextFormat{ 16.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAG_WRAP | rgk::TEXT_FLAG_ITALIC },
         //     c->getGraphics()->getDefaultFontAtlas());
 
         // rgk::makeText(p4, "Hello, World!\n\nthis is the RGK toolkit\nmade by cassette <3",
         //     { 1.0f, 0.6f, 0.0f, 1.0f }, { 0.008f, 0.016f, 0.078f, 1.0f },
-        //     rgk::TextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAGS_UNDERLINE, 0.0f, 0.0f },
+        //     rgk::GTextFormat{ 32.0f, rgk::ALIGN_CENTER, rgk::TEXT_FLAG_UNDERLINE, 0.0f, 0.0f },
         //     c->getGraphics()->getDefaultFontAtlas());
 
         bool complexity_view = false;
         bool pixel_perfect   = false;
 
-        rgk::Shortcut s = c->getInput()->createShortcut();
+        rgk::IShortcut s = c->getInput()->createShortcut();
         s->configure('Q', rgk::MODIFIER_CTRL | rgk::MODIFIER_SHIFT,
             [&]()
             {
@@ -46,11 +46,11 @@ int main()
                 c->requestClose();
             });
 
-        rgk::Shortcut s2 = c->getInput()->createShortcut();
+        rgk::IShortcut s2 = c->getInput()->createShortcut();
         s->configure('d', rgk::MODIFIER_ALT,
             [&]() { c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view); });
 
-        rgk::Shortcut s3 = c->getInput()->createShortcut();
+        rgk::IShortcut s3 = c->getInput()->createShortcut();
         s3->configure('P', rgk::MODIFIER_ALT,
             [&]() { c->getGraphics()->setEnablePixelPerfect(pixel_perfect = !pixel_perfect); });
 
@@ -93,14 +93,14 @@ int main()
         b2->getTransform() = rgk::Transform::make(rgk::pixels(0, 0),
             { rgk::percent(50.0f), rgk::chars(10) }, rgk::ANCHOR_BOTTOM_CENTER, rgk::ANCHOR_BOTTOM_CENTER);
 
-        rgk::Shortcut s4 = c->getInput()->createShortcut();
+        rgk::IShortcut s4 = c->getInput()->createShortcut();
         bool a           = true;
         bool b           = true;
         bool cc          = true;
         s4->configure('A', rgk::MODIFIER_NONE, [&]() { panel->setEnabled(a = !a); });
-        rgk::Shortcut s5 = c->getInput()->createShortcut();
+        rgk::IShortcut s5 = c->getInput()->createShortcut();
         s5->configure('B', rgk::MODIFIER_NONE, [&]() { b3->setEnabled(b = !b); });
-        rgk::Shortcut s6 = c->getInput()->createShortcut();
+        rgk::IShortcut s6 = c->getInput()->createShortcut();
         s6->configure('C', rgk::MODIFIER_NONE, [&]() { panel->getParent()->setEnabled(cc = !cc); });
 
         // auto fake  = c->createWidget<float>();

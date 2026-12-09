@@ -63,34 +63,34 @@ void Graphics_t::setEnablePixelPerfect(bool enable_pixel_perfect)
     global_requires_rebuild = true;
 }
 
-Primitive Graphics_t::createPrimitive()
+GPrimitive Graphics_t::createPrimitive()
 {
-    Primitive prim = std::shared_ptr<Primitive_t>(new Primitive_t(weak_self));
+    GPrimitive prim = std::shared_ptr<GPrimitive_t>(new GPrimitive_t(weak_self));
     allocated_primitives.push_back(prim);
     return prim;
 }
 
-Texture Graphics_t::createTexture()
+GTexture Graphics_t::createTexture()
 {
-    Texture t = std::shared_ptr<Texture_t>(new Texture_t());
+    GTexture t = std::shared_ptr<GTexture_t>(new GTexture_t());
 #if RGK_VULKAN_BACKEND
     t->owner = weak_self;
 #endif
     return t;
 }
 
-QuadMesh Graphics_t::createMesh()
+GMesh Graphics_t::createMesh()
 {
-    QuadMesh m = std::shared_ptr<QuadMesh_t>(new QuadMesh_t());
+    GMesh m = std::shared_ptr<GMesh_t>(new GMesh_t());
 #if RGK_VULKAN_BACKEND
     m->owner = weak_self;
 #endif
     return m;
 }
 
-Texture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
+GTexture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
 
-GridAtlas Graphics_t::getDefaultFontAtlas() const
+GAtlasGrid Graphics_t::getDefaultFontAtlas() const
 {
     return {
         { default_font_atlas,  0 },
@@ -100,9 +100,9 @@ GridAtlas Graphics_t::getDefaultFontAtlas() const
     };
 }
 
-Texture Graphics_t::getDefaultIconAtlas() const { return default_icon_atlas; }
+GTexture Graphics_t::getDefaultIconAtlas() const { return default_icon_atlas; }
 
-Texture Graphics_t::getBlendTexture() const { return blend_texture; }
+GTexture Graphics_t::getBlendTexture() const { return blend_texture; }
 
 void Graphics_t::render()
 {
@@ -136,8 +136,8 @@ void Graphics_t::render()
         minimum_order_modified_index = allocated_primitives.size();
         for (const auto& prim : allocated_primitives)
         {
-            RGK_CHECK(prim.expired(), "rgk::Primitive is invalid at draw time, this should never happen")
-            if (prim.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_ORDER)
+            RGK_CHECK(prim.expired(), "rgk::GPrimitive is invalid at draw time, this should never happen")
+            if (prim.lock()->getModificationFlags() & DIRTY_STATE_REORDERED)
             {
                 minimum_order_modified_index = std::min(minimum_order_modified_index, current_index);
                 minimum_order_modified_index =
@@ -151,7 +151,7 @@ void Graphics_t::render()
     // now sort ONLY the range from the first order-modified primitive up to the end of the list, so that
     // primitives before the ones whos order has changed are unaffected
     std::sort(allocated_primitives.begin() + static_cast<long>(minimum_order_modified_index),
-        allocated_primitives.end(), [](std::weak_ptr<Primitive_t> a, std::weak_ptr<Primitive_t> b) -> bool
+        allocated_primitives.end(), [](std::weak_ptr<GPrimitive_t> a, std::weak_ptr<GPrimitive_t> b) -> bool
         { return (a.lock()->ordering_index < b.lock()->ordering_index); });
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_PRIMITIVE_SORTING, true);
@@ -164,20 +164,20 @@ void Graphics_t::render()
     size_t total_quads         = 0;
     size_t first_modified_prim = 0;
     current_index              = 0;
-    for (std::weak_ptr<Primitive_t> p : allocated_primitives)
+    for (std::weak_ptr<GPrimitive_t> p : allocated_primitives)
     {
-        Texture t;
+        GTexture t;
         size_t quads = p.lock()->generateGeometry(t, nullptr, 0, false);
         if (!global_rebuild)
         {
-            if ((p.lock()->getModificationFlags() & PRIMITIVE_MODIFIED_QUAD_COUNT) &&
+            if ((p.lock()->getModificationFlags() & DIRTY_STATE_COUNT_CHANGED) &&
                 current_index <= minimum_order_modified_index)
             {
                 minimum_order_modified_index = current_index;
                 buffer_needs_upload          = true;
             }
             if ((p.lock()->getModificationFlags() &
-                    (PRIMITIVE_MODIFIED_IN_PLACE | PRIMITIVE_MODIFIED_QUAD_COUNT)) &&
+                    (DIRTY_STATE_MODIFIED | DIRTY_STATE_COUNT_CHANGED)) &&
                 current_index <= first_modified_prim)
             {
                 first_modified_prim = current_index;
@@ -194,7 +194,7 @@ void Graphics_t::render()
     // buffered quads are going to get trashed). other parts of the buffer before this are preserved
     struct DrawInstruction
     {
-        Texture texture;
+        GTexture texture;
         uint32_t quad_start = 0;
         uint32_t quad_count = 0;
         bool is_opaque      = true;
@@ -204,8 +204,8 @@ void Graphics_t::render()
     float z           = 0.0f;
     for (size_t i = 0; i < allocated_primitives.size(); ++i)
     {
-        Texture texture = colour_test_texture;
-        Primitive prim  = allocated_primitives[i].lock();
+        GTexture texture = colour_test_texture;
+        GPrimitive prim  = allocated_primitives[i].lock();
         const FVec2 primitive_bounds_min =
             (prim->transform_pointer ? (*prim->transform_pointer) : FVec2{ 0, 0 }) + prim->data.position;
         const FVec2 primitive_bounds_size = prim->data.size;
@@ -215,7 +215,7 @@ void Graphics_t::render()
 
         size_t quad_count;
         if (global_rebuild ||
-            ((prim->getModificationFlags() & PRIMITIVE_MODIFIED_IN_PLACE) && intersection_test) ||
+            ((prim->getModificationFlags() & DIRTY_STATE_MODIFIED) && intersection_test) ||
             i >= minimum_order_modified_index)
         {
             // if the primitive is modified and onscreen, OR it is required to refresh geometry due to
@@ -226,7 +226,7 @@ void Graphics_t::render()
                 prim->generateGeometry(texture, geometry.data() + (quad_start * 4), z, pixel_perfect);
             owner.lock()->getMetrics()->counter(METRIC_COUNT_PRIMITIVES_RENDERED);
         }
-        else if (prim->getModificationFlags() & PRIMITIVE_MODIFIED_IN_PLACE)
+        else if (prim->getModificationFlags() & DIRTY_STATE_MODIFIED)
         {
             // if the primitive was only modified in place, but isn't onscreen, then we just keep its
             // modified-in-place flag set, and update it whenever it comes onscreen next
@@ -817,26 +817,26 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     VkVertexInputBindingDescription binding_description{};
     binding_description.binding                            = 0;
     binding_description.inputRate                          = VK_VERTEX_INPUT_RATE_VERTEX;
-    binding_description.stride                             = sizeof(Vertex);
+    binding_description.stride                             = sizeof(GVertex);
     vertex_input_create_info.vertexBindingDescriptionCount = 1;
     vertex_input_create_info.pVertexBindingDescriptions    = &binding_description;
     std::array<VkVertexInputAttributeDescription, 4> attribute_descriptions;
     attribute_descriptions[0].binding  = 0;
     attribute_descriptions[0].location = 0;
     attribute_descriptions[0].format   = VK_FORMAT_R32G32B32A32_SFLOAT;
-    attribute_descriptions[0].offset   = offsetof(Vertex, position_and_flags);
+    attribute_descriptions[0].offset   = offsetof(GVertex, position_and_flags);
     attribute_descriptions[1].binding  = 0;
     attribute_descriptions[1].location = 1;
     attribute_descriptions[1].format   = VK_FORMAT_R32G32B32A32_SFLOAT;
-    attribute_descriptions[1].offset   = offsetof(Vertex, colour_foreground);
+    attribute_descriptions[1].offset   = offsetof(GVertex, colour_foreground);
     attribute_descriptions[2].binding  = 0;
     attribute_descriptions[2].location = 2;
     attribute_descriptions[2].format   = VK_FORMAT_R32G32B32A32_SFLOAT;
-    attribute_descriptions[2].offset   = offsetof(Vertex, colour_background);
+    attribute_descriptions[2].offset   = offsetof(GVertex, colour_background);
     attribute_descriptions[3].binding  = 0;
     attribute_descriptions[3].location = 3;
     attribute_descriptions[3].format   = VK_FORMAT_R32G32B32A32_SFLOAT;
-    attribute_descriptions[3].offset   = offsetof(Vertex, uv_and_size);
+    attribute_descriptions[3].offset   = offsetof(GVertex, uv_and_size);
     vertex_input_create_info.vertexAttributeDescriptionCount =
         static_cast<uint32_t>(attribute_descriptions.size());
     vertex_input_create_info.pVertexAttributeDescriptions = attribute_descriptions.data();

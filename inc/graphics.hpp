@@ -16,11 +16,11 @@ namespace rgk
  */
 
 /**
- * @brief enumerates possible operation flags for `Texture_t` objects
+ * @brief enumerates possible operation flags for `GTexture_t` objects
  *
  * behaves as a series of bitflags for interpolation, sampler, and blending modes.
  */
-enum TextureFlags : uint8_t
+enum GTextureMode : uint8_t
 {
     TEXTURE_INTERPOLATION_PIXEL  = 0b000, ///< nearest/pixel interpolation
     TEXTURE_INTERPOLATION_LINEAR = 0b001, ///< linear interpolation
@@ -28,26 +28,26 @@ enum TextureFlags : uint8_t
     TEXTURE_SAMPLER_REPEATING    = 0b010, ///< sampled UVs repeat in both dimensions
     TEXTURE_BLENDING_OPAQUE      = 0b000, ///< texture is alpha-dithered during primitive blending
     TEXTURE_BLENDING_TRANSLUCENT = 0b100, ///< texture is alpha-blended during primitive blending
-    TEXTURE_FLAGS_DEFAULT        =        ///< default texture flag configuration
+    TEXTURE_DEFAULT_CONFIG       =        ///< default texture flag configuration
         TEXTURE_INTERPOLATION_PIXEL |
         TEXTURE_SAMPLER_CLAMPED | TEXTURE_BLENDING_TRANSLUCENT
 };
 
 ///< @cond
-inline TextureFlags operator|(TextureFlags a, TextureFlags b)
-{ return static_cast<TextureFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
-inline TextureFlags operator&(TextureFlags a, TextureFlags b)
-{ return static_cast<TextureFlags>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
+inline GTextureMode operator|(GTextureMode a, GTextureMode b)
+{ return static_cast<GTextureMode>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+inline GTextureMode operator&(GTextureMode a, GTextureMode b)
+{ return static_cast<GTextureMode>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
 ///< @endcond
 
 /**
  * @brief describes a texture object which can be used for rendering
  *
  * should always be handled via a smart pointer. constructed by calling `Graphics_t::createTexture`. data
- * should then be uploaded using `Texture_t::upload`. rendering behaviour can be configured using
- * `Texture_t::setFlags`.
+ * should then be uploaded using `GTexture_t::upload`. rendering behaviour can be configured using
+ * `GTexture_t::setFlags`.
  */
-class Texture_t final
+class GTexture_t final
 {
     friend class Graphics_t;
 
@@ -61,14 +61,14 @@ private:
 #else
     APIObject texture = 0; ///< API-specific texture object
 #endif
-    IVec2 size           = { 1, 1 };              ///< size of the texture in pixels
-    uint32_t layer_count = 1;                     ///< number of texture layers
-    TextureFlags flags   = TEXTURE_FLAGS_DEFAULT; ///< interpolation, sampling, transparency behaviour
+    IVec2 size           = { 1, 1 };               ///< size of the texture in pixels
+    uint32_t layer_count = 1;                      ///< number of texture layers
+    GTextureMode flags   = TEXTURE_DEFAULT_CONFIG; ///< interpolation, sampling, transparency behaviour
 
 public:
-    Texture_t& operator=(const Texture_t&) = delete;
-    Texture_t(const Texture_t&)            = delete;
-    ~Texture_t();
+    GTexture_t& operator=(const GTexture_t&) = delete;
+    GTexture_t(const GTexture_t&)            = delete;
+    ~GTexture_t();
 
     /**
      * @brief queries the current size of the texture
@@ -112,13 +112,13 @@ public:
      *
      * @param config combination of behaviour flags
      */
-    void setFlags(TextureFlags config);
+    void setFlags(GTextureMode config);
     /**
      * @brief queries the current texture rendering configuration
      *
      * @returns bitflags describing rendering behaviour
      */
-    TextureFlags getFlags() const;
+    GTextureMode getFlags() const;
     /**
      * @brief sets interpolation mode of the texture
      *
@@ -154,7 +154,7 @@ public:
 #endif
 
 private:
-    Texture_t();
+    GTexture_t();
 
 #if RGK_VULKAN_BACKEND
     void createImage();
@@ -169,7 +169,7 @@ private:
  *
  * currently all meshes are required to use the same vertex layout.
  */
-struct Vertex final
+struct GVertex final
 {
 public:
     FVec4 position_and_flags; ///< XY -> position; Z -> vertical order; W -> uint-to-float encoded bitflags
@@ -182,9 +182,9 @@ public:
  * @brief describes a renderable mesh object
  *
  * should always be handled via a smart pointer. constructed by calling `Graphics_t::createMesh`. currently
- * only used internally. vertex data format follows the structure of `Vertex`.
+ * only used internally. vertex data format follows the structure of `GVertex`.
  */
-class QuadMesh_t final
+class GMesh_t final
 {
     friend class Graphics_t;
 
@@ -205,9 +205,9 @@ private:
     int index_count; ///< number of indices stored in the index buffer
 
 public:
-    QuadMesh_t& operator=(const QuadMesh_t&) = delete;
-    QuadMesh_t(const QuadMesh_t&)            = delete;
-    ~QuadMesh_t();
+    GMesh_t& operator=(const GMesh_t&) = delete;
+    GMesh_t(const GMesh_t&)            = delete;
+    ~GMesh_t();
 
     /**
      * @brief uploads new mesh data to the GPU
@@ -223,7 +223,7 @@ public:
      *
      * @param vertices_as_quads array of quads, each expressed as four vertices
      */
-    void upload(const std::vector<Vertex>& vertices_as_quads);
+    void upload(const std::vector<GVertex>& vertices_as_quads);
 
 #if !RGK_VULKAN_BACKEND
     /**
@@ -239,7 +239,7 @@ public:
 #endif
 
 private:
-    QuadMesh_t();
+    GMesh_t();
 
 #if RGK_VULKAN_BACKEND
     void createBuffers();
@@ -247,17 +247,17 @@ private:
 };
 
 /**
- * @brief enumerates modification types for `Primitive_t` objects
+ * @brief enumerates modification types for `GPrimitive_t` objects
  *
  * different modification flags are used to indicate the severity of modification applied to the primitive,
  * and thus the amount of effort spent to update its mesh data can be minimised.
  */
-enum PrimitiveModifyFlags : uint8_t
+enum GDirtyState : uint8_t
 {
-    PRIMITIVE_UNMODIFIED          = 0b000, ///< the primitive has not been modified at all
-    PRIMITIVE_MODIFIED_IN_PLACE   = 0b001, ///< geometry was modified, but quad count has not changed
-    PRIMITIVE_MODIFIED_QUAD_COUNT = 0b010, ///< quad count changed, more/less space may need to be allocated
-    PRIMITIVE_MODIFIED_ORDER      = 0b100  ///< the draw order of primitives has changed
+    DIRTY_STATE_UNMODIFIED    = 0b000, ///< the primitive has not been modified at all
+    DIRTY_STATE_MODIFIED      = 0b001, ///< geometry was modified, but quad count has not changed
+    DIRTY_STATE_COUNT_CHANGED = 0b010, ///< quad count changed, more/less space may need to be allocated
+    DIRTY_STATE_REORDERED     = 0b100  ///< the draw order of primitives has changed
 };
 
 /**
@@ -266,21 +266,21 @@ enum PrimitiveModifyFlags : uint8_t
  * a border being enabled means that it is shown, otherwise the border on that size is ignored and filled
  * with material from the middle texture slice.
  */
-enum BorderFlags : uint8_t
+enum GBorder : uint8_t
 {
-    BORDERS_ALL        = 0b1111, ///< all borders visible
-    BORDERS_NONE       = 0b0000, ///< center texture slice used for the whole quad
-    BORDERS_TOP        = 0b0001, ///< only the top border
-    BORDERS_BOTTOM     = 0b0010, ///< only the bottom border
-    BORDERS_HORIZONTAL = 0b0011, ///< only top and bottom borders
-    BORDERS_LEFT       = 0b0100, ///< only the left border
-    BORDERS_RIGHT      = 0b1000, ///< only the right border
-    BORDERS_VERTICAL   = 0b1100, ///< only left and right borders
+    BORDER_ALL        = 0b1111, ///< all borders visible
+    BORDER_NONE       = 0b0000, ///< center texture slice used for the whole quad
+    BORDER_TOP        = 0b0001, ///< only the top border
+    BORDER_BOTTOM     = 0b0010, ///< only the bottom border
+    BORDER_HORIZONTAL = 0b0011, ///< only top and bottom borders
+    BORDER_LEFT       = 0b0100, ///< only the left border
+    BORDER_RIGHT      = 0b1000, ///< only the right border
+    BORDER_VERTICAL   = 0b1100, ///< only left and right borders
 };
 
 ///< @cond
-inline BorderFlags operator|(BorderFlags a, BorderFlags b)
-{ return static_cast<BorderFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+inline GBorder operator|(GBorder a, GBorder b)
+{ return static_cast<GBorder>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
 ///< @endcond
 
 /**
@@ -289,7 +289,7 @@ inline BorderFlags operator|(BorderFlags a, BorderFlags b)
  * alignment is performed per-line when multiple lines are present. calculated alignment offset is snapped
  * to the nearest whole pixel.
  */
-enum Align : uint8_t
+enum GAlign : uint8_t
 {
     ALIGN_LEFT,   ///< align the left-most character to the left side of the bounding box
     ALIGN_CENTER, ///< align the center of the line to the center of the bounding box
@@ -299,31 +299,31 @@ enum Align : uint8_t
 /**
  * @brief enumerates bitflag formatting options for text
  */
-enum TextFlags : uint8_t
+enum GTextFlag : uint8_t
 {
-    TEXT_FLAGS_NONE          = 0,        ///< no special formatting
-    TEXT_FLAGS_ITALIC        = (1 << 0), ///< apply a skew effect to characters
-    TEXT_FLAGS_UNDERLINE     = (1 << 1), ///< show a horizontal line below each character
-    TEXT_FLAGS_STRIKETHROUGH = (1 << 2), ///< show a horizontal line through the center of each character
-    TEXT_FLAGS_BOLD          = (1 << 3), ///< use the bold text atlas
-    TEXT_FLAGS_WRAP          = (1 << 4), ///< wrap text horizontally according to the primitive width
+    TEXT_FLAG_NONE          = 0,        ///< no special formatting
+    TEXT_FLAG_ITALIC        = (1 << 0), ///< apply a skew effect to characters
+    TEXT_FLAG_UNDERLINE     = (1 << 1), ///< show a horizontal line below each character
+    TEXT_FLAG_STRIKETHROUGH = (1 << 2), ///< show a horizontal line through the center of each character
+    TEXT_FLAG_BOLD          = (1 << 3), ///< use the bold text atlas
+    TEXT_FLAG_WRAP          = (1 << 4), ///< wrap text horizontally according to the primitive width
 };
 
 ///< @cond
-inline TextFlags operator|(TextFlags a, TextFlags b)
-{ return static_cast<TextFlags>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+inline GTextFlag operator|(GTextFlag a, GTextFlag b)
+{ return static_cast<GTextFlag>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
 ///< @endcond
 
 /**
  * @brief describes formatting configuration for text
  */
-struct TextFormat final
+struct GTextFormat final
 {
-    float font_size    = 16.0f;           ///< character height in pixels
-    Align align        = ALIGN_LEFT;      ///< per-line horizontal alignment
-    TextFlags flags    = TEXT_FLAGS_NONE; ///< additional formatting options
-    float char_spacing = 1.0f;            ///< horizontal spacing between characters in pixels
-    float line_spacing = 1.0f;            ///< vertical spacing between lines in pixels
+    float font_size    = 16.0f;          ///< character height in pixels
+    GAlign align       = ALIGN_LEFT;     ///< per-line horizontal alignment
+    GTextFlag flags    = TEXT_FLAG_NONE; ///< additional formatting options
+    float char_spacing = 1.0f;           ///< horizontal spacing between characters in pixels
+    float line_spacing = 1.0f;           ///< vertical spacing between lines in pixels
 };
 
 /**
@@ -331,7 +331,7 @@ struct TextFormat final
  */
 struct SimpleAtlas final
 {
-    Texture texture;         ///< texture to be bound during rendering
+    GTexture texture;        ///< texture to be bound during rendering
     uint16_t base_layer = 0; ///< base layer index of the atlas within the texture
 };
 
@@ -347,7 +347,7 @@ struct SimpleAtlas final
  * - element size of 8x16
  * - element offset of 1x1
  */
-struct GridAtlas final
+struct GAtlasGrid final
 {
     SimpleAtlas texture;                  ///< base atlas descriptor
     IVec2 grid_pitch     = IVec2{ 0, 0 }; ///< offset from the top-left of one element to the next
@@ -361,7 +361,7 @@ struct GridAtlas final
  * allows custom arrangement (by size and position) of numbered rectangular segments within the texture.
  * useful for more complex atlassing tasks such as using icons of different sizes.
  */
-struct CustomAtlas final
+struct GAtlasFreeform final
 {
     SimpleAtlas texture;                        ///< base atlas descriptor
     IVec2 element_padding = IVec2{ 0, 0 };      ///< padding of elements within their rects (total)
@@ -369,13 +369,13 @@ struct CustomAtlas final
 };
 
 /**
- * @brief stores generator parameter data for `Primitive_t`
+ * @brief stores generator parameter data for `GPrimitive_t`
  *
  * contains some generator-specific parameters, which although it might look jank, reduces the amount of
  * work we have to do in regard to re-generating primitives significantly (and allows me to eliminate
  * lambdas from the basic types and avoid needless allocation).
  */
-struct PrimitiveData final
+struct GDrawData final
 {
 public:
     FVec2 position         = { 0, 0 };       ///< desired base position of the primitive
@@ -387,13 +387,13 @@ private:
     union
     {
         SimpleAtlas texture;
-        GridAtlas grid_atlas;
-        CustomAtlas custom_atlas;
+        GAtlasGrid grid_atlas;
+        GAtlasFreeform custom_atlas;
     };
     union
     {
-        BorderFlags border_flags;
-        TextFormat text_format;
+        GBorder border_flags;
+        GTextFormat text_format;
     };
     union
     {
@@ -405,21 +405,21 @@ private:
     bool using_text     = false;
 
 public:
-    PrimitiveData();
-    PrimitiveData& operator=(const PrimitiveData&) = delete;
-    PrimitiveData(const PrimitiveData&)            = delete;
-    ~PrimitiveData();
+    GDrawData();
+    GDrawData& operator=(const GDrawData&) = delete;
+    GDrawData(const GDrawData&)            = delete;
+    ~GDrawData();
 
     SimpleAtlas& getSimpleAtlas();
     SimpleAtlas getSimpleAtlas() const;
-    GridAtlas& getGridAtlas();
-    GridAtlas getGridAtlas() const;
-    CustomAtlas& getCustomAtlas();
-    CustomAtlas getCustomAtlas() const;
-    BorderFlags& getBorderFlags();
-    BorderFlags getBorderFlags() const;
-    TextFormat& getTextFormat();
-    TextFormat getTextFormat() const;
+    GAtlasGrid& getGridAtlas();
+    GAtlasGrid getGridAtlas() const;
+    GAtlasFreeform& getCustomAtlas();
+    GAtlasFreeform getCustomAtlas() const;
+    GBorder& getBorderFlags();
+    GBorder getBorderFlags() const;
+    GTextFormat& getTextFormat();
+    GTextFormat getTextFormat() const;
     uint16_t& getIconIndex();
     uint16_t getIconIndex() const;
     float& getLineThickness();
@@ -427,7 +427,7 @@ public:
     std::string& getText();
     std::string getText() const;
 
-    Texture getTexture() const;
+    GTexture getTexture() const;
 };
 
 /**
@@ -438,7 +438,7 @@ public:
  * geometry via the generator function. clipping, visibility, and transformations are handled automatically.
  * `Widget_t` types should allocate and configure primitives in order to contribute things to the screen.
  */
-class Primitive_t final
+class GPrimitive_t final
 {
     friend class Graphics_t;
 
@@ -462,7 +462,7 @@ public:
      * including applying the position and size (from parameter 2)
      * @endcode
      */
-    using GeometryGenerator = size_t (*)(Vertex*, const PrimitiveData&);
+    using GeometryGenerator = size_t (*)(GVertex*, const GDrawData&);
 
 private:
     std::weak_ptr<Graphics_t> owner;          ///< graphics context which owns this primitive
@@ -472,19 +472,19 @@ private:
     FVec2 clip_end        = { 1e10, 1e10 };   ///< clipping box bottom-right
     GeometryGenerator geometry_generator;     ///< generator function for creating renderable geometry
 
-    PrimitiveModifyFlags modifications = PRIMITIVE_MODIFIED_ORDER; ///< modification flags
-    size_t last_known_quad_count       = 0;        ///< used to track when the quad count changes
-    FVec2 last_known_offset            = { 0, 0 }; ///< used to track when the transform value changes
+    GDirtyState modifications    = DIRTY_STATE_REORDERED; ///< modification flags
+    size_t last_known_quad_count = 0;                     ///< used to track when the quad count changes
+    FVec2 last_known_offset      = { 0, 0 }; ///< used to track when the transform value changes
 
     const FVec2* transform_pointer = nullptr; ///< pointer to a vec2 offset which will be used as the
                                               ///< world-space offset of the primitive's owner when
                                               ///< generating geometry; if `nullptr` this is ignored
-    PrimitiveData data;                       ///< primitive graphical configuration data
+    GDrawData data;                           ///< primitive graphical configuration data
 
 public:
-    Primitive_t& operator=(const Primitive_t&) = delete;
-    Primitive_t(const Primitive_t&)            = delete;
-    ~Primitive_t();
+    GPrimitive_t& operator=(const GPrimitive_t&) = delete;
+    GPrimitive_t(const GPrimitive_t&)            = delete;
+    ~GPrimitive_t();
 
     /**
      * @brief updates the `visible` state of the primitive
@@ -528,8 +528,9 @@ public:
     /**
      * @brief specifies a function which will generate geometry for the primitive
      *
-     * see `Primitive_t::GeometryGenerator` documentation for a detailed description of usage and behaviour.
-     * the generator will only be called when needed, and determining this is handled by the primitive.
+     * see `GPrimitive_t::GeometryGenerator` documentation for a detailed description of usage and
+     * behaviour. the generator will only be called when needed, and determining this is handled by the
+     * primitive.
      *
      * @param generator lambda or function pointer which will be called to generate geometry
      */
@@ -560,7 +561,7 @@ public:
      *
      * @returns bitflags describing how the primitive has been modified since the last reset
      */
-    PrimitiveModifyFlags getModificationFlags() const;
+    GDirtyState getModificationFlags() const;
 
     void setPosition(FVec2 local_position_pixels);
     void setSize(FVec2 size_pixels);
@@ -569,18 +570,18 @@ public:
     void setBlend(FVec4 high_colour, FVec4 low_colour);
 
     ///< @cond
-    void makeSlicebox(BorderFlags borders, const SimpleAtlas& atlas);
-    void makeSlicebox(FVec4 high_colour, FVec4 low_colour, BorderFlags borders, const SimpleAtlas& atlas);
-    void makeText(const std::string& text, const TextFormat& format, const GridAtlas& atlas);
-    void makeText(FVec4 foreground, FVec4 background, const std::string& text, const TextFormat& format,
-        const GridAtlas& atlas);
-    void makeText(const std::string& text, const TextFormat& format, const CustomAtlas& atlas);
-    void makeText(FVec4 foreground, FVec4 background, const std::string& text, const TextFormat& format,
-        const CustomAtlas& atlas);
-    void makeIcon(uint16_t icon_index, const GridAtlas& atlas);
-    void makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const GridAtlas& atlas);
-    void makeIcon(uint16_t icon_index, const CustomAtlas& atlas);
-    void makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const CustomAtlas& atlas);
+    void makeSlicebox(GBorder borders, const SimpleAtlas& atlas);
+    void makeSlicebox(FVec4 high_colour, FVec4 low_colour, GBorder borders, const SimpleAtlas& atlas);
+    void makeText(const std::string& text, const GTextFormat& format, const GAtlasGrid& atlas);
+    void makeText(FVec4 foreground, FVec4 background, const std::string& text, const GTextFormat& format,
+        const GAtlasGrid& atlas);
+    void makeText(const std::string& text, const GTextFormat& format, const GAtlasFreeform& atlas);
+    void makeText(FVec4 foreground, FVec4 background, const std::string& text, const GTextFormat& format,
+        const GAtlasFreeform& atlas);
+    void makeIcon(uint16_t icon_index, const GAtlasGrid& atlas);
+    void makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const GAtlasGrid& atlas);
+    void makeIcon(uint16_t icon_index, const GAtlasFreeform& atlas);
+    void makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const GAtlasFreeform& atlas);
     void makeLine(float thickness);
     void makeLine(FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness);
     void makeImage(const SimpleAtlas& texture);
@@ -588,7 +589,7 @@ public:
     ///< @endcond
 
 private:
-    Primitive_t(std::weak_ptr<Graphics_t> context);
+    GPrimitive_t(std::weak_ptr<Graphics_t> context);
 
     /**
      * @brief queries quad count and populates a vertex buffer
@@ -607,7 +608,7 @@ private:
      * rendering
      * @returns number of quads which the primitive intends to generate
      */
-    size_t generateGeometry(Texture& texture, Vertex* buffer, float z, bool snap);
+    size_t generateGeometry(GTexture& texture, GVertex* buffer, float z, bool snap);
     /**
      * @brief flags the primitive as being modified in place
      *
@@ -650,7 +651,7 @@ private:
 class Graphics_t final
 {
     friend class Context_t;
-    friend class Primitive_t;
+    friend class GPrimitive_t;
 
 private:
     std::weak_ptr<Graphics_t> weak_self;       ///< self reference so primitives can know who we are
@@ -689,21 +690,21 @@ private:
     APIObject unified_shader = 0; ///< API object for the everything-shader
     APIObject query_id       = 0; ///< used for querying GPU times
 #endif
-    Texture colour_test_texture;       ///< a simple texture used when nothing is bound
-    QuadMesh mesh;                     ///< primitive geometry is uploaded to this
-    std::vector<Vertex> geometry;      ///< backing array of primitive geometry
-    size_t primitive_index_marker = 0; ///< index used for `Primitive_t::commitOrdering`
-    std::vector<std::weak_ptr<Primitive_t>> allocated_primitives; ///< all primitives owned by this
-                                                                  ///< graphics context; primitives remove
-                                                                  ///< themselves when deallocated
+    GTexture colour_test_texture;      ///< a simple texture used when nothing is bound
+    GMesh mesh;                        ///< primitive geometry is uploaded to this
+    std::vector<GVertex> geometry;     ///< backing array of primitive geometry
+    size_t primitive_index_marker = 0; ///< index used for `GPrimitive_t::commitOrdering`
+    std::vector<std::weak_ptr<GPrimitive_t>> allocated_primitives; ///< all primitives owned by this
+                                                                   ///< graphics context; primitives remove
+                                                                   ///< themselves when deallocated
     bool debug_complexity        = false; ///< if `true`, overdraw view will be shown instead of UI textures
     bool pixel_perfect           = true;  ///< if `true` all geometry will be snapped to pixels
     bool global_requires_rebuild = true;  ///< flag for forcing a full rebuild of geometry
 
-    Texture default_slice_atlas; ///< default texture used for slicebox rendering
-    Texture default_font_atlas;  ///< default texture used for text rendering
-    Texture default_icon_atlas;  ///< TODO: default texture used for icon rendering
-    Texture blend_texture;       ///< simple texture with alpha blending for testing
+    GTexture default_slice_atlas; ///< default texture used for slicebox rendering
+    GTexture default_font_atlas;  ///< default texture used for text rendering
+    GTexture default_icon_atlas;  ///< TODO: default texture used for icon rendering
+    GTexture blend_texture;       ///< simple texture with alpha blending for testing
 
 public:
     Graphics_t& operator=(const Graphics_t&) = delete;
@@ -726,7 +727,7 @@ public:
      */
     void setShowComplexityView(bool show_complexity_view);
     /**
-     * @brief toggles whether `Primitive_t` geometry is locked to whole-number pixel co-ordinates
+     * @brief toggles whether `GPrimitive_t` geometry is locked to whole-number pixel co-ordinates
      *
      * this snapping is performed internally during geometry generation. this option should be enabled if
      * your UI is using pixel-art style textures, pixel interpolation, or otherwise requires pixel-perfect
@@ -737,28 +738,28 @@ public:
     void setEnablePixelPerfect(bool enable_pixel_perfect);
 
     /**
-     * @brief initialises a new `Primitive_t` owned by this graphical context
+     * @brief initialises a new `GPrimitive_t` owned by this graphical context
      *
-     * allocated primitives will always be rendered, and always by this graphical context. `Texture_t`s used
-     * by primitives **must** belong to the same graphical context. `Primitive_t`s must also be allocated
-     * within the graphical context owned by the same `Context_t` they belong to. otherwise bad things may
-     * happen.
+     * allocated primitives will always be rendered, and always by this graphical context. `GTexture_t`s
+     * used by primitives **must** belong to the same graphical context. `GPrimitive_t`s must also be
+     * allocated within the graphical context owned by the same `Context_t` they belong to. otherwise bad
+     * things may happen.
      *
      * @returns newly created blank primitive
      */
-    Primitive createPrimitive();
+    GPrimitive createPrimitive();
     /**
-     * @brief initialises a new `Texture_t` owned by this graphical context
+     * @brief initialises a new `GTexture_t` owned by this graphical context
      *
      * @returns newly created empty texture
      */
-    Texture createTexture();
+    GTexture createTexture();
     /**
      * @brief initialises a new `Mesh_t` owned by this graphical context
      *
      * @returns newly created empty mesh
      */
-    QuadMesh createMesh();
+    GMesh createMesh();
 
     /**
      * @brief retrieves the default texture atlas for rendering sliceboxes
@@ -767,7 +768,7 @@ public:
      *
      * @returns texture consisting of four layers, with various types of 9-slice pattern
      */
-    Texture getDefaultSliceAtlas() const;
+    GTexture getDefaultSliceAtlas() const;
     /**
      * @brief retrieves the default font atlas for rendering text
      *
@@ -775,7 +776,7 @@ public:
      *
      * @returns grid atlas which can be used for text rendering by primitives
      */
-    GridAtlas getDefaultFontAtlas() const;
+    GAtlasGrid getDefaultFontAtlas() const;
     /**
      * @brief retrieves the default icon atlas for rendering pictograms
      *
@@ -783,7 +784,7 @@ public:
      *
      * @returns texture containing a bunch of default icons
      */
-    Texture getDefaultIconAtlas() const;
+    GTexture getDefaultIconAtlas() const;
     /**
      * @brief retrieves the blending test texture
      *
@@ -792,13 +793,13 @@ public:
      *
      * @returns blending test texture
      */
-    Texture getBlendTexture() const;
+    GTexture getBlendTexture() const;
 
     /**
      * @brief executes all rendering operations
      *
      * this involves configuring rendering state, clearing the framebuffer, then rendering all known
-     * `Primitive_t`s. the latter consists of:
+     * `GPrimitive_t`s. the latter consists of:
      * - scanning primitives for modification flags
      * - sorting according to ordering index (as needed)
      * - executing geometry generators (as needed)
