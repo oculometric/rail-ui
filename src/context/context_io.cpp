@@ -14,10 +14,10 @@
 #endif
 #include <cstring>
 #include <unordered_map>
-#define GLFW_CHECK                                                   \
-    {                                                                \
-        char* _temp = nullptr;                                       \
-        while (glfwGetError(&_temp) != GLFW_NO_ERROR) printf(_temp); \
+#define GLFW_CHECK                                                         \
+    {                                                                      \
+        const char* _temp = nullptr;                                       \
+        while (glfwGetError(&_temp) != GLFW_NO_ERROR) printf("%s", _temp); \
     }
 
 using namespace rgk;
@@ -122,7 +122,7 @@ void Context_t::initWindow()
         if (glfwInit() != GLFW_TRUE)
         {
             GLFW_CHECK
-            RGK_NEVER(true, "GLFW init failed");
+            RGK_NEVER(true, "GLFW init failed")
         }
     }
 
@@ -149,7 +149,7 @@ void Context_t::initWindow()
         window = glfwCreateWindow(1024, 1024, "unknown RGK context", nullptr,
             parent_context.lock() ? parent_context.lock()->window : nullptr);
         GLFW_CHECK
-        RGK_NEVER(window == nullptr, "unable to initialise GLFW window");
+        RGK_NEVER(window == nullptr, "unable to initialise GLFW window")
         glfwFocusWindow(window);
         glfwShowWindow(window);
 #if !RGK_VULKAN_BACKEND
