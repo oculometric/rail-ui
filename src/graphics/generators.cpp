@@ -209,8 +209,8 @@ static size_t textGeneratorGridAtlas(Vertex* vbuffer, const PrimitiveData& data)
     const auto uv_query_func = [](char c, const void* d) -> FVec4
     {
         const GridPrecomputeData* p = reinterpret_cast<const GridPrecomputeData*>(d);
-        const FVec2 uv_tl           = FVec2{ p->grid_frac.x * (c % p->atlas_tiles_wide),
-            p->grid_frac.y * (c / p->atlas_tiles_wide) } +
+        const FVec2 uv_tl           = FVec2{ p->grid_frac.x * static_cast<float>(c % p->atlas_tiles_wide),
+            p->grid_frac.y * static_cast<float>(c / p->atlas_tiles_wide) } +
                                       p->glyph_off;
         const FVec2 uv_br           = uv_tl + p->glyph_frac;
         return { uv_tl, uv_br };
@@ -329,11 +329,12 @@ static size_t iconGeneratorCustomAtlas(Vertex* vbuffer, const PrimitiveData& dat
     const FVec4& low_colour    = data.blend_min_colour;
     const uint16_t& layer      = atlas.texture.base_layer;
 
-    const FVec2 rect_position  = atlas.rects[icon_index].first / FVec2(texture->getSize());
-    const FVec2 rect_size      = atlas.rects[icon_index].second / FVec2(texture->getSize());
-    const FVec2 element_offset = (atlas.element_padding / FVec2(texture->getSize())) / 2.0f;
-    const FVec2 uv_min         = rect_position + element_offset;
-    const FVec2 uv_max         = rect_position + rect_size - element_offset;
+    const FVec2 rect_position = atlas.rects[icon_index].first / FVec2(texture->getSize());
+    const FVec2 rect_size     = atlas.rects[icon_index].second / FVec2(texture->getSize());
+    const FVec2 element_offset =
+        (static_cast<FVec2>(atlas.element_padding) / FVec2(texture->getSize())) / 2.0f;
+    const FVec2 uv_min = rect_position + element_offset;
+    const FVec2 uv_max = rect_position + rect_size - element_offset;
 
     uint32_t ibits   = static_cast<uint32_t>(layer) << 5;
     const float bits = static_cast<float>(ibits);

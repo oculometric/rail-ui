@@ -84,6 +84,14 @@ if(WIN32)
         "/wd4514"
         "/wd4820"
         "/wd4946"
+        "/wd4582"
+        "/wd4625"
+        "/wd5026"
+        "/wd4626"
+        "/wd5027"
+        "/wd4464"
+        "/wd4189"
+        "/wd4868"
     )
 else()
     target_compile_options(rgk PRIVATE "-g")

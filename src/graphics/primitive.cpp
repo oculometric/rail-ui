@@ -13,6 +13,10 @@ PrimitiveData::PrimitiveData()
     icon_index   = 0;
 }
 
+#if _WIN32
+#pragma warning(push)
+#pragma warning(disable : 4583)
+#endif
 PrimitiveData::~PrimitiveData()
 {
     if (using_atlas == 0) texture.~SimpleAtlas();
@@ -27,6 +31,9 @@ PrimitiveData::~PrimitiveData()
         text.~basic_string();
     }
 }
+#if _WIN32
+#pragma warning(pop)
+#endif
 
 SimpleAtlas& PrimitiveData::getSimpleAtlas()
 {

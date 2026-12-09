@@ -242,7 +242,7 @@ void Graphics_t::render()
 #if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
         z += 1.0f;
 #endif
-        bool draw_transparent = texture->getFlags() & TEXTURE_BLENDING_TRANSLUCENT;
+        bool draw_transparent = static_cast<bool>(texture->getFlags() & TEXTURE_BLENDING_TRANSLUCENT);
         draw_transparent |=
             !((prim->data.blend_max_colour.w == 1.0f) || (prim->data.blend_max_colour.w == 0.0f));
         draw_transparent |=
@@ -474,8 +474,8 @@ void Graphics_t::render()
             image_info.sampler                  = static_cast<VkSampler>(draws[i].texture->getSampler());
             descriptor_write[1].descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
             descriptor_write[1].pImageInfo      = &image_info;
-            vkUpdateDescriptorSets(getDevice(), descriptor_write.size(), descriptor_write.data(), 0,
-                nullptr);
+            vkUpdateDescriptorSets(getDevice(), static_cast<uint32_t>(descriptor_write.size()),
+                descriptor_write.data(), 0, nullptr);
         }
     }
 

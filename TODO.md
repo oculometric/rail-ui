@@ -138,11 +138,11 @@
     - [x] advance focus can't step to direct children
     - [x] recede focus skips parent
     - [x] recede focus can't step back from the last item in the tree when the tree has no other top-level focusables
-- [ ] fix serious issues on Windows
-    - [ ] locking up the entire OS (huh?)
+- [x] fix serious issues on Windows
+    - [x] locking up the entire OS (huh?)
     - [x] compile issues
     - [x] generated atlas linkage issue
-    - [ ] warnings
+    - [x] warnings
 - [x] missing features
     - [x] transform transformation functions (translate, etc)
     - [x] easy transform construction

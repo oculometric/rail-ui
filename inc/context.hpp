@@ -73,7 +73,7 @@ private:
     Metrics metrics_manager; ///< metrics manager which tracks performance for this UI context
     // Audio audio_module; ///< TOOO: audio context which performs sounds for this UI context
 
-    Widget root_widget;                                     ///< top of the UI hierarchy
+    Widget root_widget; ///< top of the UI hierarchy
     uint32_t temp;
     std::vector<std::weak_ptr<Widget_t>> allocated_widgets; ///< all widgets currently known about by this
                                                             ///< context; widgets remove themselves when
