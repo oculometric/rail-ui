@@ -3,11 +3,11 @@
 #include "metrics.hpp"
 
 #define GLFW_INCLUDE_NONE
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 #define GLFW_INCLUDE_VULKAN
 #endif
 #include <GLFW/glfw3.h>
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 #include "../graphics/vulkan_helper.hpp"
 #else
 #include <glad.h>
@@ -20,14 +20,14 @@
         while (glfwGetError(&_temp) != GLFW_NO_ERROR) printf("%s\n", _temp); \
     }
 
-using namespace rgk;
+using namespace rail;
 
 #if !_WIN32
 [[clang::no_destroy]]
 #endif
 static std::unordered_map<GLFWwindow*, Context_t*> windows;
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 static VkInstance vk_instance              = VK_NULL_HANDLE;
 static VkPhysicalDevice vk_physical_device = VK_NULL_HANDLE;
 static uint32_t vk_graphics_queue_family   = 0;
@@ -36,15 +36,15 @@ static VkDevice vk_device                  = VK_NULL_HANDLE;
 static VkQueue vk_graphics_queue           = VK_NULL_HANDLE;
 static VkQueue vk_present_queue            = VK_NULL_HANDLE;
 
-VkInstance& rgk::getInstance() { return vk_instance; }
-VkPhysicalDevice& rgk::getPhysicalDevice() { return vk_physical_device; }
-uint32_t& rgk::getGraphicsQueueFamily() { return vk_graphics_queue_family; }
-uint32_t& rgk::getPresentQueueFamily() { return vk_present_queue_family; }
-VkDevice& rgk::getDevice() { return vk_device; }
-VkQueue& rgk::getGraphicsQueue() { return vk_graphics_queue; }
-VkQueue& rgk::getPresentQueue() { return vk_present_queue; }
+VkInstance& rail::getInstance() { return vk_instance; }
+VkPhysicalDevice& rail::getPhysicalDevice() { return vk_physical_device; }
+uint32_t& rail::getGraphicsQueueFamily() { return vk_graphics_queue_family; }
+uint32_t& rail::getPresentQueueFamily() { return vk_present_queue_family; }
+VkDevice& rail::getDevice() { return vk_device; }
+VkQueue& rail::getGraphicsQueue() { return vk_graphics_queue; }
+VkQueue& rail::getPresentQueue() { return vk_present_queue; }
 
-#if RGK_GRAPHICS_DEBUG
+#if RAIL_GRAPHICS_DEBUG
 static VkDebugUtilsMessengerEXT vk_debug_messenger = VK_NULL_HANDLE;
 
 static VKAPI_ATTR VkBool32 VKAPI_CALL vulkanDebugCallback(
@@ -115,20 +115,20 @@ void Context_t::initWindow()
     {
         // init GLFW
 #if !_WIN32
-#if RGK_GRAPHICS_DEBUG
+#if RAIL_GRAPHICS_DEBUG
         glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
 #endif
 #endif
         if (glfwInit() != GLFW_TRUE)
         {
             GLFW_CHECK
-            RGK_NEVER(true, "GLFW init failed")
+            RAIL_NEVER(true, "GLFW init failed")
         }
     }
 
     {
 // create window
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 #else
         glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API);
@@ -139,20 +139,20 @@ void Context_t::initWindow()
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
         if (has_transparent_framebuffer)
         {
-#if !RGK_GRAPHICS_DEBUG
+#if !RAIL_GRAPHICS_DEBUG
             glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 #else
-            RGK_NEVER(true, "transparent framebuffer not supported")
+            RAIL_NEVER(true, "transparent framebuffer not supported")
 #endif
         }
         glfwWindowHint(GLFW_SAMPLES, 4);
-        window = glfwCreateWindow(1024, 1024, "unknown RGK context", nullptr,
+        window = glfwCreateWindow(1024, 1024, "unknown RAIL context", nullptr,
             parent_context.lock() ? parent_context.lock()->window : nullptr);
         GLFW_CHECK
-        RGK_NEVER(window == nullptr, "unable to initialise GLFW window")
+        RAIL_NEVER(window == nullptr, "unable to initialise GLFW window")
         glfwFocusWindow(window);
         glfwShowWindow(window);
-#if !RGK_VULKAN_BACKEND
+#if !RAIL_VULKAN_BACKEND
         glfwMakeContextCurrent(window);
         glfwSwapInterval(0);
 #endif
@@ -187,7 +187,7 @@ void Context_t::initWindow()
 
 void Context_t::initGraphicsAPI()
 {
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     if (!vk_instance)
     {
         // application info
@@ -195,7 +195,7 @@ void Context_t::initGraphicsAPI()
         app_info.sType              = VK_STRUCTURE_TYPE_APPLICATION_INFO;
         app_info.pApplicationName   = "unknown";
         app_info.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
-        app_info.pEngineName        = "rgk";
+        app_info.pEngineName        = "rail";
         app_info.engineVersion      = VK_MAKE_VERSION(1, 0, 0);
         app_info.apiVersion         = VK_API_VERSION_1_4;
 
@@ -210,14 +210,14 @@ void Context_t::initGraphicsAPI()
         std::vector<const char*> extensions_to_enable(glfw_extension_count);
         memcpy(extensions_to_enable.data(), glfw_extensions,
             extensions_to_enable.size() * sizeof(const char*));
-#if RGK_GRAPHICS_DEBUG
+#if RAIL_GRAPHICS_DEBUG
         extensions_to_enable.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
 #endif
         create_info.enabledExtensionCount   = static_cast<uint32_t>(extensions_to_enable.size());
         create_info.ppEnabledExtensionNames = extensions_to_enable.data();
 
         std::vector<std::string> desired_instance_layers = {
-#if RGK_GRAPHICS_DEBUG
+#if RAIL_GRAPHICS_DEBUG
             "VK_LAYER_KHRONOS_validation"
 #endif
         };
@@ -236,14 +236,14 @@ void Context_t::initGraphicsAPI()
             desired_instance_layers.erase(it);
         }
         for (const std::string& _ : desired_instance_layers)
-            RGK_NEVER(true, "required svulkan instance layer not found")
+            RAIL_NEVER(true, "required svulkan instance layer not found")
         // enable whichever layers were selected, if available
         create_info.enabledLayerCount   = static_cast<uint32_t>(enabled_instance_layers.size());
         create_info.ppEnabledLayerNames = enabled_instance_layers.data();
 
         // create the vulkan instance
         CHECK_RESULT(vkCreateInstance, (&create_info, nullptr, &vk_instance))
-#if RGK_GRAPHICS_DEBUG
+#if RAIL_GRAPHICS_DEBUG
         VkDebugUtilsMessengerCreateInfoEXT debug_create_info{};
         debug_create_info.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
         debug_create_info.messageSeverity =
@@ -257,7 +257,7 @@ void Context_t::initGraphicsAPI()
             vkGetInstanceProcAddr(vk_instance, "vkCreateDebugUtilsMessengerEXT"));
         if (!vkCreateDebugUtilsMessengerExt)
         {
-            RGK_NEVER(true, "debug utils extension not found! debug messenger cannot be created!")
+            RAIL_NEVER(true, "debug utils extension not found! debug messenger cannot be created!")
         }
         else
             CHECK_RESULT(vkCreateDebugUtilsMessengerExt,
@@ -271,7 +271,7 @@ void Context_t::initGraphicsAPI()
         // pick physical device
         uint32_t physical_device_count = 0;
         CHECK_RESULT(vkEnumeratePhysicalDevices, (vk_instance, &physical_device_count, nullptr))
-        RGK_NEVER(physical_device_count == 0, "no devices available for rendering through Vulkan")
+        RAIL_NEVER(physical_device_count == 0, "no devices available for rendering through Vulkan")
         std::vector<VkPhysicalDevice> physical_devices(physical_device_count);
         vkEnumeratePhysicalDevices(vk_instance, &physical_device_count, physical_devices.data());
         vk_physical_device = physical_devices[0];
@@ -329,7 +329,7 @@ void Context_t::initGraphicsAPI()
 #pragma clang diagnostic ignored "-Wcast-function-type-strict"
 #endif
     if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)))
-        RGK_NEVER(true, "failed to initialize GLAD")
+        RAIL_NEVER(true, "failed to initialize GLAD")
 #if !_WIN32
 #pragma clang diagnostic pop
 #endif
@@ -345,13 +345,13 @@ void Context_t::destroyWindow()
         windows.erase(window);
     }
     glfwPollEvents();
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     vkDeviceWaitIdle(vk_device);
     vkDestroySurfaceKHR(vk_instance, static_cast<VkSurfaceKHR>(vk_surface), nullptr);
 #endif
     if (windows.empty())
     {
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
         vkDestroyDevice(vk_device, nullptr);
         vkDestroyInstance(vk_instance, nullptr);
         vk_instance = nullptr;
@@ -417,13 +417,13 @@ void Context_t::doGraphics()
 {
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, false);
 
-#if !RGK_VULKAN_BACKEND
+#if !RAIL_VULKAN_BACKEND
     glfwMakeContextCurrent(window);
 #endif
     graphics_module->render();
 
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, true);
-#if !RGK_VULKAN_BACKEND
+#if !RAIL_VULKAN_BACKEND
     glfwSwapBuffers(window);
 #endif
 }

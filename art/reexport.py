@@ -3,15 +3,12 @@ import numpy as np
 import math
 
 def exportImage(name, data_name):
-    print("opening " + name)
+    print("adding " + name)
     img = Image.open(name)
     a = np.array(img)
-    print(img.format)
-    print(img.size)
-    print(img.mode)
 
-    result = "const size_t rgk::" + data_name + "_size = " + str(int(img.size[0] * img.size[1])) + ";\n"
-    result += "const uint32_t rgk::" + data_name + "_data[" + str(img.size[0] * img.size[1]) + "] =\n{\n"
+    result = "const size_t rail::" + data_name + "_size = " + str(int(img.size[0] * img.size[1])) + ";\n"
+    result += "const uint32_t rail::" + data_name + "_data[" + str(img.size[0] * img.size[1]) + "] =\n{\n"
 
     for y in range(0, img.size[1]):
         for x in range(0, img.size[0]):
@@ -28,19 +25,16 @@ def exportImage(name, data_name):
     return result
 
 def compressImageAlphaBitstream(name, data_name):
-    print("opening " + name)
+    print("adding " + name)
     img = Image.open(name)
     a = np.array(img)
-    print(img.format)
-    print(img.size)
-    print(img.mode)
 
     unpacked_size = int(img.size[0] * img.size[1] * 4)
     bitstream_length = int(math.ceil((unpacked_size / 4.0) / 32.0))
 
-    result = "const size_t rgk::" + data_name + "_bitstream_length = " + str(bitstream_length) + ";\n"
-    result += "const size_t rgk::" + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
-    result += "const uint32_t rgk::" + data_name + "_bitstream[" + str(bitstream_length) + "] =\n{\n"
+    result = "const size_t rail::" + data_name + "_bitstream_length = " + str(bitstream_length) + ";\n"
+    result += "const size_t rail::" + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
+    result += "const uint32_t rail::" + data_name + "_bitstream[" + str(bitstream_length) + "] =\n{\n"
 
     temp = 0
     temp_counter = 0
@@ -63,12 +57,9 @@ def compressImageAlphaBitstream(name, data_name):
     return result
 
 def compressImageGreyscaleAlphaRLE(name, data_name):
-    print("opening " + name)
+    print("adding " + name)
     img = Image.open(name)
     a = np.array(img)
-    print(img.format)
-    print(img.size)
-    print(img.mode)
 
     unpacked_size = int(img.size[0] * img.size[1] * 4)
 
@@ -101,10 +92,10 @@ def compressImageGreyscaleAlphaRLE(name, data_name):
     grey_length = int(math.ceil(len(grey_arr) / 2.0))
     alpha_length = int(math.ceil(len(alpha_arr) / 2.0))
 
-    result = "const size_t rgk::" + data_name + "_grey_length = " + str(grey_length) + ";\n"
-    result += "const size_t rgk::" + data_name + "_alpha_length = " + str(alpha_length) + ";\n"
-    result += "const size_t rgk::" + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
-    result += "const uint32_t rgk::" + data_name + "_bitstream[" + str(grey_length + alpha_length) + "] =\n{\n"
+    result = "const size_t rail::" + data_name + "_grey_length = " + str(grey_length) + ";\n"
+    result += "const size_t rail::" + data_name + "_alpha_length = " + str(alpha_length) + ";\n"
+    result += "const size_t rail::" + data_name + "_unpacked_size = " + str(unpacked_size) + ";\n"
+    result += "const uint32_t rail::" + data_name + "_bitstream[" + str(grey_length + alpha_length) + "] =\n{\n"
 
     temp = 0
     temp_counter = 0
@@ -140,6 +131,7 @@ def compressImageGreyscaleAlphaRLE(name, data_name):
 
 # written while very intoxigated
 def writeRawByteData(name, data_name):
+    print("adding " + name)
     file_temp = open(name, "rb")
     file_numbers = []
 
@@ -157,8 +149,8 @@ def writeRawByteData(name, data_name):
     if (running_number != 0):
         file_numbers.append(running_number)
 
-    result = "const size_t rgk::" + data_name + "_length = " + str(len(file_numbers)) + ";\n"
-    result += "const uint32_t rgk::" + data_name + "[" + str(len(file_numbers)) + "] =\n{\n"
+    result = "const size_t rail::" + data_name + "_length = " + str(len(file_numbers)) + ";\n"
+    result += "const uint32_t rail::" + data_name + "[" + str(len(file_numbers)) + "] =\n{\n"
     
     for p in file_numbers:
         result += hex(p) + ","
@@ -166,7 +158,7 @@ def writeRawByteData(name, data_name):
 
     return result
 
-final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rgk;\n\n"
+final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rail;\n\n"
 
 final += compressImageAlphaBitstream("atlas95_font.png", "atlas95_font")
 final += "\n"
@@ -178,7 +170,7 @@ f = open("../src/graphics/atlas95.generated.cpp", "w")
 f.write(final)
 f.close()
 
-final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rgk;\n\n#if RGK_VULKAN_BACKEND\n\n"
+final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rail;\n\n#if RAIL_VULKAN_BACKEND\n\n"
 final += writeRawByteData("shader.vert", "vertex_shader_blob")
 final += "\n"
 final += writeRawByteData("shader.frag", "fragment_shader_blob")

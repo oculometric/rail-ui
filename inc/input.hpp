@@ -1,13 +1,13 @@
 #pragma once
 
-#include "rgk_fwd.hpp"
+#include "rail_fwd.hpp"
 #include "vector.hpp"
 
 #include <functional>
 #include <queue>
 #include <set>
 
-namespace rgk
+namespace rail
 {
 
 /**
@@ -436,4 +436,4 @@ private:
 
 /**@}*/
 
-} // namespace rgk
+} // namespace rail

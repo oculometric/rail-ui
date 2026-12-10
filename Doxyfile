@@ -1,8 +1,8 @@
 # Doxyfile 1.14.0
 
 DOXYFILE_ENCODING      = UTF-8
-PROJECT_NAME           = "rgk"
-PROJECT_NUMBER         = "alpha02"
+PROJECT_NAME           = "RAIL"
+PROJECT_NUMBER         = "beta03"
 PROJECT_BRIEF          = "a lightweight, fully-featured UI toolkit with minimal dependencies"
 PROJECT_LOGO           = "art/icon.png"
 PROJECT_ICON           = "art/icon.png"

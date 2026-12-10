@@ -1,7 +1,7 @@
 #pragma once
 
 #include "input.hpp"
-#include "rgk_fwd.hpp"
+#include "rail_fwd.hpp"
 #include "vector.hpp"
 #include "widget.hpp"
 
@@ -13,7 +13,7 @@
 struct GLFWwindow;
 struct GLFWcursor;
 
-namespace rgk
+namespace rail
 {
 
 /**
@@ -66,7 +66,7 @@ private:
     std::vector<Context> child_contexts;     ///< owned child contexts
 
     Graphics graphics_module; ///< graphical context which performs rendering for this UI context
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     APIObject vk_surface = nullptr;
 #endif
     Input input_module;      ///< input context which handles interaction for this UI context
@@ -254,7 +254,7 @@ public:
      * @returns graphics context owned by this UI context
      */
     Graphics getGraphics() const;
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     APIObject getSurface() const;
 #endif
     /**
@@ -363,7 +363,7 @@ template<typename T> inline T Context_t::createWidget()
 {
     static_assert(is_shared_ptr<T>::value == true, "template parameter T must be a smart pointer type");
     static_assert(std::is_base_of_v<Widget_t, typename T::element_type> == true,
-        "template parameter T must encapsulate a subclass of rgk::Widget_t");
+        "template parameter T must encapsulate a subclass of rail::Widget_t");
 
     T widget = T(new typename T::element_type());
     createWidgetInner(static_cast<Widget>(widget));
@@ -372,4 +372,4 @@ template<typename T> inline T Context_t::createWidget()
 
 /**@}*/
 
-} // namespace rgk
+} // namespace rail

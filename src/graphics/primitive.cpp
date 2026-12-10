@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-using namespace rgk;
+using namespace rail;
 
 GDrawData::GDrawData()
 {
@@ -172,7 +172,7 @@ GTexture GDrawData::getTexture() const
         return grid_atlas.texture.texture;
     else if (using_atlas == 2)
         return custom_atlas.texture.texture;
-    RGK_NEVER(true, "atlas mode for rgk::GDrawData was invalid, this likely indicates heap corruption")
+    RAIL_NEVER(true, "atlas mode for rail::GDrawData was invalid, this likely indicates heap corruption")
     return nullptr;
 }
 
@@ -193,7 +193,7 @@ GPrimitive_t::~GPrimitive_t()
             return;
         }
     }
-    RGK_NEVER(true, "rgk::GPrimitive could not be found in owner's allocated list")
+    RAIL_NEVER(true, "rail::GPrimitive could not be found in owner's allocated list")
 }
 
 void GPrimitive_t::setVisible(bool is_visible)

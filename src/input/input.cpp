@@ -3,7 +3,7 @@
 #include "context.hpp"
 #include "metrics.hpp"
 
-using namespace rgk;
+using namespace rail;
 
 ///< @cond
 bool IButton::operator==(const IButton& other) const { return other.value == value; }
@@ -106,8 +106,8 @@ void Input_t::update(FVec2 mouse_position)
         bool consume = false;
         for (const auto& shortcut : allocated_shortcuts)
         {
-            RGK_CHECK(shortcut.expired(),
-                "rgk::IShortcut is invalid at check time, this should never happen")
+            RAIL_CHECK(shortcut.expired(),
+                "rail::IShortcut is invalid at check time, this should never happen")
             if (shortcut.lock()->check(*it))
             {
                 consume = true;

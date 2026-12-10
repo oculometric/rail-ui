@@ -3,7 +3,7 @@
 #include "context.hpp"
 #include "input.hpp"
 
-using namespace rgk;
+using namespace rail;
 
 Widget_t::~Widget_t()
 {
@@ -17,7 +17,7 @@ Widget_t::~Widget_t()
             return;
         }
     }
-    RGK_NEVER(true, "rgk::Widget could not be found in owner's allocated list")
+    RAIL_NEVER(true, "rail::Widget could not be found in owner's allocated list")
 }
 
 Context Widget_t::getContext() const { return owner.lock(); }

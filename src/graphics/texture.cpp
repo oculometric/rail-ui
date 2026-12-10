@@ -1,6 +1,6 @@
 #include "graphics.hpp"
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 #include "vulkan_helper.hpp"
 
 #include <vulkan/vulkan.h>
@@ -9,11 +9,11 @@
 #endif
 #include <cstring>
 
-using namespace rgk;
+using namespace rail;
 
 GTexture_t::GTexture_t()
 {
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     createImage();
     createSampler();
 #else
@@ -23,7 +23,7 @@ GTexture_t::GTexture_t()
 
 GTexture_t::~GTexture_t()
 {
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     vkDestroyImage(getDevice(), static_cast<VkImage>(vk_image), nullptr);
     vkDestroyImageView(getDevice(), static_cast<VkImageView>(vk_image_view), nullptr);
     vkFreeMemory(getDevice(), static_cast<VkDeviceMemory>(vk_image_memory), nullptr);
@@ -43,7 +43,7 @@ void GTexture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, 
     else
         layer_count = layers;
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     vkDeviceWaitIdle(getDevice());
     vkDestroyImage(getDevice(), static_cast<VkImage>(vk_image), nullptr);
     vkDestroyImageView(getDevice(), static_cast<VkImageView>(vk_image_view), nullptr);
@@ -147,7 +147,7 @@ void GTexture_t::setFlags(GTextureMode config)
 {
     flags = config;
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     vkDestroySampler(getDevice(), static_cast<VkSampler>(vk_sampler), nullptr);
     createSampler();
 #else
@@ -200,7 +200,7 @@ void GTexture_t::setBlending(bool translucent)
         setFlags(flags & static_cast<GTextureMode>(~TEXTURE_BLENDING_TRANSLUCENT));
 }
 
-#if !RGK_VULKAN_BACKEND
+#if !RAIL_VULKAN_BACKEND
 void GTexture_t::bind(uint32_t slot)
 {
     glActiveTexture(GL_TEXTURE0 + slot);
@@ -208,7 +208,7 @@ void GTexture_t::bind(uint32_t slot)
 }
 #endif
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 void GTexture_t::createImage()
 {
     VkImageCreateInfo image_create_info{};

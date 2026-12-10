@@ -1,11 +1,11 @@
 #pragma once
 
-#include "rgk_fwd.hpp"
+#include "rail_fwd.hpp"
 
 #include <chrono>
 #include <string>
 
-namespace rgk
+namespace rail
 {
 
 /**
@@ -44,7 +44,7 @@ enum MType : int8_t
 /**
  * @brief tracks various performance metrics on a per-frame basis, as well as delta time history
  *
- * useful for debugging and curiosity. can be enabled/disabled using the `RGK_ENABLE_METRICS` compile-time
+ * useful for debugging and curiosity. can be enabled/disabled using the `RAIL_ENABLE_METRICS` compile-time
  * define.
  */
 class Metrics_t final
@@ -55,7 +55,7 @@ class Metrics_t final
     friend class Audio_t;
 
 private:
-#if RGK_ENABLE_METRICS
+#if RAIL_ENABLE_METRICS
     // number of delta-time history entries
     static constexpr size_t DELTA_HISTORY_LENGTH = 128;
     // number of timer metrics being tracked
@@ -164,4 +164,4 @@ private:
 
 /**@}*/
 
-} // namespace rgk
+} // namespace rail

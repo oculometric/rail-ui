@@ -1,6 +1,6 @@
 #include "input.hpp"
 
-using namespace rgk;
+using namespace rail;
 
 IShortcut_t::~IShortcut_t()
 {
@@ -13,7 +13,7 @@ IShortcut_t::~IShortcut_t()
             return;
         }
     }
-    RGK_NEVER(true, "rgk::IShortcut could not be found in owner's allocated list")
+    RAIL_NEVER(true, "rail::IShortcut could not be found in owner's allocated list")
 }
 
 void IShortcut_t::configure(IButton trigger, IModifier mods, std::function<void()> callback_func,

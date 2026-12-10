@@ -1,7 +1,7 @@
 #include "context.hpp"
 #include "metrics.hpp"
 
-using namespace rgk;
+using namespace rail;
 
 static std::vector<Widget> getAllAffectedWidgets(Widget target, const std::vector<Widget>& all_widgets,
     const FVec2& mouse_position)
@@ -45,7 +45,7 @@ static std::vector<Widget> getAllAffectedWidgets(Widget target, const std::vecto
             break;
         case INPUT_MODE_OBSERVE_CHILDREN: fire_on_current = true; break;
         case INPUT_MODE_IF_HOVERED:    break;
-        default:                          RGK_NEVER(true, "invalid rgk::WInputMode value")
+        default:                          RAIL_NEVER(true, "invalid rail::WInputMode value")
         }
 
         if (fire_on_current) to_fire.push_back(current);
@@ -93,7 +93,7 @@ void Context_t::doWidgetUpdate()
                 if (current->getChild(child_index)->isEnabled())
                 {
                     all_widgets.push_back(current->getChild(child_index));
-                    RGK_CHECK(current->getChild(child_index)->getParent() != current,
+                    RAIL_CHECK(current->getChild(child_index)->getParent() != current,
                         "invalid child-parent heirarchy identified during widget update")
                 }
             }
@@ -276,7 +276,7 @@ void Context_t::advanceFocus()
         {
             if (parent->getChild(child_index) == w) return;
         }
-        RGK_NEVER(true, "widget hierarchy invalid, child must always be present in its parent's child list")
+        RAIL_NEVER(true, "widget hierarchy invalid, child must always be present in its parent's child list")
     };
     const auto traverseToNext = [&]()
     {
@@ -398,7 +398,7 @@ void Context_t::recedeFocus()
         {
             if (parent->getChild(child_index) == w) return;
         }
-        RGK_NEVER(true, "widget hierarchy invalid, child must always be present in its parent's child list")
+        RAIL_NEVER(true, "widget hierarchy invalid, child must always be present in its parent's child list")
     };
     const auto traverseToNext = [&]()
     {

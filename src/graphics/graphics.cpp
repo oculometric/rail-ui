@@ -6,17 +6,17 @@
 
 #include <algorithm>
 #include <cstring>
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 #include "vulkan_helper.hpp"
 #else
 #include <glad.h>
 #endif
 
-using namespace rgk;
+using namespace rail;
 
 #define ENABLE_FRONT_TO_BACK_FOR_OPAQUES 1
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 struct ShaderParams
 {
     float max_layer;
@@ -30,7 +30,7 @@ struct ShaderParams
 
 Graphics_t::~Graphics_t()
 {
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     vkDeviceWaitIdle(getDevice());
     vkUnmapMemory(getDevice(), static_cast<VkDeviceMemory>(vk_uniform_buffer_memory));
     vkFreeMemory(getDevice(), static_cast<VkDeviceMemory>(vk_uniform_buffer_memory), nullptr);
@@ -73,7 +73,7 @@ GPrimitive Graphics_t::createPrimitive()
 GTexture Graphics_t::createTexture()
 {
     GTexture t = std::shared_ptr<GTexture_t>(new GTexture_t());
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     t->owner = weak_self;
 #endif
     return t;
@@ -82,7 +82,7 @@ GTexture Graphics_t::createTexture()
 GMesh Graphics_t::createMesh()
 {
     GMesh m = std::shared_ptr<GMesh_t>(new GMesh_t());
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     m->owner = weak_self;
 #endif
     return m;
@@ -109,7 +109,7 @@ void Graphics_t::render()
     const IVec2 window_size = owner.lock()->getSize();
     const bool transparent  = owner.lock()->hasTransparentFramebuffer();
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 #else
     float world_to_clip[16] = {
         2.0f / window_size.x, 0, 0, 0,  //
@@ -136,7 +136,7 @@ void Graphics_t::render()
         minimum_order_modified_index = allocated_primitives.size();
         for (const auto& prim : allocated_primitives)
         {
-            RGK_CHECK(prim.expired(), "rgk::GPrimitive is invalid at draw time, this should never happen")
+            RAIL_CHECK(prim.expired(), "rail::GPrimitive is invalid at draw time, this should never happen")
             if (prim.lock()->getModificationFlags() & DIRTY_STATE_REORDERED)
             {
                 minimum_order_modified_index = std::min(minimum_order_modified_index, current_index);
@@ -309,7 +309,7 @@ void Graphics_t::render()
 
     owner.lock()->getMetrics()->timer(METRIC_TIME_DRAW_BATCHING, true);
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     if (current_swapchain_size != window_size)
     {
         // resize swapchain
@@ -329,7 +329,7 @@ void Graphics_t::render()
         if (_result == VK_TIMEOUT) return;
         else if (_result != VK_SUCCESS)
         {
-            RGK_CHECK(true, "vkWaitForFences failed with error " + vk::to_string((vk::Result)_result))
+            RAIL_CHECK(true, "vkWaitForFences failed with error " + vk::to_string((vk::Result)_result))
             return;
         }
     }
@@ -653,7 +653,7 @@ void Graphics_t::render()
     primitive_index_marker = 0;
 }
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 APIObject Graphics_t::getCommandPool() { return vk_command_pool; }
 #endif
 
@@ -695,7 +695,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
     owner = context;
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     // create command pool and buffer
     VkCommandPoolCreateInfo pool_create_info{};
     pool_create_info.sType            = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
@@ -971,7 +971,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
             glGetShaderInfoLog(v_shader, static_cast<int>(error.size()), nullptr,
                 const_cast<char*>(error.data()));
             printf("%s\n", error.data());
-            RGK_NEVER(true, "vertex shader compilation failed!")
+            RAIL_NEVER(true, "vertex shader compilation failed!")
         }
 
         unsigned int f_shader = glCreateShader(GL_FRAGMENT_SHADER);
@@ -986,7 +986,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
             glGetShaderInfoLog(f_shader, static_cast<int>(error.size()), nullptr,
                 const_cast<char*>(error.data()));
             printf("%s\n", error.data());
-            RGK_NEVER(true, "fragment shader compilation failed!")
+            RAIL_NEVER(true, "fragment shader compilation failed!")
         }
 
         unified_shader = glCreateProgram();
@@ -1000,7 +1000,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
             error.resize(512);
             glGetProgramInfoLog(unified_shader, static_cast<int>(error.size()), nullptr,
                 const_cast<char*>(error.data()));
-            RGK_NEVER(true, "shader linkage failed: " + error)
+            RAIL_NEVER(true, "shader linkage failed: " + error)
         }
         glDeleteShader(v_shader);
         glDeleteShader(f_shader);
@@ -1010,7 +1010,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 #endif
 }
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 void Graphics_t::createSwapchainAndDependentResources()
 {
     current_swapchain_size = owner.lock()->getSize();
@@ -1055,10 +1055,10 @@ void Graphics_t::createSwapchainAndDependentResources()
     else
     {
         create_info.imageExtent.width =
-            rgk::max(rgk::min(create_info.imageExtent.width, capabilities.maxImageExtent.width),
+            rail::max(rail::min(create_info.imageExtent.width, capabilities.maxImageExtent.width),
                 capabilities.minImageExtent.width);
         create_info.imageExtent.height =
-            rgk::max(rgk::min(create_info.imageExtent.height, capabilities.maxImageExtent.height),
+            rail::max(rail::min(create_info.imageExtent.height, capabilities.maxImageExtent.height),
                 capabilities.minImageExtent.height);
     }
     CHECK_RESULT(vkCreateSwapchainKHR,

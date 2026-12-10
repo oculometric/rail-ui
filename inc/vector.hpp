@@ -1,10 +1,10 @@
 #pragma once
 
-#include "rgk_fwd.hpp"
+#include "rail_fwd.hpp"
 
 #include <math.h>
 
-namespace rgk
+namespace rail
 {
 
 ///< @cond
@@ -193,13 +193,13 @@ template<typename T, unsigned int data_num, typename R> struct VecN
     inline result_type min(const result_type& other) const
     {
         result_type result;
-        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::min((*this)[i], other[i]);
+        for (size_t i = 0; i < data_num; ++i) result[i] = rail::min((*this)[i], other[i]);
         return result;
     }
     inline result_type min(const data_type& other) const
     {
         result_type result;
-        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::min((*this)[i], other);
+        for (size_t i = 0; i < data_num; ++i) result[i] = rail::min((*this)[i], other);
         return result;
     }
     inline data_type min() const
@@ -212,13 +212,13 @@ template<typename T, unsigned int data_num, typename R> struct VecN
     inline result_type max(const result_type& other) const
     {
         result_type result;
-        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::max((*this)[i], other[i]);
+        for (size_t i = 0; i < data_num; ++i) result[i] = rail::max((*this)[i], other[i]);
         return result;
     }
     inline result_type max(const data_type& other) const
     {
         result_type result;
-        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::max((*this)[i], other);
+        for (size_t i = 0; i < data_num; ++i) result[i] = rail::max((*this)[i], other);
         return result;
     }
     inline data_type max() const
@@ -235,7 +235,7 @@ template<typename T, unsigned int data_num, typename R> struct VecN
     inline result_type abs() const
     {
         result_type result;
-        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::abs((*this)[i]);
+        for (size_t i = 0; i < data_num; ++i) result[i] = rail::abs((*this)[i]);
         return result;
     }
     inline data_type length_sq() const
@@ -244,24 +244,24 @@ template<typename T, unsigned int data_num, typename R> struct VecN
         for (size_t i = 0; i < data_num; ++i) result += (*this)[i] * (*this)[i];
         return result;
     }
-    inline data_type length() const { return rgk::sqrt(length_sq()); }
+    inline data_type length() const { return rail::sqrt(length_sq()); }
     inline result_type normal() const { return *this / length(); }
     inline result_type round() const
     {
         result_type result;
-        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::round((*this)[i]);
+        for (size_t i = 0; i < data_num; ++i) result[i] = rail::round((*this)[i]);
         return result;
     }
     inline result_type floor() const
     {
         result_type result;
-        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::floor((*this)[i]);
+        for (size_t i = 0; i < data_num; ++i) result[i] = rail::floor((*this)[i]);
         return result;
     }
     inline result_type ceil() const
     {
         result_type result;
-        for (size_t i = 0; i < data_num; ++i) result[i] = rgk::ceil((*this)[i]);
+        for (size_t i = 0; i < data_num; ++i) result[i] = rail::ceil((*this)[i]);
         return result;
     }
     inline data_type dot(const result_type& other) const
@@ -386,4 +386,4 @@ inline bool doesIntersect(const FVec2& rect_a_base, const FVec2& rect_a_size, co
 
 ///< @endcond
 
-} // namespace rgk
+} // namespace rail

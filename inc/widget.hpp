@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace rgk
+namespace rail
 {
 
 /**
@@ -885,4 +885,4 @@ protected:
 
 /**@}*/
 
-} // namespace rgk
+} // namespace rail

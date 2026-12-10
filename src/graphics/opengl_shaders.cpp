@@ -1,8 +1,8 @@
 #include "embedded_data.hpp"
 
-#if !RGK_VULKAN_BACKEND
+#if !RAIL_VULKAN_BACKEND
 
-const char* rgk::vertex_shader = R"(
+const char* rail::vertex_shader = R"(
 #version 300 es
 
 layout (location = 0) in vec4 in_position_and_flags;
@@ -32,7 +32,7 @@ void main()
 }
 )";
 
-const char* rgk::fragment_shader = R"(
+const char* rail::fragment_shader = R"(
 #version 300 es
 
 in mediump vec2 position;
@@ -99,7 +99,7 @@ mediump vec2 nineSliceUV(mediump vec2 uv, mediump vec2 atlas_size, bool top_bord
 void main()
 {
     // if flag is set, nine-slice
-    mediump vec3 uv = vec3(uv_coordinate, float(flags >> 5));
+    highp vec3 uv = vec3(uv_coordinate, float(flags >> 5));
     if (bool(flags & 1u))
     {
         uv.xy = nineSliceUV(uv.xy, vec2(textureSize(atlas, 0).xy), bool(flags & 2u), bool(flags & 4u), bool(flags & 8u), bool(flags & 16u));

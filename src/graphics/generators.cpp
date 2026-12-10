@@ -1,6 +1,6 @@
 #include "graphics.hpp"
 
-using namespace rgk;
+using namespace rail;
 
 ///< @cond
 
@@ -120,7 +120,7 @@ static void generateTextQuads(const std::string& chars,
         case ALIGN_LEFT:   char_top_left.x += 0.0f; break;
         case ALIGN_CENTER: char_top_left.x += std::floor((size.x - length) / 2.0f); break;
         case ALIGN_RIGHT:  char_top_left.x += std::floor(size.x - length); break;
-        default:           RGK_CHECK(true, "invalid rgk::GAlign enum value")
+        default:           RAIL_CHECK(true, "invalid rail::GAlign enum value")
         }
 
         for (size_t i = std::get<0>(line); i < std::get<0>(line) + std::get<1>(line); ++i)

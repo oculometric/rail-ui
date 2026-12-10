@@ -1,10 +1,10 @@
 #include "graphics.hpp"
 
-using namespace rgk;
+using namespace rail;
 
-void rgk::alphaBitstreamDecompress(const uint32_t* bitstream, size_t bitstream_length, uint8_t* output)
+void rail::alphaBitstreamDecompress(const uint32_t* bitstream, size_t bitstream_length, uint8_t* output)
 {
-    RGK_NEVER(bitstream == nullptr || output == nullptr,
+    RAIL_NEVER(bitstream == nullptr || output == nullptr,
         "invalid decoding buffers for alpha-bitstream decompression")
     for (size_t i = 0; i < bitstream_length; ++i)
     {
@@ -26,10 +26,10 @@ void rgk::alphaBitstreamDecompress(const uint32_t* bitstream, size_t bitstream_l
     }
 }
 
-void rgk::greyscaleAlphaRLEDecompress(const uint32_t* rle, size_t rle_grey_length, size_t rle_alpha_length,
+void rail::greyscaleAlphaRLEDecompress(const uint32_t* rle, size_t rle_grey_length, size_t rle_alpha_length,
     uint8_t* output)
 {
-    RGK_NEVER(rle == nullptr || output == nullptr,
+    RAIL_NEVER(rle == nullptr || output == nullptr,
         "invalid decoding buffers for alpha-bitstream decompression")
     size_t pixel_offset = 0;
 

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <memory>
 
-namespace rgk ///< contains all types, functions, and constants for RGK
+namespace rail ///< contains all types, functions, and constants for RAIL
 {
 
 template<typename T> struct Vec2;
@@ -14,7 +14,7 @@ typedef Vec2<float> FVec2; ///< 2-component vector of floats
 typedef Vec3<float> FVec3; ///< 3-component vector of floats
 typedef Vec4<float> FVec4; ///< 4-component vector of floats
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 typedef void* APIObject;
 #else
 typedef uint32_t APIObject; ///< generic API object handle abstraction
@@ -92,18 +92,18 @@ typedef std::shared_ptr<class Metrics_t> Metrics; ///< encapsulated metrics mana
 
 /**@}*/
 
-#define RGK_NEVER(cond, report)             \
+#define RAIL_NEVER(cond, report)             \
     if (cond)                               \
     {                                       \
-        printf("rgk error: " #report "\n"); \
+        printf("rail error: " #report "\n"); \
         exit(-1);                           \
     }
 
-#if RGK_SAFETY_OFF
-#define RGK_CHECK(cond, report) ;
+#if RAIL_SAFETY_OFF
+#define RAIL_CHECK(cond, report) ;
 #else
-#define RGK_CHECK(cond, report) \
-    if (cond) { printf("rgk error: " #report "\n"); }
+#define RAIL_CHECK(cond, report) \
+    if (cond) { printf("rail error: " #report "\n"); }
 #endif
 
-} // namespace rgk
+} // namespace rail

@@ -3,10 +3,10 @@
 #include <stdint.h>
 #include <stddef.h>
 
-namespace rgk
+namespace rail
 {
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 extern const size_t vertex_shader_blob_length;
 extern const uint32_t vertex_shader_blob[];
 extern const size_t fragment_shader_blob_length;
@@ -28,4 +28,4 @@ extern const uint32_t atlas95_slices_bitstream[];
 extern const size_t blend_size;
 extern const uint32_t blend_data[];
 
-} // namespace rgk
+} // namespace rail

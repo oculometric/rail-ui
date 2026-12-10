@@ -1,16 +1,16 @@
 #pragma once
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 
 #include <vulkan/vulkan.h>
 
-namespace rgk
+namespace rail
 {
 
 #define CHECK_RESULT(call, args)                                                           \
     {                                                                                      \
         VkResult _result = call args;                                                      \
-        if (_result != VK_SUCCESS) { RGK_NEVER(true, #call " failed with vulkan error"); } \
+        if (_result != VK_SUCCESS) { RAIL_NEVER(true, #call " failed with vulkan error"); } \
     }
 
 VkInstance& getInstance();
@@ -36,6 +36,6 @@ inline uint32_t findMemoryType(uint32_t type_bits, VkMemoryPropertyFlags target_
     return 0;
 }
 
-} // namespace rgk
+} // namespace rail
 
 #endif

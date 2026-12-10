@@ -1,7 +1,7 @@
 #include "graphics.hpp"
 
 #include <cstring>
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 #include "vulkan_helper.hpp"
 
 #include <vulkan/vulkan.h>
@@ -11,11 +11,11 @@
 #define INDEX_TYPE GLuint
 #endif
 
-using namespace rgk;
+using namespace rail;
 
 GMesh_t::GMesh_t()
 {
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     index_count = 6;
     createBuffers();
 #else
@@ -49,7 +49,7 @@ GMesh_t::GMesh_t()
 
 GMesh_t::~GMesh_t()
 {
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     vkUnmapMemory(getDevice(), static_cast<VkDeviceMemory>(vk_vertex_buffer_memory));
     vkUnmapMemory(getDevice(), static_cast<VkDeviceMemory>(vk_index_buffer_memory));
     vkDestroyBuffer(getDevice(), static_cast<VkBuffer>(vk_vertex_buffer), nullptr);
@@ -75,7 +75,7 @@ void GMesh_t::upload(const std::vector<GVertex>& vertices_as_quads)
         i += 6;
     }
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     if (static_cast<size_t>(index_count) != indices.size())
     {
         vkDeviceWaitIdle(getDevice());
@@ -101,7 +101,7 @@ void GMesh_t::upload(const std::vector<GVertex>& vertices_as_quads)
 #endif
 }
 
-#if !RGK_VULKAN_BACKEND
+#if !RAIL_VULKAN_BACKEND
 void GMesh_t::draw(uint32_t first_element, uint32_t num_elements)
 {
     glBindVertexArray(vertex_array_object);
@@ -116,7 +116,7 @@ void GMesh_t::draw(uint32_t first_element, uint32_t num_elements)
 }
 #endif
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 void GMesh_t::createBuffers()
 {
     VkBufferCreateInfo buffer_create_info{};

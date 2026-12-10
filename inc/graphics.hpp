@@ -1,13 +1,13 @@
 #pragma once
 
-#include "rgk_fwd.hpp"
+#include "rail_fwd.hpp"
 #include "vector.hpp"
 
 #include <functional>
 #include <string>
 #include <vector>
 
-namespace rgk
+namespace rail
 {
 
 /**
@@ -52,7 +52,7 @@ class GTexture_t final
     friend class Graphics_t;
 
 private:
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     APIObject vk_image        = nullptr;
     APIObject vk_image_view   = nullptr;
     APIObject vk_image_memory = nullptr;
@@ -144,7 +144,7 @@ public:
      * otherwise alpha will be dithered
      */
     void setBlending(bool translucent);
-#if !RGK_VULKAN_BACKEND
+#if !RAIL_VULKAN_BACKEND
     /**
      * @brief binds the texture resource in a specified slot to be used by a shader
      *
@@ -156,7 +156,7 @@ public:
 private:
     GTexture_t();
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     void createImage();
     void createSampler();
     APIObject getView();
@@ -189,7 +189,7 @@ class GMesh_t final
     friend class Graphics_t;
 
 private:
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     APIObject vk_vertex_buffer;
     APIObject vk_vertex_buffer_memory;
     void* vertex_buffer_mapped;
@@ -225,7 +225,7 @@ public:
      */
     void upload(const std::vector<GVertex>& vertices_as_quads);
 
-#if !RGK_VULKAN_BACKEND
+#if !RAIL_VULKAN_BACKEND
     /**
      * @brief submits a draw call using the mesh data
      *
@@ -241,7 +241,7 @@ public:
 private:
     GMesh_t();
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     void createBuffers();
 #endif
 };
@@ -657,7 +657,7 @@ private:
     std::weak_ptr<Graphics_t> weak_self;       ///< self reference so primitives can know who we are
     std::weak_ptr<Context_t> owner;            ///< overall context which owns this graphical context
     FVec3 clear_colour = { 0.8f, 0.8f, 0.8f }; ///< colour used to clear the background
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     APIObject vk_command_pool = nullptr;
     std::vector<APIObject> vk_command_buffers;
     APIObject vk_descriptor_pool       = nullptr;
@@ -810,7 +810,7 @@ public:
      */
     void render();
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     APIObject getCommandPool();
 #endif
 
@@ -827,7 +827,7 @@ private:
 
     Graphics_t(std::weak_ptr<Context_t> context);
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
     void createSwapchainAndDependentResources();
     void destroySwapchain();
 #endif
@@ -862,4 +862,4 @@ void greyscaleAlphaRLEDecompress(const uint32_t* rle, size_t rle_grey_length, si
 
 /**@}*/
 
-} // namespace rgk
+} // namespace rail

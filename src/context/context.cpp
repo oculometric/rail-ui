@@ -7,7 +7,7 @@
 #include <chrono>
 #include <thread>
 
-using namespace rgk;
+using namespace rail;
 
 Context Context_t::create(bool transparent_framebuffer)
 {
@@ -57,7 +57,7 @@ void Context_t::update()
 
 Graphics Context_t::getGraphics() const { return graphics_module; }
 
-#if RGK_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND
 APIObject Context_t::getSurface() const { return vk_surface; }
 #endif
 

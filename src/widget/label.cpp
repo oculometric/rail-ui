@@ -3,7 +3,7 @@
 #include "input.hpp"
 #include "widget.hpp"
 
-using namespace rgk;
+using namespace rail;
 
 ///< @cond
 

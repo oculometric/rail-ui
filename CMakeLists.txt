@@ -8,76 +8,76 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
-set(RGK_GRAPHICS_DEBUG False)
+set(RAIL_GRAPHICS_DEBUG False)
 # set this to True if you want access to the metrics module, set it to False to slim down the build a bit
-set(RGK_ENABLE_METRICS True)
+set(RAIL_ENABLE_METRICS True)
 # set this to True to disable non-fatal assertions entirely
-set(RGK_SAFETY_OFF False)
+set(RAIL_SAFETY_OFF False)
 # set this to control the graphics backend in use
-set(RGK_VULKAN_BACKEND False)
+set(RAIL_VULKAN_BACKEND True)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
 
-add_custom_target(rgk_shaders ALL
+add_custom_target(rail_shaders ALL
     COMMENT "Compiling shaders...."
     COMMAND glslc -fshader-stage=vert -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.vert
     COMMAND glslc -fshader-stage=frag -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.frag
 )
 
-add_custom_target(rgk_embedded ALL
+add_custom_target(rail_embedded ALL
     COMMENT "Generating embedded resources...."
-    DEPENDS rgk_shaders
+    DEPENDS rail_shaders
     COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/art python3 reexport.py
 )
 
-if(RGK_VULKAN_BACKEND)
+if(RAIL_VULKAN_BACKEND)
     find_package(Vulkan REQUIRED)
 endif()
 
 # find source files
 file(GLOB SRC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp)
-if(NOT RGK_VULKAN_BACKEND)
+if(NOT RAIL_VULKAN_BACKEND)
     string(APPEND SRC_FILES ";${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c")
 endif()
 
 # export source files as a shared object library
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
-add_library(rgk SHARED ${SRC_FILES})
+add_library(rail SHARED ${SRC_FILES})
 
-add_dependencies(rgk rgk_embedded)
+add_dependencies(rail rail_embedded)
 
 # import libraries (glfw and pthread)
 # TODO: move glfw outside the project (as a dependency) so we're not pulling the glfw lib along with us all the time
 if(WIN32)
-    target_link_libraries(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/GLFW/lib-vc2019/glfw3.lib)
-    if(RGK_VULKAN_BACKEND)
-        target_link_libraries(rgk PRIVATE Vulkan::Vulkan)
+    target_link_libraries(rail PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/GLFW/lib-vc2019/glfw3.lib)
+    if(RAIL_VULKAN_BACKEND)
+        target_link_libraries(rail PRIVATE Vulkan::Vulkan)
     endif()
 else()
-    target_link_libraries(rgk PRIVATE glfw pthread)
-    if(RGK_VULKAN_BACKEND)
-        target_link_libraries(rgk PRIVATE Vulkan::Vulkan)
+    target_link_libraries(rail PRIVATE glfw pthread)
+    if(RAIL_VULKAN_BACKEND)
+        target_link_libraries(rail PRIVATE Vulkan::Vulkan)
     endif()
 endif()
 
 # add header dirs (ours and the library dir)
-target_include_directories(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/inc)
-target_include_directories(rgk PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
-if(RGK_VULKAN_BACKEND)
-    target_include_directories(rgk PRIVATE ${Vulkan_INCLUDE_DIRS})
+target_include_directories(rail PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/inc)
+target_include_directories(rail PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
+if(RAIL_VULKAN_BACKEND)
+    target_include_directories(rail PRIVATE ${Vulkan_INCLUDE_DIRS})
 endif()
 
 # we are using C++20
 # TODO: do we need to? we could get by with C++11 for better compat
 set_property(GLOBAL PROPERTY LINKER_LANGUAGE CXX)
-set_property(TARGET rgk PROPERTY CXX_STANDARD 20)
+set_property(TARGET rail PROPERTY CXX_STANDARD 20)
 
 # add compile options (debug symbols on, all warnings on)
 if(WIN32)
-    target_compile_options(rgk PRIVATE "/ZI")
-    target_link_options(rgk PRIVATE "/DEBUG")
-    target_compile_options(rgk PRIVATE
+    target_compile_options(rail PRIVATE "/ZI")
+    target_link_options(rail PRIVATE "/DEBUG")
+    target_compile_options(rail PRIVATE
         "/Wall"
         "/wd4100"
         "/wd5045"
@@ -94,9 +94,9 @@ if(WIN32)
         "/wd4868"
     )
 else()
-    target_compile_options(rgk PRIVATE "-g")
-    target_link_options(rgk PRIVATE "-g")
-    target_compile_options(rgk PRIVATE
+    target_compile_options(rail PRIVATE "-g")
+    target_link_options(rail PRIVATE "-g")
+    target_compile_options(rail PRIVATE
         "-Wall"
         "-Wextra"
         "-Weverything"
@@ -111,29 +111,29 @@ else()
     )
 
     # add wanring suppression for libraries
-    target_compile_options(rgk PRIVATE "--warning-suppression-mappings=${CMAKE_SOURCE_DIR}/suppression_mappings.txt")
+    target_compile_options(rail PRIVATE "--warning-suppression-mappings=${CMAKE_SOURCE_DIR}/suppression_mappings.txt")
 endif()
 
 # add a compile define if we're in graphics debugging mode
-if(RGK_GRAPHICS_DEBUG)
-    target_compile_definitions(rgk PRIVATE RGK_GRAPHICS_DEBUG=1)
+if(RAIL_GRAPHICS_DEBUG)
+    target_compile_definitions(rail PRIVATE RAIL_GRAPHICS_DEBUG=1)
 else()
-    target_compile_definitions(rgk PRIVATE RGK_GRAPHICS_DEBUG=0)
+    target_compile_definitions(rail PRIVATE RAIL_GRAPHICS_DEBUG=0)
 endif()
-if(RGK_ENABLE_METRICS)
-    target_compile_definitions(rgk PRIVATE RGK_ENABLE_METRICS=1)
+if(RAIL_ENABLE_METRICS)
+    target_compile_definitions(rail PRIVATE RAIL_ENABLE_METRICS=1)
 else()
-    target_compile_definitions(rgk PRIVATE RGK_ENABLE_METRICS=0)
+    target_compile_definitions(rail PRIVATE RAIL_ENABLE_METRICS=0)
 endif()
-if(RGK_SAFETY_OFF)
-    target_compile_definitions(rgk PRIVATE RGK_SAFETY_OFF=1)
+if(RAIL_SAFETY_OFF)
+    target_compile_definitions(rail PRIVATE RAIL_SAFETY_OFF=1)
 else()
-    target_compile_definitions(rgk PRIVATE RGK_SAFETY_OFF=0)
+    target_compile_definitions(rail PRIVATE RAIL_SAFETY_OFF=0)
 endif()
-if(RGK_VULKAN_BACKEND)
-    target_compile_definitions(rgk PRIVATE RGK_VULKAN_BACKEND=1)
+if(RAIL_VULKAN_BACKEND)
+    target_compile_definitions(rail PRIVATE RAIL_VULKAN_BACKEND=1)
 else()
-    target_compile_definitions(rgk PRIVATE RGK_VULKAN_BACKEND=0)
+    target_compile_definitions(rail PRIVATE RAIL_VULKAN_BACKEND=0)
 endif()
 
 if(False)
@@ -166,14 +166,14 @@ if(False)
     #  */
 
     # #if __cplusplus < 202002L
-    # #error RGK requires C++20 to be compiled
+    # #error RAIL requires C++20 to be compiled
     # #endif
 
-    # #pragma region RGK_DECLARATIONS
+    # #pragma region RAIL_DECLARATIONS
 
     # ")
     # set(HDR_FILES
-    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/rgk_fwd.hpp"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/rail_fwd.hpp"
     #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/vector.hpp"
     #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/metrics.hpp"
     #     "${CMAKE_CURRENT_SOURCE_DIR}/inc/input.hpp"
@@ -188,10 +188,10 @@ if(False)
     # endforeach()
     # string(APPEND COMBINED_FILE "
 
-    # #pragma endregion RGK_DECLARATIONS
+    # #pragma endregion RAIL_DECLARATIONS
 
-    # #pragma region RGK_IMPLEMENTATIONS
-    # #if defined(RGK_IMPLEMENTATION)
+    # #pragma region RAIL_IMPLEMENTATIONS
+    # #if defined(RAIL_IMPLEMENTATION)
 
     # ")
     # foreach(file IN LISTS SRC_FILES)
@@ -200,10 +200,10 @@ if(False)
     # string(APPEND COMBINED_FILE "
 
     # #endif
-    # #pragma endregion RGK_IMPLEMENTATIONS
+    # #pragma endregion RAIL_IMPLEMENTATIONS
     # ")
 
-    # file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/export/rgk_headeronly.hpp" "${COMBINED_FILE}")
+    # file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/export/rail_headeronly.hpp" "${COMBINED_FILE}")
 endif()
 
 # name of our prebuilt target depends on the platform
@@ -212,19 +212,19 @@ if(WIN32)
 else()
     set(PLATFORM Linux)
 endif()
-set(TAR_OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/export/rgk_prebuilt_${PLATFORM}.zip)
+set(TAR_OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/export/rail_prebuilt_${PLATFORM}.zip)
 
 # add an extra target for exporting the library to a zip file (a release generator essentially)
-add_custom_target(rgk_export
-    DEPENDS rgk
+add_custom_target(rail_export
+    DEPENDS rail
     COMMENT Exporting....
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/staging
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/inc/ ${CMAKE_CURRENT_BINARY_DIR}/staging
-    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:rgk> ${CMAKE_CURRENT_BINARY_DIR}/staging
+    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:rail> ${CMAKE_CURRENT_BINARY_DIR}/staging
     COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_BINARY_DIR}/staging ${CMAKE_COMMAND} -E tar cfv ${TAR_OUTPUT} --format=zip .
 )
 
-add_custom_target(rgk_documentation
+add_custom_target(rail_documentation
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT Generating docs....
     COMMAND doxygen
@@ -234,4 +234,4 @@ add_custom_target(rgk_documentation
 project(sample)
 
 add_executable(sample sample/main.cpp)
-target_link_libraries(sample PRIVATE rgk)
+target_link_libraries(sample PRIVATE rail)

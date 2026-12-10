@@ -1,6 +1,6 @@
 #include "widget.hpp"
 
-using namespace rgk;
+using namespace rail;
 
 constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
 
@@ -11,7 +11,7 @@ TDimension TDimension::toPixels(float parent_dim, float char_dim) const
     case UNIT_PIXELS:  return { value, UNIT_PIXELS };
     case UNIT_CHARS:   return { value * char_dim, UNIT_PIXELS };
     case UNIT_PERCENT: return { value * (parent_dim / 100.0f), UNIT_PIXELS };
-    default:           RGK_CHECK(true, "invalid rgk::TUnit enum value")
+    default:           RAIL_CHECK(true, "invalid rail::TUnit enum value")
     }
     return pixels(0);
 }
@@ -23,7 +23,7 @@ TDimension TDimension::toChars(float parent_dim, float char_dim) const
     case UNIT_PIXELS:  return { value / char_dim, UNIT_CHARS };
     case UNIT_CHARS:   return { value, UNIT_CHARS };
     case UNIT_PERCENT: return { (value / char_dim) * (parent_dim / 100.0f), UNIT_CHARS };
-    default:           RGK_CHECK(true, "invalid rgk::TUnit enum value")
+    default:           RAIL_CHECK(true, "invalid rail::TUnit enum value")
     }
     return pixels(0);
 }
@@ -35,7 +35,7 @@ TDimension TDimension::toPercent(float parent_dim, float char_dim) const
     case UNIT_PIXELS:  return { value / (parent_dim / 100.0f), UNIT_PERCENT };
     case UNIT_CHARS:   return { (value * char_dim) / (parent_dim / 100.0f), UNIT_PERCENT };
     case UNIT_PERCENT: return { value, UNIT_PERCENT };
-    default:           RGK_CHECK(true, "invalid rgk::TUnit enum value")
+    default:           RAIL_CHECK(true, "invalid rail::TUnit enum value")
     }
     return pixels(0);
 }
@@ -47,7 +47,7 @@ TDimension TDimension::to(TUnit unit, float parent_dim, float char_dim) const
     case UNIT_PIXELS:  return toPixels(parent_dim, char_dim);
     case UNIT_CHARS:   return toChars(parent_dim, char_dim);
     case UNIT_PERCENT: return toPercent(parent_dim, char_dim);
-    default:           RGK_CHECK(true, "invalid rgk::TUnit enum value")
+    default:           RAIL_CHECK(true, "invalid rail::TUnit enum value")
     }
     return pixels(0);
 }
@@ -108,7 +108,7 @@ void Transform::setLayoutMode(TLayout arrange_mode, bool preserve_calculated)
     }
     else
     {
-        RGK_CHECK(true, "invalid rgk::TLayout enum value")
+        RAIL_CHECK(true, "invalid rail::TLayout enum value")
     }
 
     transform_mode = arrange_mode;
@@ -122,7 +122,7 @@ TAnchor Transform::getPivot() const
     {
     case LAYOUT_POSITION_SIZE: return pivot_or_br;
     case LAYOUT_ANCHOR_OFFSET: return ANCHOR_TOP_LEFT;
-    default:                     RGK_CHECK(true, "invalid rgk::TLayout enum value")
+    default:                     RAIL_CHECK(true, "invalid rail::TLayout enum value")
     }
     return ANCHOR_TOP_LEFT;
 }
@@ -133,7 +133,7 @@ TVec2 Transform::getPosition() const
     {
     case LAYOUT_POSITION_SIZE: return position_or_tl;
     case LAYOUT_ANCHOR_OFFSET: return pixels(calculated_position);
-    default:                     RGK_CHECK(true, "invalid rgk::TLayout enum value")
+    default:                     RAIL_CHECK(true, "invalid rail::TLayout enum value")
     }
     return pixels(0, 0);
 }
@@ -144,7 +144,7 @@ TVec2 Transform::getSize() const
     {
     case LAYOUT_POSITION_SIZE: return size_or_br;
     case LAYOUT_ANCHOR_OFFSET: return pixels(calculated_size);
-    default:                     RGK_CHECK(true, "invalid rgk::TLayout enum value")
+    default:                     RAIL_CHECK(true, "invalid rail::TLayout enum value")
     }
     return pixels(0, 0);
 }
@@ -288,15 +288,15 @@ size_t Transform::countChildren() const
 Widget Transform::getChild(size_t index) const
 {
     if (!getOwner()) return nullptr;
-    RGK_CHECK(index >= children.size(), "index out of bounds for rgk::Transform getChild")
+    RAIL_CHECK(index >= children.size(), "index out of bounds for rail::Transform getChild")
     return children[index];
 }
 
 void Transform::setParent(Widget other)
 {
-    RGK_CHECK(other == getOwner(), "a rgk::Transform cannot be parented to itself")
+    RAIL_CHECK(other == getOwner(), "a rail::Transform cannot be parented to itself")
     const bool is_context_invalid = other && (other->getContext() != getOwner()->getContext());
-    RGK_CHECK(is_context_invalid, "a rgk::Transform cannot be parented to one from another rgk::Context")
+    RAIL_CHECK(is_context_invalid, "a rail::Transform cannot be parented to one from another rail::Context")
     // if we have no owner (orphaned transform), we're not allowed to have a parent
     // if other is already our parent, do nothing
     // we cannot be our own parent
@@ -306,7 +306,7 @@ void Transform::setParent(Widget other)
     if (getParent())
     {
 // remove from current parent (clear var, remove from parent children)
-#if !RGK_SAFETY_OFF
+#if !RAIL_SAFETY_OFF
         bool found_self = false;
 #endif
         for (auto it = getParent()->getTransform().children.begin();
@@ -315,13 +315,13 @@ void Transform::setParent(Widget other)
             if ((*it) == getOwner())
             {
                 getParent()->getTransform().children.erase(it);
-#if !RGK_SAFETY_OFF
+#if !RAIL_SAFETY_OFF
                 found_self = true;
 #endif
                 break;
             }
         }
-        RGK_CHECK(!found_self, "rgk::Transform could not find itself as a child of its parent")
+        RAIL_CHECK(!found_self, "rail::Transform could not find itself as a child of its parent")
         parent.reset();
     }
 
@@ -337,10 +337,10 @@ void Transform::setParent(Widget other)
 
 void Transform::addChild(Widget other)
 {
-    RGK_CHECK(!other, "a rgk::Transform cannot have a null child")
-    RGK_CHECK(other == getOwner(), "a rgk::Transform cannot be parented to itself")
+    RAIL_CHECK(!other, "a rail::Transform cannot have a null child")
+    RAIL_CHECK(other == getOwner(), "a rail::Transform cannot be parented to itself")
     const bool is_context_invalid = other && (other->getContext() != getOwner()->getContext());
-    RGK_CHECK(is_context_invalid, "a rgk::Transform cannot be parented to one from another rgk::Context")
+    RAIL_CHECK(is_context_invalid, "a rail::Transform cannot be parented to one from another rail::Context")
     // if we have no owner (orphaned transform), we're not allowed to have children
     // we cannot have null children
     // we cannot be our own parent
@@ -405,7 +405,7 @@ void Transform::arrange()
     previous_size = calculated_size;
 }
 
-FVec2 rgk::Transform::getParentSize() const
+FVec2 rail::Transform::getParentSize() const
 { return getParent() ? getParent()->getTransform().calculated_size : FVec2{ 100, 100 }; }
 
 FVec2 Transform::evaluateDimension(TVec2 dimension) const
