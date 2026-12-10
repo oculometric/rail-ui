@@ -154,12 +154,12 @@
 - [x] naming cleanup/refactor (T prefix for transform, I for input, R for rendering, etc, no functions in the namespace!! maybe use sub-namespaces so that the end-user is only intended to use the topmost stuff (ideally))
 
 # milestone 4
+- [x] runnable on RPI (under XFCE, LXDE)
 - [ ] build system setup + config script
 - [ ] README.md
-- [ ] rounded line support? more advanced line support?
-- [ ] default icon pack
-- [ ] metrics as their own window
-- [ ] documentation sweep mark 2
+- [ ] pool-based allocation for primitives, shortcuts, etc
+- [ ] layoutscript mark 2!
+- [ ] all modules should have a disable flag (apart from context)
 - [ ] high-performance vulkan backend
     - [x] graphics reimplementation
     - [x] mesh reimplementation
@@ -170,6 +170,11 @@
     - [ ] GPU time queries
     - [ ] blending/srgb issue
     - [ ] multisampling
+
+- [ ] rounded line support? more advanced line support?
+- [ ] default icon pack
+- [ ] metrics as their own window
+- [ ] documentation sweep mark 2
 - [ ] ui widgets
     - [ ] label
     - [ ] button
@@ -177,10 +182,6 @@
     - [ ] textbox
     - [ ] image
     - [ ] panel
-- [ ] all modules should have a disable flag (apart from context)
-- [ ] layoutscript mark 2!
-- [ ] runnable on RPI (under XFCE, LXDE)
-- [ ] pool-based allocation for primitives, shortcuts, etc
 
 # milestone 5
 - [ ] ui widgets
