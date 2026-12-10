@@ -571,7 +571,7 @@ void Graphics_t::render()
     vkQueuePresentKHR(getPresentQueue(), &present_info);
 #else
     // viewport and clear
-    glBeginQuery(GL_TIME_ELAPSED, query_id);
+    // glBeginQuery(GL_TIME_ELAPSED, query_id);
     glViewport(0, 0, window_size.x, window_size.y);
 
     if (debug_complexity)
@@ -641,11 +641,11 @@ void Graphics_t::render()
         }
     }
 
-    glEndQuery(GL_TIME_ELAPSED);
-    GLint query_result;
-    glQueryCounter(query_id, GL_TIME_ELAPSED);
-    glGetQueryObjectiv(query_id, GL_QUERY_RESULT, &query_result);
-    owner.lock()->getMetrics()->submitDrawTime(static_cast<float>(query_result) / 1000000.0f);
+    // glEndQuery(GL_TIME_ELAPSED);
+    // GLint query_result;
+    // glQueryCounter(query_id, GL_TIME_ELAPSED);
+    // glGetQueryObjectiv(query_id, GL_QUERY_RESULT, &query_result);
+    // owner.lock()->getMetrics()->submitDrawTime(static_cast<float>(query_result) / 1000000.0f);
 #endif
 
     owner.lock()->getMetrics()->counter(METRIC_COUNT_DRAWCALLS_SUBMITTED, draws.size());
