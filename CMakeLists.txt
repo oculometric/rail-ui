@@ -218,6 +218,7 @@ set(TAR_OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/export/rail_prebuilt_${PLATFORM}.zip)
 add_custom_target(rail_export
     DEPENDS rail
     COMMENT Exporting....
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_SOURCE_DIR}/export
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/staging
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/inc/ ${CMAKE_CURRENT_BINARY_DIR}/staging
     COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:rail> ${CMAKE_CURRENT_BINARY_DIR}/staging

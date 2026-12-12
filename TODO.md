@@ -159,7 +159,6 @@
 - [ ] README.md
 - [ ] pool-based allocation for primitives, shortcuts, etc
 - [ ] layoutscript mark 2!
-- [ ] all modules should have a disable flag (apart from context)
 - [ ] high-performance vulkan backend
     - [x] graphics reimplementation
     - [x] mesh reimplementation
@@ -170,7 +169,10 @@
     - [ ] GPU time queries
     - [ ] blending/srgb issue
     - [ ] multisampling
-
+- [ ] more compile options and better description for export
+    - [ ] removing default resources
+    - [ ] all modules should have a disable flag (apart from context)
+    - [ ] no GLFW/raw input/output mode
 - [ ] rounded line support? more advanced line support?
 - [ ] default icon pack
 - [ ] metrics as their own window
