@@ -13,6 +13,7 @@ TODO
 - `audio.hpp`: provides the ability to render audio effects to the user
 - `style.hpp`: provides a framework for managing presentation attributes for UI elements, such as visual and auditory parameters
 - `vector.hpp`: provides a simple vector math library
+- `markup.hpp`: provides the ability to deserialise a custom markup language into a widget hierarchy
 
 ## Usage
 ### As a prebuilt library

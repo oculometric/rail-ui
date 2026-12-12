@@ -157,7 +157,6 @@
 - [x] runnable on RPI (under XFCE, LXDE)
 - [ ] build system setup + config script
 - [ ] README.md
-- [ ] pool-based allocation for primitives, shortcuts, etc
 - [ ] layoutscript mark 2!
 - [ ] high-performance vulkan backend
     - [x] graphics reimplementation
@@ -173,6 +172,7 @@
     - [ ] removing default resources
     - [ ] all modules should have a disable flag (apart from context)
     - [ ] no GLFW/raw input/output mode
+    - [ ] platform cross-compilation support
 - [ ] rounded line support? more advanced line support?
 - [ ] default icon pack
 - [ ] metrics as their own window
@@ -210,3 +210,4 @@
 - [ ] per-widget or per-primitive pixel-perfect flag
 - [ ] simple tools for creating selection (text and box), right click menus, and tooltips
 - [ ] post-processing pass support
+- [ ] pool-based allocation for primitives, shortcuts, etc

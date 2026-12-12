@@ -32,6 +32,7 @@ enum GAlign : uint8_t;
 enum GTextFlag : uint8_t;
 struct GVertex;
 struct GTextFormat;
+struct GAtlasSimple;
 struct GAtlasGrid;
 struct GAtlasFreeform;
 struct GDrawData;

@@ -7,7 +7,7 @@ using namespace rail;
 GDrawData::GDrawData()
 {
     using_atlas = 0;
-    new (&texture) SimpleAtlas();
+    new (&texture) GAtlasSimple();
     using_text   = false;
     border_flags = BORDER_ALL;
     icon_index   = 0;
@@ -19,7 +19,7 @@ GDrawData::GDrawData()
 #endif
 GDrawData::~GDrawData()
 {
-    if (using_atlas == 0) texture.~SimpleAtlas();
+    if (using_atlas == 0) texture.~GAtlasSimple();
     else if (using_atlas == 1)
         grid_atlas.~GAtlasGrid();
     else if (using_atlas == 2)
@@ -35,7 +35,7 @@ GDrawData::~GDrawData()
 #pragma warning(pop)
 #endif
 
-SimpleAtlas& GDrawData::getSimpleAtlas()
+GAtlasSimple& GDrawData::getSimpleAtlas()
 {
     if (using_atlas == 0) return texture;
     else if (using_atlas == 1)
@@ -43,21 +43,21 @@ SimpleAtlas& GDrawData::getSimpleAtlas()
     else if (using_atlas == 2)
         custom_atlas.~GAtlasFreeform();
     using_atlas = 0;
-    new (&texture) SimpleAtlas();
+    new (&texture) GAtlasSimple();
     return texture;
 }
 
-SimpleAtlas GDrawData::getSimpleAtlas() const
+GAtlasSimple GDrawData::getSimpleAtlas() const
 {
     if (using_atlas == 0) return texture;
-    return SimpleAtlas();
+    return GAtlasSimple();
 }
 
 GAtlasGrid& GDrawData::getGridAtlas()
 {
     if (using_atlas == 1) return grid_atlas;
     else if (using_atlas == 0)
-        texture.~SimpleAtlas();
+        texture.~GAtlasSimple();
     else if (using_atlas == 2)
         custom_atlas.~GAtlasFreeform();
     using_atlas = 1;
@@ -75,7 +75,7 @@ GAtlasFreeform& GDrawData::getCustomAtlas()
 {
     if (using_atlas == 2) return custom_atlas;
     else if (using_atlas == 0)
-        texture.~SimpleAtlas();
+        texture.~GAtlasSimple();
     else if (using_atlas == 1)
         grid_atlas.~GAtlasGrid();
     using_atlas = 2;

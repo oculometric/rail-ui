@@ -467,7 +467,7 @@ static size_t imageGenerator(GVertex* vbuffer, const GDrawData& data)
     return 1;
 }
 
-void GPrimitive_t::makeSlicebox(GBorder borders, const SimpleAtlas& atlas)
+void GPrimitive_t::makeSlicebox(GBorder borders, const GAtlasSimple& atlas)
 {
     data.getBorderFlags() = borders;
     data.getSimpleAtlas() = atlas;
@@ -476,7 +476,7 @@ void GPrimitive_t::makeSlicebox(GBorder borders, const SimpleAtlas& atlas)
 }
 
 void GPrimitive_t::makeSlicebox(FVec4 high_colour, FVec4 low_colour, GBorder borders,
-    const SimpleAtlas& atlas)
+    const GAtlasSimple& atlas)
 {
     setBlend(high_colour, low_colour);
     makeSlicebox(borders, atlas);
@@ -557,14 +557,14 @@ void GPrimitive_t::makeLine(FVec2 start_point, FVec2 end_point, FVec4 colour, fl
     makeLine(thickness);
 }
 
-void GPrimitive_t::makeImage(const SimpleAtlas& texture)
+void GPrimitive_t::makeImage(const GAtlasSimple& texture)
 {
     data.getSimpleAtlas() = texture;
     setParamsChangedFlag();
     setGenerator(imageGenerator);
 }
 
-void GPrimitive_t::makeImage(FVec4 tint, const SimpleAtlas& texture)
+void GPrimitive_t::makeImage(FVec4 tint, const GAtlasSimple& texture)
 {
     setBlend(tint, { 0, 0, 0, 0 });
     makeImage(texture);

@@ -329,7 +329,7 @@ struct GTextFormat final
 /**
  * @brief a minimal description of texture and layer selection for rendering
  */
-struct SimpleAtlas final
+struct GAtlasSimple final
 {
     GTexture texture;        ///< texture to be bound during rendering
     uint16_t base_layer = 0; ///< base layer index of the atlas within the texture
@@ -349,7 +349,7 @@ struct SimpleAtlas final
  */
 struct GAtlasGrid final
 {
-    SimpleAtlas texture;                  ///< base atlas descriptor
+    GAtlasSimple texture;                  ///< base atlas descriptor
     IVec2 grid_pitch     = IVec2{ 0, 0 }; ///< offset from the top-left of one element to the next
     IVec2 element_size   = IVec2{ 0, 0 }; ///< size of an element within a gridcell (excluding padding)
     IVec2 element_offset = IVec2{ 0, 0 }; ///< offset of an element within a gridcell
@@ -363,7 +363,7 @@ struct GAtlasGrid final
  */
 struct GAtlasFreeform final
 {
-    SimpleAtlas texture;                        ///< base atlas descriptor
+    GAtlasSimple texture;                        ///< base atlas descriptor
     IVec2 element_padding = IVec2{ 0, 0 };      ///< padding of elements within their rects (total)
     std::vector<std::pair<IVec2, IVec2>> rects; ///< offset and size of each rect in pixels
 };
@@ -386,7 +386,7 @@ public:
 private:
     union
     {
-        SimpleAtlas texture;
+        GAtlasSimple texture;
         GAtlasGrid grid_atlas;
         GAtlasFreeform custom_atlas;
     };
@@ -410,8 +410,8 @@ public:
     GDrawData(const GDrawData&)            = delete;
     ~GDrawData();
 
-    SimpleAtlas& getSimpleAtlas();
-    SimpleAtlas getSimpleAtlas() const;
+    GAtlasSimple& getSimpleAtlas();
+    GAtlasSimple getSimpleAtlas() const;
     GAtlasGrid& getGridAtlas();
     GAtlasGrid getGridAtlas() const;
     GAtlasFreeform& getCustomAtlas();
@@ -570,8 +570,8 @@ public:
     void setBlend(FVec4 high_colour, FVec4 low_colour);
 
     ///< @cond
-    void makeSlicebox(GBorder borders, const SimpleAtlas& atlas);
-    void makeSlicebox(FVec4 high_colour, FVec4 low_colour, GBorder borders, const SimpleAtlas& atlas);
+    void makeSlicebox(GBorder borders, const GAtlasSimple& atlas);
+    void makeSlicebox(FVec4 high_colour, FVec4 low_colour, GBorder borders, const GAtlasSimple& atlas);
     void makeText(const std::string& text, const GTextFormat& format, const GAtlasGrid& atlas);
     void makeText(FVec4 foreground, FVec4 background, const std::string& text, const GTextFormat& format,
         const GAtlasGrid& atlas);
@@ -584,8 +584,8 @@ public:
     void makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const GAtlasFreeform& atlas);
     void makeLine(float thickness);
     void makeLine(FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness);
-    void makeImage(const SimpleAtlas& texture);
-    void makeImage(FVec4 tint, const SimpleAtlas& texture);
+    void makeImage(const GAtlasSimple& texture);
+    void makeImage(FVec4 tint, const GAtlasSimple& texture);
     ///< @endcond
 
 private:
