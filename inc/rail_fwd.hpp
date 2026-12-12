@@ -76,6 +76,7 @@ enum TAnchor : uint8_t;
 enum TLayout : uint8_t;
 enum TUnit : uint8_t;
 enum WInputMode : uint8_t;
+enum WVerticalAlign : uint8_t;
 struct TDimension;
 struct Transform;
 typedef Vec2<struct TDimension> TVec2;          ///< 2-component vector of transform dimensions

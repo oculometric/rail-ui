@@ -25,7 +25,7 @@ if you want to build it yourself however, you'll need to install a few things fi
 - clang or MSVC
 - Ninja (preferred, but you can use whatever you want really)
 - Vulkan and glslc (optional)
-- Doxygen
+- Doxygen (optional)
 
 before building, you may want to configure the build according to your needs, via the options at the top of `CMakeLists.txt`:
 - `RAIL_GRAPHICS_DEBUG`: if `True`, changes some behaviour to allow debugging with RenderDoc. does mean worse integration with Wayland (and may have other side-effects), so keep this disabled unless you actually need it.

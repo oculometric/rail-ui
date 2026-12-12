@@ -27,8 +27,8 @@ int main()
         // rail::makeText(p3,
         //     "The quick brown fox jumps over the lazy dog!?@#$%^&*()-=_+[];:'\",.<>/?\\|~`1234567890",
         //     { 0, 0, 0, 1 },
-        //     rail::GTextFormat{ 16.0f, rail::ALIGN_CENTER, rail::TEXT_FLAG_WRAP | rail::TEXT_FLAG_ITALIC },
-        //     c->getGraphics()->getDefaultFontAtlas());
+        //     rail::GTextFormat{ 16.0f, rail::ALIGN_CENTER, rail::TEXT_FLAG_WRAP | rail::TEXT_FLAG_ITALIC
+        //     }, c->getGraphics()->getDefaultFontAtlas());
 
         // rail::makeText(p4, "Hello, World!\n\nthis is the RAIL toolkit\nmade by cassette <3",
         //     { 1.0f, 0.6f, 0.0f, 1.0f }, { 0.008f, 0.016f, 0.078f, 1.0f },
@@ -57,9 +57,9 @@ int main()
         // rail::Button b = c->createWidget<rail::Button>();
         // b->getTransform().configure(rail::pixels(50, 50), rail::chars(20, 2));
 
-        rail::Button b0     = c->createWidget<rail::Button>();
+        rail::Button b0    = c->createWidget<rail::Button>();
         b0->getTransform() = rail::Transform::make(rail::pixels(0, 0),
-            { rail::percent(50.0f), rail::chars(10) }, rail::ANCHOR_TOP_CENTER, rail::ANCHOR_TOP_CENTER);
+            { rail::percent(50.0f), rail::pixels(100) }, rail::ANCHOR_TOP_CENTER, rail::ANCHOR_TOP_CENTER);
 
         rail::Widget panel = c->createWidget<rail::Widget>();
         panel->getTransform().configure(rail::pixels(0, 0), rail::chars(20, 8), rail::ANCHOR_MIDDLE_RIGHT,
@@ -89,14 +89,15 @@ int main()
         b7->getTransform().setSize(rail::chars(10, 2));
         b7->getTransform().setPosition(rail::chars(10, 1));
 
-        rail::Button b2     = c->createWidget<rail::Button>();
-        b2->getTransform() = rail::Transform::make(rail::pixels(0, 0),
-            { rail::percent(50.0f), rail::chars(10) }, rail::ANCHOR_BOTTOM_CENTER, rail::ANCHOR_BOTTOM_CENTER);
+        rail::Button b2 = c->createWidget<rail::Button>();
+        b2->getTransform() =
+            rail::Transform::make(rail::pixels(0, 0), { rail::percent(50.0f), rail::chars(10) },
+                rail::ANCHOR_BOTTOM_CENTER, rail::ANCHOR_BOTTOM_CENTER);
 
         rail::IShortcut s4 = c->getInput()->createShortcut();
-        bool a           = true;
-        bool b           = true;
-        bool cc          = true;
+        bool a             = true;
+        bool b             = true;
+        bool cc            = true;
         s4->configure('A', rail::MODIFIER_NONE, [&]() { panel->setEnabled(a = !a); });
         rail::IShortcut s5 = c->getInput()->createShortcut();
         s5->configure('B', rail::MODIFIER_NONE, [&]() { b3->setEnabled(b = !b); });
@@ -115,6 +116,8 @@ int main()
 
         rail::Label l = c->createWidget<rail::Label>();
         l->setText("Hello, World!");
+        l->getTransform().setSize(rail::pixels(100, 100));
+        l->setAlignment(rail::VERTICAL_ALIGN_TOP);
 
         while (!c->isClosing())
         {

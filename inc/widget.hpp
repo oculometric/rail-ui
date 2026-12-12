@@ -1,5 +1,6 @@
 #pragma once
 
+#include "graphics.hpp"
 #include "vector.hpp"
 
 #include <string>
@@ -530,7 +531,7 @@ private:
     std::weak_ptr<Widget_t> weak_self; ///< self reference so transforms/widgets can know who we are
     std::weak_ptr<Context_t> owner;    ///< overall context which owns this widget
     bool is_constructed = false;       ///< if `false` the widget is in an invalid/incomplete state
-    Transform transform;              ///< manages position/size and hierarchy for us
+    Transform transform;               ///< manages position/size and hierarchy for us
     uint8_t enabled = 0b11;            ///< if the widget is visible and receives input events; first bit
                                        ///< means self enabled, second bit means parent enabled
     bool focused    = false;           ///< if `true`, the widget is currently focused by keyboard input
@@ -841,21 +842,37 @@ private:
 
 // TODO: clean up these widgets, move them somewhere more sensible
 
+enum WVerticalAlign : uint8_t
+{
+    VERTICAL_ALIGN_TOP,
+    VERTICAL_ALIGN_MIDDLE,
+    VERTICAL_ALIGN_BOTTOM
+};
+
 ///< @cond
 typedef std::shared_ptr<class Label_t> Label;
 class Label_t final : public Widget_t
 {
 private:
     GPrimitive text;
+    WVerticalAlign vertical_alignment = VERTICAL_ALIGN_MIDDLE;
+    GTextFormat format;
+    std::string text_str;
 
 public:
     void setText(const std::string& str);
+    void setFormatting(const GTextFormat& formatting);
+    void setAlignment(WVerticalAlign vertical);
 
 protected:
     void construct() override;
     void doRedraw() override;
     void sizeChanged() override;
     void enabledChanged() override;
+
+private:
+    void updatePrimitiveRect();
+    void updatePrimitiveData();
 };
 
 typedef std::shared_ptr<class Button_t> Button;
@@ -865,6 +882,12 @@ private:
     GPrimitive box;
     GPrimitive text;
     GPrimitive focuser;
+    bool pressed_started         = false;
+    void (*click_callback)(void) = nullptr;
+
+public:
+    void setText(const std::string& str);
+    void setCallback(void (*callback)(void));
 
 protected:
     void construct() override;
