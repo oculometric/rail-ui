@@ -882,6 +882,7 @@ private:
     GPrimitive box;
     GPrimitive text;
     GPrimitive focuser;
+    std::string label_text;
     bool pressed_started         = false;
     void (*click_callback)(void) = nullptr;
 
@@ -891,8 +892,10 @@ public:
 
 protected:
     void construct() override;
+    void doUpdate() override;
     void mousePressed(IButton button, FVec2 local_position) override;
     void mouseReleased(IButton button, FVec2 local_position) override;
+    void mouseClicked(IButton button, FVec2 local_position) override;
     void mouseEntered() override;
     void mouseExited() override;
     void keyPressed(IButton key) override;

@@ -6,6 +6,8 @@
 #include <fstream>
 #include <iostream>
 
+rail::Button b0;
+
 int main()
 {
     try
@@ -57,9 +59,24 @@ int main()
         // rail::Button b = c->createWidget<rail::Button>();
         // b->getTransform().configure(rail::pixels(50, 50), rail::chars(20, 2));
 
-        rail::Button b0    = c->createWidget<rail::Button>();
+        b0                 = c->createWidget<rail::Button>();
         b0->getTransform() = rail::Transform::make(rail::pixels(0, 0),
             { rail::percent(50.0f), rail::pixels(100) }, rail::ANCHOR_TOP_CENTER, rail::ANCHOR_TOP_CENTER);
+        b0->setText("add a new button");
+        b0->setCallback(
+            []()
+            {
+                rail::FVec2 offset = { 10, 10 };
+                if (b0->countChildren() > 0)
+                {
+                    offset += b0->getChild(b0->countChildren() - 1)->getTransform().getEvaluatedPosition();
+                }
+                rail::Button b_temp = b0->getContext()->createWidget<rail::Button>();
+                b_temp->setText("i am a button");
+                b_temp->setParent(b0);
+                b_temp->getTransform().setPosition(pixels(offset));
+                b_temp->getTransform().setSize(rail::chars(16, 2));
+            });
 
         rail::Widget panel = c->createWidget<rail::Widget>();
         panel->getTransform().configure(rail::pixels(0, 0), rail::chars(20, 8), rail::ANCHOR_MIDDLE_RIGHT,
@@ -127,6 +144,8 @@ int main()
             printf("\033[%i;%iH", 0, 0);
             std::cout << c->getMetrics()->getSummary() << std::endl;
         }
+
+        b0.reset();
     }
     catch (const std::exception& e)
     {

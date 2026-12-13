@@ -178,12 +178,13 @@
 - [ ] metrics as their own window
 - [ ] documentation sweep mark 2
 - [ ] ui widgets
-    - [ ] label
-    - [ ] button
+    - [x] label
+    - [x] button
     - [ ] slider
     - [ ] textbox
     - [ ] image
     - [ ] panel
+- [ ] right now with the current generator system, there's stuff being stored in multiple places (like the text string and format), we should try and eliminate this
 
 # milestone 5
 - [ ] ui widgets

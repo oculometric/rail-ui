@@ -7,6 +7,16 @@ using namespace rail;
 
 ///< @cond
 
+void Button_t::setText(const std::string& str)
+{
+    label_text = str;
+    text->makeText(label_text,
+        GTextFormat{ .font_size = 16.0f, .align = ALIGN_CENTER, .flags = TEXT_FLAG_BOLD },
+        getContext()->getGraphics()->getDefaultFontAtlas());
+}
+
+void Button_t::setCallback(void (*callback)(void)) { click_callback = callback; }
+
 void Button_t::construct()
 {
     box = getContext()->getGraphics()->createPrimitive();
@@ -18,7 +28,8 @@ void Button_t::construct()
     text->setTransform(getTransform().getTransformPointer());
     text->setRect({ 0, (getTransform().getEvaluatedSize().y - 16.0f) / 2.0f },
         getTransform().getEvaluatedSize());
-    text->makeText({ 0, 0, 0, 1 }, { 0, 0, 0, 0 }, "Button",
+    label_text = "Button";
+    text->makeText({ 0, 0, 0, 1 }, { 0, 0, 0, 0 }, label_text,
         GTextFormat{ .font_size = 16.0f, .align = ALIGN_CENTER, .flags = TEXT_FLAG_BOLD },
         getContext()->getGraphics()->getDefaultFontAtlas());
 
@@ -30,27 +41,45 @@ void Button_t::construct()
         { getContext()->getGraphics()->getDefaultSliceAtlas(), 3 });
 }
 
+void Button_t::doUpdate()
+{
+    if (pressed_started && !getContext()->getInput()->isButtonDown(MOUSE_LEFT)) pressed_started = false;
+}
+
 void Button_t::mousePressed(IButton button, FVec2 local_position)
 {
     if (button == MOUSE_LEFT)
+    {
+        pressed_started = true;
         box->makeSlicebox(BORDER_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 1 });
+    }
 }
 
 void Button_t::mouseReleased(IButton button, FVec2 local_position)
 {
     if (button == MOUSE_LEFT)
+    {
+        pressed_started = false;
         box->makeSlicebox(BORDER_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 0 });
+    }
+}
+
+void Button_t::mouseClicked(IButton button, FVec2 local_position)
+{
+    if (button == MOUSE_LEFT && click_callback) click_callback();
 }
 
 void Button_t::mouseEntered()
 {
     if (getContext()->getInput()->isButtonDown(MOUSE_LEFT))
-        box->makeSlicebox(BORDER_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 1 });
+    {
+        if (pressed_started)
+            box->makeSlicebox(BORDER_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 1 });
+    }
 }
 
 void Button_t::mouseExited()
 { box->makeSlicebox(BORDER_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 0 }); }
-
 
 void Button_t::keyPressed(IButton key)
 {
