@@ -184,11 +184,11 @@
     - [ ] textbox
     - [ ] image
     - [ ] panel
+    - [ ] checkbox
 - [ ] right now with the current generator system, there's stuff being stored in multiple places (like the text string and format), we should try and eliminate this
 
 # milestone 5
 - [ ] ui widgets
-    - [ ] checkbox
     - [ ] radio button
     - [ ] collapsible
     - [ ] vertical box

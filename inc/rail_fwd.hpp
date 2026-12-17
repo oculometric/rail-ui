@@ -94,11 +94,20 @@ typedef std::shared_ptr<class Metrics_t> Metrics; ///< encapsulated metrics mana
 
 /**@}*/
 
+/**
+ * @defgroup screenplay  screenplay scripting module
+ * @{
+ */
+
+typedef std::shared_ptr<class ScreenplayLoader_t> ScreenplayLoader;
+
+/**@} */
+
 #define RAIL_NEVER(cond, report)             \
-    if (cond)                               \
-    {                                       \
+    if (cond)                                \
+    {                                        \
         printf("rail error: " #report "\n"); \
-        exit(-1);                           \
+        exit(-1);                            \
     }
 
 #if RAIL_SAFETY_OFF
