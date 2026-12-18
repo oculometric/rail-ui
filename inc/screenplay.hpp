@@ -37,7 +37,9 @@ public:
 
     Widget loadTreeFromString(const char* source, Context context);
     Widget loadTreeFromString(const std::string& source, Context context);
-    Widget loadTreeFromFile(const char* path, Context context);
+    Widget loadTreeFromTextFile(const char* path, Context context);
+
+    Widget loadTreeFromBinary(const uint16_t* binary, size_t binary_length, Context context);
 
 private:
     ScreenplayLoader_t();
