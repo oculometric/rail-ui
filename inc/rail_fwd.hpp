@@ -10,6 +10,8 @@ template<typename T> struct Vec2;
 template<typename T> struct Vec3;
 template<typename T> struct Vec4;
 typedef Vec2<int> IVec2;   ///< 2-component vector of integers
+typedef Vec3<int> IVec3;   ///< 3-component vector of integers
+typedef Vec4<int> IVec4;   ///< 4-component vector of integers
 typedef Vec2<float> FVec2; ///< 2-component vector of floats
 typedef Vec3<float> FVec3; ///< 3-component vector of floats
 typedef Vec4<float> FVec4; ///< 4-component vector of floats

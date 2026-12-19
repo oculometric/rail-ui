@@ -535,6 +535,7 @@ private:
     uint8_t enabled = 0b11;            ///< if the widget is visible and receives input events; first bit
                                        ///< means self enabled, second bit means parent enabled
     bool focused    = false;           ///< if `true`, the widget is currently focused by keyboard input
+    std::string name;                  ///< idenfities the widget for search operations
 
 public:
     Widget_t& operator=(const Widget_t& other) = delete;
@@ -627,6 +628,9 @@ public:
      * @returns `true` if the widget is currently focused and receiving keyboard events, otherwise `false`
      */
     bool isFocused() const;
+    void setName(const std::string& new_name);
+    void setName(const char* new_name, size_t name_size);
+    std::string getName() const;
 
     /**
      * @brief called to query the desired shape of the cursor when the mouse is inside the widget

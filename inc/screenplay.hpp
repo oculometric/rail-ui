@@ -66,14 +66,20 @@ public:
     Widget loadTreeFromString(const std::string& source, Context context);
     Widget loadTreeFromTextFile(const char* path, Context context);
 
-    Widget loadTreeFromBinary(const uint16_t* binary, size_t binary_length, Context context);
+    Widget loadTreeFromBinary(const uint8_t* binary, size_t binary_length, Context context);
 
 private:
     ScreenplayLoader_t();
 
+    Widget loadTreeFromBinaryUnsafe(const uint8_t* binary, size_t binary_length, Context context);
+
+    uint64_t calculateHash(const uint8_t* data, size_t data_size);
+    uint16_t validateParity(const uint16_t* data, size_t steps);
     uint16_t calculateStatementTypeHash(const char* type, size_t length);
     bool hasStatementTypeHash(uint16_t type_hash);
-    Widget constructFromStatement(uint16_t type_hash, Transform transform, const std::vector<SConstructorArgument>& arguments, Context context);
+    bool hasArgumentIdentifierHash(uint16_t statement_type_hash, uint32_t argument_identifier_hash);
+    Widget constructFromStatement(uint16_t type_hash, Transform transform,
+        const std::vector<SConstructorArgument>& arguments, Context context);
 };
 
 } // namespace rail
