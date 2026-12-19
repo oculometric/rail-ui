@@ -3,6 +3,7 @@
 #include "rail_fwd.hpp"
 
 #include <string>
+#include <vector>
 
 namespace rail
 {
@@ -26,6 +27,32 @@ percentage (can be mixed and matched!)
 
 */
 
+enum SArgumentType : uint8_t
+{
+    ARGUMENT_TYPE_INTEGER,
+    ARGUMENT_TYPE_IVEC2,
+    ARGUMENT_TYPE_IVEC3,
+    ARGUMENT_TYPE_IVEC4,
+    ARGUMENT_TYPE_FLOAT,
+    ARGUMENT_TYPE_FVEC2,
+    ARGUMENT_TYPE_FVEC3,
+    ARGUMENT_TYPE_FVEC4,
+    ARGUMENT_TYPE_STRING
+};
+
+struct SConstructorArgument final
+{
+    uint32_t identifier_hash : 24 = 0;
+    SArgumentType type : 8        = ARGUMENT_TYPE_INTEGER;
+    union
+    {
+        FVec4 float_vector;
+        IVec4 int_vector;
+        std::string string_value;
+    };
+    // TODO: copy, constructors, etc
+};
+
 class ScreenplayLoader_t final
 {
 public:
@@ -43,6 +70,10 @@ public:
 
 private:
     ScreenplayLoader_t();
+
+    uint16_t calculateStatementTypeHash(const char* type, size_t length);
+    bool hasStatementTypeHash(uint16_t type_hash);
+    Widget constructFromStatement(uint16_t type_hash, Transform transform, const std::vector<SConstructorArgument>& arguments, Context context);
 };
 
 } // namespace rail

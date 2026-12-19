@@ -15,8 +15,9 @@ enum SBinaryVersion : uint32_t
 struct SBinaryScreenplay
 {
     SBinaryVersion magic_version;
-    uint64_t hash;
     uint32_t total_length;
+    uint64_t hash;
+    uint16_t top_level_widget_count;
 };
 // followed by statements
 
@@ -33,19 +34,6 @@ struct SBinaryStatement
     uint16_t parity_bits;
 };
 // followed by name, then args, then chidlren
-
-enum SArgumentType : uint8_t
-{
-    ARGUMENT_TYPE_INTEGER,
-    ARGUMENT_TYPE_IVEC2,
-    ARGUMENT_TYPE_IVEC3,
-    ARGUMENT_TYPE_IVEC4,
-    ARGUMENT_TYPE_FLOAT,
-    ARGUMENT_TYPE_FVEC2,
-    ARGUMENT_TYPE_FVEC3,
-    ARGUMENT_TYPE_FVEC4,
-    ARGUMENT_TYPE_STRING
-};
 
 struct SBinaryArgument
 {
