@@ -101,6 +101,8 @@ typedef std::shared_ptr<class Metrics_t> Metrics; ///< encapsulated metrics mana
  * @{
  */
 
+enum SArgumentType : uint8_t;
+struct SConstructorArgument;
 typedef std::shared_ptr<class ScreenplayLoader_t> ScreenplayLoader;
 
 /**@} */

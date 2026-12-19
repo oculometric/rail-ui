@@ -5,7 +5,7 @@
 
 using namespace rail;
 
-Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t binary_length, Context context)
+Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t binary_length)
 {
     if (binary_length < sizeof(SBinaryScreenplay))
     {
@@ -194,7 +194,7 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
         }
 
         // initialise widget and add to current parent
-        Widget result = constructFromStatement(statement->type_hash, transform, arguments, context);
+        Widget result = constructFromStatement(statement->type_hash, transform, arguments);
         if (statement->name_size > 0) result->setName(name, statement->name_size);
         result->setParent(parent);
 

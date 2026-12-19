@@ -1,0 +1,153 @@
+#include "internal_utils.hpp"
+#include "screenplay.hpp"
+#include "vector.hpp"
+#include "widget.hpp"
+
+using namespace rail;
+
+ScreenplayLoader ScreenplayLoader_t::create(Context context)
+{ return std::shared_ptr<ScreenplayLoader_t>(new ScreenplayLoader_t(context)); }
+
+ScreenplayLoader_t::ScreenplayLoader_t(Context ctx)
+{
+    context = ctx;
+
+    registerWidgetType<Widget>();
+    registerWidgetType<Button>();
+    registerWidgetType<Label>();
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, float v)
+{
+    identifier_hash = id;
+    float_vector    = FVec4{ v, 0, 0, 0 };
+    type            = ARGUMENT_TYPE_FLOAT;
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, FVec2 v)
+{
+    identifier_hash = id;
+    float_vector    = FVec4{ v.x, v.y, 0, 0 };
+    type            = ARGUMENT_TYPE_FVEC2;
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, FVec3 v)
+{
+    identifier_hash = id;
+    float_vector    = FVec4{ v.x, v.y, v.z, 0 };
+    type            = ARGUMENT_TYPE_FVEC3;
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, FVec4 v)
+{
+    identifier_hash = id;
+    float_vector    = v;
+    type            = ARGUMENT_TYPE_FVEC4;
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, int v)
+{
+    identifier_hash = id;
+    float_vector    = IVec4{ v, 0, 0, 0 };
+    type            = ARGUMENT_TYPE_INTEGER;
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, IVec2 v)
+{
+    identifier_hash = id;
+    float_vector    = IVec4{ v.x, v.y, 0, 0 };
+    type            = ARGUMENT_TYPE_IVEC2;
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, IVec3 v)
+{
+    identifier_hash = id;
+    float_vector    = IVec4{ v.x, v.y, v.z, 0 };
+    type            = ARGUMENT_TYPE_IVEC3;
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, IVec4 v)
+{
+    identifier_hash = id;
+    float_vector    = v;
+    type            = ARGUMENT_TYPE_IVEC4;
+}
+
+SConstructorArgument::SConstructorArgument(uint32_t id, const char* v, size_t vs)
+{
+    identifier_hash = id;
+    new (&string_value) std::string(v, vs);
+    type = ARGUMENT_TYPE_STRING;
+}
+
+SConstructorArgument::~SConstructorArgument()
+{
+    if (type == ARGUMENT_TYPE_STRING) string_value.~basic_string();
+}
+
+uint64_t ScreenplayLoader_t::calculateHash(const uint8_t* data, size_t data_size)
+{
+    // based on ElfHash
+    uint64_t hash = 0;
+    uint64_t high = 0;
+    for (size_t i = 0; i < data_size; ++i)
+    {
+        hash = (hash << 4) + data[i];
+        high = hash & (0xF0 << (8 * 7));
+        if (high != 0) hash ^= high >> (8 * 7);
+        hash &= ~high;
+    }
+    return hash;
+}
+
+uint16_t ScreenplayLoader_t::validateParity(const uint16_t* data, size_t steps)
+{
+    uint16_t accumulator = 0;
+    for (size_t i = 0; i < steps; ++i) accumulator ^= data[i];
+    return accumulator;
+}
+
+uint16_t ScreenplayLoader_t::calculateStatementTypeHash(const char* type, size_t length)
+{
+    // based on ElfHash
+    uint16_t hash = 0;
+    uint16_t high = 0;
+    for (size_t i = 0; i < length; ++i)
+    {
+        hash = (hash << 4) + type[i];
+        high = hash & (0xF0 << (8 * 1));
+        if (high != 0) hash ^= high >> (8 * 1);
+        hash &= ~high;
+    }
+    return hash;
+}
+
+uint32_t ScreenplayLoader_t::calculateArgumentIdentifierHash(const char* identifier, size_t length)
+{
+    // based on ElfHash
+    uint32_t hash = 0;
+    uint32_t high = 0;
+    for (size_t i = 0; i < length; ++i)
+    {
+        hash = (hash << 4) + identifier[i];
+        high = hash & (0xF0 << (8 * 3));
+        if (high != 0) hash ^= high >> (8 * 3);
+        hash &= ~high;
+    }
+    return hash;
+}
+
+bool ScreenplayLoader_t::hasStatementTypeHash(uint16_t type_hash)
+{ return constructors.count(type_hash) > 0; }
+
+bool ScreenplayLoader_t::hasArgumentIdentifierHash(uint16_t statement_type_hash,
+    uint32_t argument_identifier_hash)
+{ return constructors[statement_type_hash].argument_hashes.count(argument_identifier_hash) > 0; }
+
+Widget ScreenplayLoader_t::constructFromStatement(uint16_t type_hash, Transform transform,
+    const std::vector<SConstructorArgument>& arguments)
+{
+    Widget w = constructors[type_hash].function();
+    w->applyParams(arguments);
+    w->getTransform() = transform;
+}

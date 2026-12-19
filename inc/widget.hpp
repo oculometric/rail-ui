@@ -538,8 +538,8 @@ private:
     std::string name;                  ///< idenfities the widget for search operations
 
 public:
-    Widget_t& operator=(const Widget_t& other) = delete;
-    Widget_t(const Widget_t& other)            = delete;
+    Widget_t& operator=(const Widget_t&) = delete;
+    Widget_t(const Widget_t&)            = delete;
     virtual ~Widget_t();
 
     /**
@@ -669,6 +669,11 @@ public:
      */
     virtual WInputMode receivesInput();
 
+    virtual void applyParams(const std::vector<SConstructorArgument>& arguments);
+    virtual const char* getTypeIDName() const;
+    virtual size_t getArgumentIDCount() const;
+    virtual const char* getArgumentIDName(size_t index) const;
+
 protected:
     /**
      * @brief called to initialise the widget
@@ -677,9 +682,6 @@ protected:
      * primitives.
      */
     virtual void construct();
-    // TODO: void fromParams(...) {} // child classes construct from a bunch of arguments
-    // TODO: virtual void fromNamedParams(std::map<std:string, type>) // used to mirror fromParams, but with
-    // string names instead (for deserisation)
 
     /**
      * @brief called once per frame
