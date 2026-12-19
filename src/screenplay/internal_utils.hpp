@@ -37,8 +37,8 @@ struct SBinaryStatement
 
 struct SBinaryArgument
 {
-    uint32_t identifier_hash : 24;
-    SArgumentType type_id : 8;
+    uint32_t identifier_hash;
+    SArgumentType type_id;
 };
 // followed by string size and string OR int32_t OR int32_t[2] OR int32_t[3] OR int32_t[4]... etc
 

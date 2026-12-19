@@ -628,6 +628,7 @@ public:
      * @returns `true` if the widget is currently focused and receiving keyboard events, otherwise `false`
      */
     bool isFocused() const;
+    
     void setName(const std::string& new_name);
     void setName(const char* new_name, size_t name_size);
     std::string getName() const;

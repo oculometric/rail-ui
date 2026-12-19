@@ -2,6 +2,8 @@
 
 #include "rail_fwd.hpp"
 
+#include <context.hpp>
+#include <functional>
 #include <map>
 #include <set>
 #include <string>
@@ -44,8 +46,8 @@ enum SArgumentType : uint8_t
 
 struct SConstructorArgument final
 {
-    uint32_t identifier_hash : 24 = 0;
-    SArgumentType type : 8        = ARGUMENT_TYPE_INTEGER;
+    uint32_t identifier_hash = 0;
+    SArgumentType type       = ARGUMENT_TYPE_INTEGER;
     union
     {
         FVec4 float_vector;
@@ -53,7 +55,8 @@ struct SConstructorArgument final
         std::string string_value;
     };
 
-    SConstructorArgument() = delete;
+    SConstructorArgument();
+    SConstructorArgument(const SConstructorArgument& other);
     SConstructorArgument(uint32_t id, float v);
     SConstructorArgument(uint32_t id, FVec2 v);
     SConstructorArgument(uint32_t id, FVec3 v);
@@ -64,7 +67,6 @@ struct SConstructorArgument final
     SConstructorArgument(uint32_t id, IVec4 v);
     SConstructorArgument(uint32_t id, const char* v, size_t vs);
     SConstructorArgument& operator=(const SConstructorArgument&) = delete;
-    SConstructorArgument(const SConstructorArgument&)            = delete;
     ~SConstructorArgument();
 };
 
@@ -74,7 +76,7 @@ private:
     struct SWidgetConstructor final
     {
         uint16_t name_hash;
-        Widget (*function)(void);
+        Widget (*function)(Context);
         std::set<uint32_t> argument_hashes;
     };
 
@@ -100,6 +102,8 @@ public:
 private:
     ScreenplayLoader_t(Context ctx);
 
+    Widget loadTreeFromCharStream(const std::function<char(void)>& stream_function);
+
     uint64_t calculateHash(const uint8_t* data, size_t data_size);
     uint16_t validateParity(const uint16_t* data, size_t steps);
     uint16_t calculateStatementTypeHash(const char* type, size_t length);
@@ -117,13 +121,13 @@ template<typename T> inline void ScreenplayLoader_t::registerWidgetType()
     SWidgetConstructor constructor;
     constructor.name_hash =
         calculateStatementTypeHash(archetype->getTypeIDName(), sizeof(archetype->getTypeIDName()));
-    constructor.function = []() -> Widget { return context->createWidget<T>(); };
+    constructor.function = [](Context ctx) -> Widget { return ctx->createWidget<T>(); };
     for (size_t i = 0; i < archetype->getArgumentIDCount(); ++i)
     {
-        constructor.argument_hashes.push_back(calculateArgumentIdentifierHash(
-            archetype->getArgumentIDName(i), sizeof(archetype->getArgumentIDName(i))));
+        constructor.argument_hashes.insert(calculateArgumentIdentifierHash(archetype->getArgumentIDName(i),
+            sizeof(archetype->getArgumentIDName(i))));
     }
-    constructors.insert(name_hash, constructor);
+    constructors[constructor.name_hash] = constructor;
 
     // TODO: destroy archetype widget!
 }

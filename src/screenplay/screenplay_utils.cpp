@@ -3,6 +3,8 @@
 #include "vector.hpp"
 #include "widget.hpp"
 
+#include <cstring>
+
 using namespace rail;
 
 ScreenplayLoader ScreenplayLoader_t::create(Context context)
@@ -15,6 +17,28 @@ ScreenplayLoader_t::ScreenplayLoader_t(Context ctx)
     registerWidgetType<Widget>();
     registerWidgetType<Button>();
     registerWidgetType<Label>();
+}
+
+SConstructorArgument::SConstructorArgument()
+{
+    identifier_hash = 0;
+    float_vector    = FVec4{ 0, 0, 0, 0 };
+    type            = ARGUMENT_TYPE_FLOAT;
+}
+
+SConstructorArgument::SConstructorArgument(const SConstructorArgument& other)
+{
+    identifier_hash = other.identifier_hash;
+    type            = other.type;
+    if (type == ARGUMENT_TYPE_STRING)
+    {
+        new (&string_value) std::string();
+        string_value = other.string_value;
+    }
+    else
+    {
+        memcpy(reinterpret_cast<void*>(&float_vector), &other.float_vector, sizeof(FVec4));
+    }
 }
 
 SConstructorArgument::SConstructorArgument(uint32_t id, float v)
@@ -93,7 +117,7 @@ uint64_t ScreenplayLoader_t::calculateHash(const uint8_t* data, size_t data_size
     for (size_t i = 0; i < data_size; ++i)
     {
         hash = (hash << 4) + data[i];
-        high = hash & (0xF0 << (8 * 7));
+        high = hash & (0xF0ul << (8 * 7));
         if (high != 0) hash ^= high >> (8 * 7);
         hash &= ~high;
     }
@@ -114,7 +138,7 @@ uint16_t ScreenplayLoader_t::calculateStatementTypeHash(const char* type, size_t
     uint16_t high = 0;
     for (size_t i = 0; i < length; ++i)
     {
-        hash = (hash << 4) + type[i];
+        hash = static_cast<uint16_t>(hash << 4) + static_cast<uint16_t>(type[i]);
         high = hash & (0xF0 << (8 * 1));
         if (high != 0) hash ^= high >> (8 * 1);
         hash &= ~high;
@@ -129,8 +153,8 @@ uint32_t ScreenplayLoader_t::calculateArgumentIdentifierHash(const char* identif
     uint32_t high = 0;
     for (size_t i = 0; i < length; ++i)
     {
-        hash = (hash << 4) + identifier[i];
-        high = hash & (0xF0 << (8 * 3));
+        hash = (hash << 4) + static_cast<uint32_t>(identifier[i]);
+        high = hash & (0xF0u << (8 * 3));
         if (high != 0) hash ^= high >> (8 * 3);
         hash &= ~high;
     }
@@ -147,7 +171,8 @@ bool ScreenplayLoader_t::hasArgumentIdentifierHash(uint16_t statement_type_hash,
 Widget ScreenplayLoader_t::constructFromStatement(uint16_t type_hash, Transform transform,
     const std::vector<SConstructorArgument>& arguments)
 {
-    Widget w = constructors[type_hash].function();
+    Widget w = constructors[type_hash].function(context);
     w->applyParams(arguments);
     w->getTransform() = transform;
+    return w;
 }

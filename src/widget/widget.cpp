@@ -75,6 +75,12 @@ void Widget_t::setEnabled(bool new_state)
 
 bool Widget_t::isFocused() const { return focused; }
 
+void Widget_t::setName(const std::string& new_name) { name = new_name; }
+
+void Widget_t::setName(const char* new_name, size_t name_size) { name = std::string(new_name, name_size); }
+
+std::string Widget_t::getName() const { return name; }
+
 void Widget_t::construct() {}
 
 void Widget_t::doUpdate() {}
@@ -118,6 +124,14 @@ bool Widget_t::isFocusable() { return false; }
 bool Widget_t::consumeFocusAdvance() { return false; }
 
 WInputMode Widget_t::receivesInput() { return INPUT_MODE_CONSUME; }
+
+void Widget_t::applyParams(const std::vector<SConstructorArgument>& arguments) { return; }
+
+const char* Widget_t::getTypeIDName() const { return "Widget"; }
+
+size_t Widget_t::getArgumentIDCount() const { return 0; }
+
+const char* Widget_t::getArgumentIDName(size_t index) const { return nullptr; }
 
 void Widget_t::finaliseInit(std::weak_ptr<Widget_t> self, std::weak_ptr<Context_t> context)
 {
