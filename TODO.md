@@ -158,6 +158,7 @@
 - [ ] build system setup + config script
 - [ ] README.md
 - [ ] layoutscript mark 2!
+- [ ] ability to delete widgets (remove them from the heirarchy entirely)
 - [ ] high-performance vulkan backend
     - [x] graphics reimplementation
     - [x] mesh reimplementation

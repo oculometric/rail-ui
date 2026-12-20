@@ -284,7 +284,6 @@ public:
      * @returns newly initialised widget belonging to the current context
      */
     template<typename T> T createWidget();
-    // TODO: create widget with parameters
 
 private:
     Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent = {});

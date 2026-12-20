@@ -96,13 +96,14 @@ public:
     Widget loadTreeFromString(const char* source);
     Widget loadTreeFromString(const std::string& source);
     Widget loadTreeFromTextFile(const char* path);
+    std::pair<uint8_t*, size_t> compileTreeToBinary(const char* source);
 
     Widget loadTreeFromBinary(const uint8_t* binary, size_t binary_length);
 
 private:
     ScreenplayLoader_t(Context ctx);
 
-    Widget loadTreeFromCharStream(const std::function<char(void)>& stream_function);
+    std::pair<uint8_t*, size_t> compileTreeFromCharStream(const std::function<char(void)>& stream_function);
 
     uint64_t calculateHash(const uint8_t* data, size_t data_size);
     uint16_t validateParity(const uint16_t* data, size_t steps);
