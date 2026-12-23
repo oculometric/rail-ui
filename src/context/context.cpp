@@ -3,6 +3,7 @@
 #include "graphics.hpp"
 #include "input.hpp"
 #include "metrics.hpp"
+#include "screenplay.hpp"
 
 #include <chrono>
 #include <thread>
@@ -82,6 +83,8 @@ Context Context_t::spawnChild(bool modal)
     child_contexts.push_back(context);
     return context;
 }
+
+ScreenplayLoader Context_t::createLoader() { return ScreenplayLoader_t::create(weak_self.lock()); }
 
 Context_t::Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent)
 {

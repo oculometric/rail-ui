@@ -287,6 +287,8 @@ public:
      */
     template<typename T> T createWidget();
 
+    ScreenplayLoader createLoader();
+
 private:
     Context_t(bool transparent_framebuffer, std::weak_ptr<Context_t> parent = {});
 

@@ -53,6 +53,8 @@ struct SConstructorArgument final
 
 class ScreenplayLoader_t final
 {
+    friend class Context_t;
+
 private:
     struct SWidgetConstructor final
     {
@@ -70,8 +72,6 @@ public:
     ScreenplayLoader_t(const ScreenplayLoader_t& other)            = delete;
     ~ScreenplayLoader_t()                                          = default;
 
-    static ScreenplayLoader create(Context context);
-
     template<typename T> void registerWidgetType();
 
     Widget loadTreeFromString(const char* source);
@@ -82,6 +82,7 @@ public:
     Widget loadTreeFromBinary(const uint8_t* binary, size_t binary_length);
 
 private:
+    static ScreenplayLoader create(Context context);
     ScreenplayLoader_t(Context ctx);
 
     std::pair<uint8_t*, size_t> compileTreeFromCharStream(const std::function<char(void)>& stream_function);

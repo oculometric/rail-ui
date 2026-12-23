@@ -35,9 +35,9 @@ int main()
         c->getGraphics()->setClearColour({ 0.8f, 0.8f, 0.8f });
         c->setAspectRatioLock(4, 3);
         // c->setIcon(icon_data, 128, 128);
-        // c->setRefreshRateLimit(10.0f);
+        c->setRefreshRateLimit(12.0f);
 
-        auto loader = rail::ScreenplayLoader_t::create(c);
+        auto loader = c->createLoader();
         loader->loadTreeFromString(demo_screenplay);
 
         // rail::GTexture bunny = c->getGraphics()->createTexture();
