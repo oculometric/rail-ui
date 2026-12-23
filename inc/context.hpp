@@ -21,6 +21,8 @@ namespace rail
  * @{
  */
 
+Context initialise(bool transparent_window);
+
 /**
  * @brief enumerates available mouse cursor glyphs
  */

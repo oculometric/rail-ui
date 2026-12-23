@@ -7,6 +7,12 @@ using namespace rail;
 
 Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t binary_length)
 {
+    if (!binary)
+    {
+        RAIL_CHECK(true, "invalid Screenplay binary data pointer");
+        return nullptr;
+    }
+
     if (binary_length < sizeof(SBinaryScreenplay))
     {
         RAIL_CHECK(true, "invalid Screenplay binary data length")

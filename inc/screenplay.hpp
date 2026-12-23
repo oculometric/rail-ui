@@ -1,8 +1,8 @@
 #pragma once
 
+#include "context.hpp"
 #include "rail_fwd.hpp"
 
-#include <context.hpp>
 #include <functional>
 #include <map>
 #include <set>
@@ -11,25 +11,6 @@
 
 namespace rail
 {
-
-/*
-
-Widget optionalIdentifier(argName1: "arg", argName2: 2.5, argName3: <1, 2, 3>)
-{
-    // comment
-    // this transform formatting indicates position and size mode, with specified anchor and pivot
-    Button [<0, 0>, <10, 10>, TOPLEFT, MIDDLECENTER] child();
-    // alternatively you can shorten it to this
-    Label [<0, 0>, <10, 10>] child2();
-    // if you want anchor-offset mode, that's written like this
-    // you notice that the transform, identifier, and arguments can appear in any order
-    // the only required elements are the type and the argument brackets
-    Button [TOPLEFT, <0, 0>, BOTTOMRIGHT, <10, 10>] ();
-    // those vector components can also be specified as <3c, 5c> to indicate characters or <50%, 10%> for
-percentage (can be mixed and matched!)
-};
-
-*/
 
 enum SArgumentType : uint8_t
 {
@@ -130,7 +111,8 @@ template<typename T> inline void ScreenplayLoader_t::registerWidgetType()
     }
     constructors[constructor.name_hash] = constructor;
 
-    // TODO: destroy archetype widget!
+    archetype->removeFromHierarchy();
+    archetype.reset();
 }
 
 } // namespace rail

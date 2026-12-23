@@ -596,6 +596,20 @@ public:
      */
     void setParent(Widget parent);
     /**
+     * @brief removes the widget from the hierarchy
+     *
+     * the widget is only removed from the hierarchy temporarily, the `Context` will ensure that it becomes
+     * part of the hierarchy again when the next update runs. in order to actually destroy the widget, you
+     * must call `removeFromHierarchy`, then reset/discard the widget handle before the next update. for
+     * example:
+     * @code
+     * my_widget->removeFromHierarchy(); // remove from the hierarchy
+     * my_widget.reset();                // throw away the last remaining reference
+     * // my_widget is now invalid
+     * @endcode
+     */
+    void removeFromHierarchy();
+    /**
      * @brief adds another widget as a child of the current widget
      *
      * utility function; calls `Transform::addChild` internally.
@@ -628,7 +642,7 @@ public:
      * @returns `true` if the widget is currently focused and receiving keyboard events, otherwise `false`
      */
     bool isFocused() const;
-    
+
     void setName(const std::string& new_name);
     void setName(const char* new_name, size_t name_size);
     std::string getName() const;

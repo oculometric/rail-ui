@@ -9,6 +9,8 @@
 
 using namespace rail;
 
+Context rail::initialise(bool transparent_window) { return Context_t::create(transparent_window); }
+
 Context Context_t::create(bool transparent_framebuffer)
 {
     Context context          = std::shared_ptr<Context_t>(new Context_t(transparent_framebuffer));

@@ -104,10 +104,17 @@ SConstructorArgument::SConstructorArgument(uint32_t id, const char* v, size_t vs
     type = ARGUMENT_TYPE_STRING;
 }
 
+#if _WIN32
+#pragma warning(push)
+#pragma warning(disable : 4583)
+#endif
 SConstructorArgument::~SConstructorArgument()
 {
     if (type == ARGUMENT_TYPE_STRING) string_value.~basic_string();
 }
+#if _WIN32
+#pragma warning(pop)
+#endif
 
 uint64_t ScreenplayLoader_t::calculateHash(const uint8_t* data, size_t data_size)
 {
@@ -117,7 +124,7 @@ uint64_t ScreenplayLoader_t::calculateHash(const uint8_t* data, size_t data_size
     for (size_t i = 0; i < data_size; ++i)
     {
         hash = (hash << 4) + data[i];
-        high = hash & (0xF0ul << (8 * 7));
+        high = hash & (0xF0ull << (8 * 7));
         if (high != 0) hash ^= high >> (8 * 7);
         hash &= ~high;
     }
@@ -138,8 +145,8 @@ uint16_t ScreenplayLoader_t::calculateStatementTypeHash(const char* type, size_t
     uint16_t high = 0;
     for (size_t i = 0; i < length; ++i)
     {
-        hash = static_cast<uint16_t>(hash << 4) + static_cast<uint16_t>(type[i]);
-        high = hash & (0xF0 << (8 * 1));
+        hash = static_cast<uint16_t>((hash << 4) + type[i]);
+        high = static_cast<uint16_t>(hash & (0xF0 << (8 * 1)));
         if (high != 0) hash ^= high >> (8 * 1);
         hash &= ~high;
     }

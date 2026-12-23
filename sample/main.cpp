@@ -6,19 +6,39 @@
 #include <fstream>
 #include <iostream>
 
+const char* demo_screenplay = R"(
+Widget optionalIdentifier(argName1: "arg", argName2: 2.5, argName3: <1, 2, 3>)
+{
+    // comment
+    // this transform formatting indicates position and size mode, with specified anchor and pivot
+    Button [<0, 0>, <10, 10>, TOPLEFT, MIDDLECENTER] child();
+    // alternatively you can shorten it to this
+    Label [<0, 0>, <10, 10>] child2();
+    // if you want anchor-offset mode, that's written like this
+    // you notice that the transform, identifier, and arguments can appear in any order
+    // the only required elements are the type and the argument brackets
+    Button [TOPLEFT, <0, 0>, BOTTOMRIGHT, <10, 10>] ();
+    // those vector components can also be specified as <3c, 5c> to indicate characters or <50%, 10%> for
+percentage (can be mixed and matched!)
+};
+)";
+
 rail::Button b0;
 
 int main()
 {
     try
     {
-        auto c = rail::Context_t::create(false);
+        auto c = rail::initialise(false);
         c->setTitle("my window");
         c->setSize({ 640, 480 });
         c->getGraphics()->setClearColour({ 0.8f, 0.8f, 0.8f });
         c->setAspectRatioLock(4, 3);
         // c->setIcon(icon_data, 128, 128);
         // c->setRefreshRateLimit(10.0f);
+
+        auto loader = rail::ScreenplayLoader_t::create(c);
+        loader->loadTreeFromString(demo_screenplay);
 
         // rail::GTexture bunny = c->getGraphics()->createTexture();
         // bunny->upload(icon_data, 128, 128);

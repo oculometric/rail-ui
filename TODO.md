@@ -155,10 +155,31 @@
 
 # milestone 4
 - [x] runnable on RPI (under XFCE, LXDE)
+- [x] global createcontext function
+- [x] ability to delete widgets (remove them from the heirarchy entirely)
+- [ ] window resize callback for more robust behaviour
+- [ ] layoutscript mark 2!
+    - [x] binary parsing
+    - [ ] add table of type name hashes at the top of the binary so we can go back and forth between binary/text freely
+    - [ ] text parsing using a state machine
+    - [ ] screenplay loader should be created by context, like everything else
+- [ ] thread safety for everything
+- [ ] more compile options and better description for export
+    - [ ] removing default resources
+    - [ ] all modules should have a disable flag (apart from context)
+    - [ ] no GLFW/raw input/output mode
+    - [ ] platform cross-compilation support
 - [ ] build system setup + config script
 - [ ] README.md
-- [ ] layoutscript mark 2!
-- [ ] ability to delete widgets (remove them from the heirarchy entirely)
+
+- [ ] ui widgets
+    - [x] label
+    - [x] button
+    - [ ] slider
+    - [ ] textbox
+    - [ ] image
+    - [ ] panel
+    - [ ] checkbox
 - [ ] high-performance vulkan backend
     - [x] graphics reimplementation
     - [x] mesh reimplementation
@@ -169,23 +190,11 @@
     - [ ] GPU time queries
     - [ ] blending/srgb issue
     - [ ] multisampling
-- [ ] more compile options and better description for export
-    - [ ] removing default resources
-    - [ ] all modules should have a disable flag (apart from context)
-    - [ ] no GLFW/raw input/output mode
-    - [ ] platform cross-compilation support
 - [ ] rounded line support? more advanced line support?
 - [ ] default icon pack
+
 - [ ] metrics as their own window
 - [ ] documentation sweep mark 2
-- [ ] ui widgets
-    - [x] label
-    - [x] button
-    - [ ] slider
-    - [ ] textbox
-    - [ ] image
-    - [ ] panel
-    - [ ] checkbox
 - [ ] right now with the current generator system, there's stuff being stored in multiple places (like the text string and format), we should try and eliminate this
 
 # milestone 5

@@ -75,7 +75,7 @@ set_property(TARGET rail PROPERTY CXX_STANDARD 20)
 
 # add compile options (debug symbols on, all warnings on)
 if(WIN32)
-    target_compile_options(rail PRIVATE "/ZI")
+    target_compile_options(rail PRIVATE "/Zi")
     target_link_options(rail PRIVATE "/DEBUG")
     target_compile_options(rail PRIVATE
         "/Wall"

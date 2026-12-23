@@ -34,6 +34,8 @@ Widget Widget_t::getChild(size_t index) const { return getTransform().getChild(i
 
 void Widget_t::setParent(Widget parent) { getTransform().setParent(parent); }
 
+void Widget_t::removeFromHierarchy() { setParent(nullptr); }
+
 void Widget_t::addChild(Widget child) { getTransform().addChild(child); }
 
 bool Widget_t::isEnabled() const { return enabled == 0b11; }

@@ -23,6 +23,7 @@
 #include "graphics.hpp"
 #include "input.hpp"
 #include "metrics.hpp"
+#include "screenplay.hpp"
 #include "style.hpp"
 #include "vector.hpp"
 #include "widget.hpp"
