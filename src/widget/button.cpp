@@ -90,7 +90,10 @@ void Button_t::keyPressed(IButton key)
 void Button_t::keyReleased(IButton key)
 {
     if (key == KEY_ENTER || key == KEY_KP_ENTER || key == ' ')
+    {
         box->makeSlicebox(BORDER_ALL, { getContext()->getGraphics()->getDefaultSliceAtlas(), 0 });
+        if (click_callback) click_callback();
+    }
 }
 
 void Button_t::doRedraw()
