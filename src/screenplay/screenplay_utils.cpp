@@ -183,3 +183,35 @@ Widget ScreenplayLoader_t::constructFromStatement(uint16_t type_hash, Transform 
     w->getTransform() = transform;
     return w;
 }
+
+SCharType rail::getCharType(char c)
+{
+    if (c >= 'a' && c <= 'z') return CHAR_TYPE_ALPHABETIC;
+    if (c >= 'A' && c <= 'Z') return CHAR_TYPE_ALPHABETIC;
+    if (c >= '0' && c <= '9') return CHAR_TYPE_NUMERIC;
+    switch (c)
+    {
+    case '\n':
+    case '\r':
+    case '\t':
+    case ' ':  return CHAR_TYPE_WHITESPACE;
+    case '.':  return CHAR_TYPE_DOT;
+    case ',':  return CHAR_TYPE_COMMA;
+    case ':':  return CHAR_TYPE_COLON;
+    case ';':  return CHAR_TYPE_SEMICOLON;
+    case '\"': return CHAR_TYPE_QUOTE;
+    case '(':  return CHAR_TYPE_OPEN_BRACKET;
+    case ')':  return CHAR_TYPE_CLOSE_BRACKET;
+    case '{':  return CHAR_TYPE_OPEN_CBRACE;
+    case '}':  return CHAR_TYPE_CLOSE_CBRACE;
+    case '[':  return CHAR_TYPE_OPEN_SBRACKET;
+    case ']':  return CHAR_TYPE_CLOSE_SBRACKET;
+    case '<':  return CHAR_TYPE_OPEN_ABRACKET;
+    case '>':  return CHAR_TYPE_CLOSE_ABRACKET;
+    case '/':  return CHAR_TYPE_SLASH;
+    case '*':  return CHAR_TYPE_STAR;
+    default:   return CHAR_TYPE_INVALID;
+    }
+}
+
+bool rail::isConnectorToken(SCharType t) { return (t >= CHAR_TYPE_DOT && t <= CHAR_TYPE_CLOSE_ABRACKET); }

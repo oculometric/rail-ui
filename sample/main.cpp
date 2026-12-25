@@ -18,8 +18,9 @@ Widget optionalIdentifier(argName1: "arg", argName2: 2.5, argName3: <1, 2, 3>)
     // you notice that the transform, identifier, and arguments can appear in any order
     // the only required elements are the type and the argument brackets
     Button [TOPLEFT, <0, 0>, BOTTOMRIGHT, <10, 10>] ();
-    // those vector components can also be specified as <3c, 5c> to indicate characters or <50%, 10%> for
-percentage (can be mixed and matched!)
+    /* those vector components can also be specified as <3c, 5c> to
+    indicate characters or <50%, 10%> for percentage (can be mixed and matched!) */
+    Button finalbut();
 };
 )";
 
@@ -160,9 +161,9 @@ int main()
         {
             c->update();
 
-            std::cout.flush();
-            printf("\033[%i;%iH", 0, 0);
-            std::cout << c->getMetrics()->getSummary() << std::endl;
+            // std::cout.flush();
+            // printf("\033[%i;%iH", 0, 0);
+            // std::cout << c->getMetrics()->getSummary() << std::endl;
         }
 
         b0.reset();
