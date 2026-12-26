@@ -48,13 +48,26 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeToBinary(const char* 
     return compileTreeFromCharStream([&]() -> char { return *source++; });
 }
 
+#define PARSE_ERROR(desc)                                                               \
+    {                                                                                   \
+        printf("Screenplay parsing error: " desc " (ln %u col %u)\n", current_line + 1, \
+            current_column + 1);                                                        \
+        return { nullptr, 0 };                                                          \
+    }
+
 std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     const std::function<char(void)>& stream_function)
 {
-    STokenType last_token_type    = TOKEN_TYPE_NOTHING;
-    STokenType current_token_type = TOKEN_TYPE_NOTHING;
-    char current_char             = stream_function();
-    SCharType last_char_type      = CHAR_TYPE_INVALID;
+    STokenType last_token_type          = TOKEN_TYPE_NOTHING;
+    STokenType current_token_type       = TOKEN_TYPE_NOTHING;
+    char current_char                   = stream_function();
+    SCharType last_meaningful_char_type = CHAR_TYPE_INVALID;
+    SCharType last_comment_char_type    = CHAR_TYPE_INVALID;
+    uint32_t current_line               = 0;
+    uint32_t current_column             = 0;
+    uint32_t last_column                = 0;
+    std::vector<SParseState> state;
+    state.push_back(PARSE_STATE_TOP_LEVEL);
 
     // TODO: this is temporary for testing
     std::string temp_string;
@@ -64,8 +77,6 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     // TODO: overhaul the token and char types, they're stupid
     while (current_char != '\0')
     {
-        // TODO: parsing loop
-
         const SCharType current_char_type = getCharType(current_char);
         bool needs_token_restart          = false;
 
@@ -84,22 +95,30 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 current_token_type = TOKEN_TYPE_COMMENT_UNTIL_CLOSED;
             else
             {
-                // TODO: report an error, improperly opened comment
+                if (current_column == 0)
+                {
+                    --current_line;
+                    current_column = last_column;
+                }
+                else
+                    --current_column;
+                PARSE_ERROR("expected '//' or '/*' token")
             }
             needs_token_restart = false;
             break;
         case TOKEN_TYPE_COMMENT_UNTIL_CLOSED:
             // if the current char is a terminator then terminate and skip restart
-            if (current_char_type == CHAR_TYPE_SLASH && last_char_type == CHAR_TYPE_STAR)
+            if (current_char_type == CHAR_TYPE_SLASH && last_comment_char_type == CHAR_TYPE_STAR)
                 current_token_type = TOKEN_TYPE_NOTHING;
-            needs_token_restart = false;
+            last_comment_char_type = current_char_type;
+            needs_token_restart    = false;
             break;
         case TOKEN_TYPE_COMMENT_UNTIL_EOL:
             // if the current char is EOL then terminate and skip restart
             if (current_char == '\n' || current_char == '\r') current_token_type = TOKEN_TYPE_NOTHING;
             needs_token_restart = false;
             break;
-        case TOKEN_TYPE_TEXT:
+        case TOKEN_TYPE_STRING:
             // if the current char is close quote then finalise string, perform special terminate and skip
             // restart, otherwise if newline inside string then error, otherwise add current char to
             // extracted string
@@ -107,12 +126,12 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             {
                 // TODO: finalise text
                 printf("finished extracting string '%s'\n", temp_string.c_str());
-                last_token_type    = TOKEN_TYPE_TEXT;
+                last_token_type    = TOKEN_TYPE_STRING;
                 current_token_type = TOKEN_TYPE_NOTHING;
             }
             else if (current_char == '\n' || current_char == '\r')
             {
-                // TODO: error out, newline not allowed inside string
+                PARSE_ERROR("unexpected newline within string literal")
             }
             else
                 temp_string.push_back(current_char);
@@ -126,6 +145,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 // TODO: add digit to tracked float
                 needs_token_restart = false;
             }
+            else if (current_char_type == CHAR_TYPE_DOT) { PARSE_ERROR("invalid float literal") }
             else
             {
                 // TODO: finalise float
@@ -179,6 +199,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             // token restart is needed
             needs_token_restart = true;
             break;
+        case TOKEN_TYPE_NAME:
         case TOKEN_TYPE_IDENTIFIER:
         case TOKEN_TYPE_ARGUMENT:
             // if the current char type is alphanumeric/underscore then continue extracting it, otherwise a
@@ -193,12 +214,16 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             {
                 // TODO: finalise argument
                 needs_token_restart = true;
-                printf("finished extracting identifier/arg '%s'\n", temp_string.c_str());
+                std::string type_str;
+                if (current_token_type == TOKEN_TYPE_NAME) type_str = "name";
+                else if (current_token_type == TOKEN_TYPE_ARGUMENT)
+                    type_str = "argument";
+                else if (current_token_type == TOKEN_TYPE_IDENTIFIER)
+                    type_str = "identifier";
+                printf("finished extracting %s '%s'\n", type_str.c_str(), temp_string.c_str());
             }
             break;
-        case TOKEN_TYPE_CONNECTOR:
-            // TODO: error, we cannot have a connector for the current token type
-            break;
+        case TOKEN_TYPE_CONNECTOR: PARSE_ERROR("this token is not allowed here")
         }
 
         // token restart:
@@ -213,35 +238,98 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
         //     - set the current token type to the new token type
         if (needs_token_restart)
         {
+            // TODO: integrate parsing context knowledge/checking
             if (current_token_type != TOKEN_TYPE_NOTHING) last_token_type = current_token_type;
 
             switch (current_char_type)
             {
             case CHAR_TYPE_WHITESPACE: current_token_type = TOKEN_TYPE_WHITESPACE; break;
             case CHAR_TYPE_ALPHABETIC:
-                // TODO: check for token types which are not allowed before an identifier (this may be an
-                // argument instead)
-                current_token_type = TOKEN_TYPE_IDENTIFIER;
+                // TODO: check parse state (replace most of the last token type checks)
+                if (last_token_type == TOKEN_TYPE_NOTHING) { current_token_type = TOKEN_TYPE_IDENTIFIER; }
+                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_SEMICOLON)
+                {
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_OPEN_CBRACE)
+                {
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_OPEN_SBRACKET)
+                {
+                    current_token_type = TOKEN_TYPE_ARGUMENT;
+                }
+                else if (last_token_type == TOKEN_TYPE_IDENTIFIER) { current_token_type = TOKEN_TYPE_NAME; }
+                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_CLOSE_SBRACKET)
+                {
+                    current_token_type = TOKEN_TYPE_NAME;
+                }
+                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET)
+                {
+                    current_token_type = TOKEN_TYPE_ARGUMENT;
+                }
+                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_token_type = TOKEN_TYPE_ARGUMENT;
+                }
+                else if (last_token_type == TOKEN_TYPE_INT)
+                {
+                    PARSE_ERROR("an identifier may not begin with a number")
+                }
+                else
+                {
+                    PARSE_ERROR("an identifier is not allowed here")
+                }
                 break;
             case CHAR_TYPE_NUMERIC:
-                // TODO: check for token types which are not allowed before an int/float
-                current_token_type = TOKEN_TYPE_INT;
+                if (last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
+                {
+                    current_token_type = TOKEN_TYPE_INT;
+                }
+                else
+                {
+                    PARSE_ERROR("a numeric literal is not allowed here")
+                }
                 break;
             case CHAR_TYPE_QUOTE:
-                // TODO: check for token types which are not allowed before a string
-                current_token_type = TOKEN_TYPE_TEXT;
+                if (last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
+                {
+                    current_token_type = TOKEN_TYPE_STRING;
+                }
+                else
+                {
+                    PARSE_ERROR("a string literal is not allowed here")
+                }
                 break;
             case CHAR_TYPE_OPEN_ABRACKET:
-                // TODO: check for token types which are not allowed before a coordinate
-                current_token_type = TOKEN_TYPE_COORDINATE;
+                if (last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
+                {
+                    current_token_type = TOKEN_TYPE_COORDINATE;
+                }
+                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_token_type = TOKEN_TYPE_COORDINATE;
+                }
+                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_OPEN_SBRACKET)
+                {
+                    current_token_type = TOKEN_TYPE_COORDINATE;
+                }
+                else
+                {
+                    PARSE_ERROR("a coordinate literal is not allowed here")
+                }
                 break;
-            case CHAR_TYPE_CLOSE_ABRACKET:
-                // TODO: error out, this is not allowed
-                break;
-            case CHAR_TYPE_SLASH: current_token_type = TOKEN_TYPE_COMMENT_STARTER; break;
-            case CHAR_TYPE_STAR:
-                // TODO: emit error, not allowed
-                break;
+            case CHAR_TYPE_CLOSE_ABRACKET: PARSE_ERROR("unexpected ']' token")
+            case CHAR_TYPE_SLASH:          current_token_type = TOKEN_TYPE_COMMENT_STARTER; break;
+            case CHAR_TYPE_STAR:           PARSE_ERROR("unexpected '*' token")
 
             // TODO: connector types (need an additional meta-state maybe?)
             case CHAR_TYPE_DOT:
@@ -254,12 +342,11 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             case CHAR_TYPE_CLOSE_CBRACE:
             case CHAR_TYPE_OPEN_SBRACKET:
             case CHAR_TYPE_CLOSE_SBRACKET:
-                last_token_type    = TOKEN_TYPE_CONNECTOR;
-                current_token_type = TOKEN_TYPE_NOTHING;
+                last_token_type           = TOKEN_TYPE_CONNECTOR;
+                current_token_type        = TOKEN_TYPE_NOTHING;
+                last_meaningful_char_type = current_char_type;
                 break;
-            case CHAR_TYPE_INVALID:
-                // TODO: error due to disallowed character
-                break;
+            case CHAR_TYPE_INVALID: PARSE_ERROR("illegal token")
             }
 
             // switch on (new) current token type:
@@ -267,21 +354,64 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             //     prepare the buffer, for the start of an id add the first char to the id buffer, etc)
             switch (current_token_type)
             {
+            case TOKEN_TYPE_NAME:
+            case TOKEN_TYPE_ARGUMENT:
             case TOKEN_TYPE_IDENTIFIER:
                 temp_string.clear();
                 temp_string.push_back(current_char);
                 break;
-            case TOKEN_TYPE_INT:  temp_int = static_cast<int>(current_char - '0'); break;
-            case TOKEN_TYPE_TEXT: temp_string.clear(); break;
+            case TOKEN_TYPE_INT:    temp_int = static_cast<int>(current_char - '0'); break;
+            case TOKEN_TYPE_STRING: temp_string.clear(); break;
             case TOKEN_TYPE_COORDINATE:
                 // TODO: prep accumulator for coordinate decoding
                 break;
-            default: break;
+            case TOKEN_TYPE_COMMENT_STARTER:
+            case TOKEN_TYPE_COMMENT_UNTIL_CLOSED:
+            case TOKEN_TYPE_COMMENT_UNTIL_EOL:
+            case TOKEN_TYPE_FLOAT:
+            case TOKEN_TYPE_WHITESPACE:
+            case TOKEN_TYPE_CONNECTOR:
+            case TOKEN_TYPE_NOTHING:
+            default:                              break;
             }
         }
 
-        last_char_type = current_char_type;
-        current_char   = stream_function();
+        if (current_token_type != TOKEN_TYPE_COMMENT_STARTER &&
+            current_token_type != TOKEN_TYPE_COMMENT_UNTIL_CLOSED &&
+            current_token_type != TOKEN_TYPE_COMMENT_UNTIL_EOL &&
+            current_token_type != TOKEN_TYPE_NOTHING && current_token_type != TOKEN_TYPE_WHITESPACE)
+            last_meaningful_char_type = current_char_type;
+        if (current_char == '\n')
+        {
+            ++current_line;
+            last_column    = current_column - 1;
+            current_column = 0;
+            printf("started line %u\n", current_line);
+        }
+        else if (current_char == '\r')
+        {
+            last_column    = current_column - 1;
+            current_column = 0;
+            printf("restarted line %u\n", current_line);
+        }
+        else
+        {
+            last_column = current_column;
+            ++current_column;
+        }
+        current_char = stream_function();
     }
+
+    if (current_token_type == TOKEN_TYPE_COMMENT_UNTIL_CLOSED)
+    {
+        PARSE_ERROR("unterminated multi-line comment")
+    }
+    else if (current_token_type != TOKEN_TYPE_NOTHING && current_token_type != TOKEN_TYPE_WHITESPACE &&
+             current_token_type != TOKEN_TYPE_COMMENT_UNTIL_EOL)
+    {
+        PARSE_ERROR("unexpected EOF")
+    }
+
+    __debugbreak();
     return {};
 }
