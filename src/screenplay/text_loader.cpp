@@ -66,13 +66,16 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     uint32_t current_line               = 0;
     uint32_t current_column             = 0;
     uint32_t last_column                = 0;
-    std::vector<SParseState> state;
-    state.push_back(PARSE_STATE_TOP_LEVEL);
+    SParseState state                   = PARSE_STATE_TOP_LEVEL;
+    uint16_t child_depth                = 0;
 
     // TODO: this is temporary for testing
     std::string temp_string;
-    int temp_int     = 0;
-    float temp_float = 0.0f;
+    int temp_int        = 0;
+    float temp_float    = 0.0f;
+    IVec4 temp_icoord   = { 0, 0, 0, 0 };
+    FVec4 temp_fcoord   = { 0, 0, 0, 0 };
+    uint8_t coord_elems = 0;
 
     // TODO: overhaul the token and char types, they're stupid
     while (current_char != '\0')
@@ -142,7 +145,8 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             // reached the end of the token so run restart
             if (current_char_type == CHAR_TYPE_NUMERIC)
             {
-                // TODO: add digit to tracked float
+                temp_float += static_cast<float>(current_char - '0') / static_cast<float>(temp_int);
+                temp_int *= 10;
                 needs_token_restart = false;
             }
             else if (current_char_type == CHAR_TYPE_DOT) { PARSE_ERROR("invalid float literal") }
@@ -165,6 +169,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             else if (current_char_type == CHAR_TYPE_DOT)
             {
                 temp_float          = static_cast<float>(temp_int);
+                temp_int            = 10;
                 current_token_type  = TOKEN_TYPE_FLOAT;
                 needs_token_restart = false;
             }
