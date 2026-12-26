@@ -7,13 +7,13 @@
 #include <iostream>
 
 const char* demo_screenplay = R"(
-Widget optionalIdentifier(argName1: "arg", argName2: 2.5, argName3: <1, 2, 3>)
+Widget optionalIdentifier(argName1: "arg", argName2: -2.5, argName3: <1, 2, 3>)
 {
     // comment
     // this transform formatting indicates position and size mode, with specified anchor and pivot
     Button [<0, 0>, <10, 10>, TOPLEFT, MIDDLECENTER] child();
     // alternatively you can shorten it to this
-    Label [<0, 0>, <10, 10>] child2(gabagoop: 4, scrimble: 4, float: 4.45);
+    Label [<0, 0>, <10, 10>] child2(gabagoop: 4, scrimble: -4, float: 4.45);
     // if you want anchor-offset mode, that's written like this
     // you notice that the transform, identifier, and arguments can appear in any order
     // the only required elements are the type and the argument brackets

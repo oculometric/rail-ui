@@ -52,6 +52,7 @@ enum SCharType : uint8_t
     CHAR_TYPE_NUMERIC,
 
     // connector types
+    CHAR_TYPE_DASH,
     CHAR_TYPE_DOT,
     CHAR_TYPE_COMMA,
     CHAR_TYPE_COLON,
@@ -73,19 +74,17 @@ enum SCharType : uint8_t
 
 enum STokenType : uint8_t
 {
-    TOKEN_TYPE_NOTHING,
-    TOKEN_TYPE_STRING,
-    TOKEN_TYPE_INT,
-    TOKEN_TYPE_FLOAT,
-    TOKEN_TYPE_COORDINATE,
-    TOKEN_TYPE_COMMENT_STARTER,
-    TOKEN_TYPE_COMMENT_UNTIL_EOL,
-    TOKEN_TYPE_COMMENT_UNTIL_CLOSED,
-    TOKEN_TYPE_WHITESPACE,
-    TOKEN_TYPE_IDENTIFIER,
-    TOKEN_TYPE_ARGUMENT,
-    TOKEN_TYPE_NAME,
-    TOKEN_TYPE_CONNECTOR
+    TOKEN_TYPE_NOTHING,              ///< there is no currently tracked token
+    TOKEN_TYPE_STRING,               ///< single-line quoted text string literal
+    TOKEN_TYPE_INT,                  ///< signed integer literal
+    TOKEN_TYPE_FLOAT,                ///< signed float literal
+    TOKEN_TYPE_COORDINATE,           ///< 2-4 dimentional coordinate literal
+    TOKEN_TYPE_COMMENT_STARTER,      ///< beginning of a comment, expecting a * or / immediately
+    TOKEN_TYPE_COMMENT_UNTIL_EOL,    ///< double-slash single line comment
+    TOKEN_TYPE_COMMENT_UNTIL_CLOSED, ///< slash-star multi-line comment
+    TOKEN_TYPE_WHITESPACE,           ///< meaningless whitespace token
+    TOKEN_TYPE_IDENTIFIER,           ///< alphanumeric text identifier (type/name/arg/anchor)
+    TOKEN_TYPE_CONNECTOR             ///< miscellaneous syntax separator token (colon, comma, etc)
 };
 
 enum SParseState : uint8_t
@@ -110,6 +109,5 @@ enum SParseState : uint8_t
 };
 
 SCharType getCharType(char c);
-bool isConnectorToken(SCharType t);
 
 } // namespace rail

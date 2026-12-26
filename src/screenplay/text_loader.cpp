@@ -71,11 +71,12 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
 
     // TODO: this is temporary for testing
     std::string temp_string;
-    int temp_int        = 0;
-    float temp_float    = 0.0f;
-    IVec4 temp_icoord   = { 0, 0, 0, 0 };
-    FVec4 temp_fcoord   = { 0, 0, 0, 0 };
-    uint8_t coord_elems = 0;
+    int temp_int           = 0;
+    int temp_int_sign_flag = 0;
+    float temp_float       = 0.0f;
+    IVec4 temp_icoord      = { 0, 0, 0, 0 };
+    FVec4 temp_fcoord      = { 0, 0, 0, 0 };
+    uint8_t coord_elems    = 0;
 
     // TODO: overhaul the token and char types, they're stupid
     while (current_char != '\0')
@@ -149,10 +150,14 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 temp_int *= 10;
                 needs_token_restart = false;
             }
-            else if (current_char_type == CHAR_TYPE_DOT) { PARSE_ERROR("invalid float literal") }
+            else if (current_char_type == CHAR_TYPE_DOT || current_char_type == CHAR_TYPE_DASH)
+            {
+                PARSE_ERROR("invalid float literal")
+            }
             else
             {
                 // TODO: finalise float
+                temp_float *= static_cast<float>(temp_int_sign_flag);
                 needs_token_restart = true;
                 printf("finished extracting float '%f'\n", temp_float);
             }
@@ -173,8 +178,10 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 current_token_type  = TOKEN_TYPE_FLOAT;
                 needs_token_restart = false;
             }
+            else if (current_char_type == CHAR_TYPE_DASH) { PARSE_ERROR("invalid int literal") }
             else
             {
+                temp_int *= temp_int_sign_flag;
                 // TODO: finalise int
                 needs_token_restart = true;
                 printf("finished extracting int '%i'\n", temp_int);
@@ -204,9 +211,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             // token restart is needed
             needs_token_restart = true;
             break;
-        case TOKEN_TYPE_NAME:
         case TOKEN_TYPE_IDENTIFIER:
-        case TOKEN_TYPE_ARGUMENT:
             // if the current char type is alphanumeric/underscore then continue extracting it, otherwise a
             // new token is starting to run restart
             if (current_char_type == CHAR_TYPE_ALPHABETIC || current_char_type == CHAR_TYPE_NUMERIC ||
@@ -217,14 +222,14 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             }
             else
             {
-                // TODO: finalise argument
+                // TODO: finalise identifier
                 needs_token_restart = true;
                 std::string type_str;
-                if (current_token_type == TOKEN_TYPE_NAME) type_str = "name";
-                else if (current_token_type == TOKEN_TYPE_ARGUMENT)
-                    type_str = "argument";
-                else if (current_token_type == TOKEN_TYPE_IDENTIFIER)
-                    type_str = "identifier";
+                // if (current_token_type == TOKEN_TYPE_NAME) type_str = "name";
+                // else if (current_token_type == TOKEN_TYPE_ARGUMENT)
+                //     type_str = "argument";
+                // else if (current_token_type == TOKEN_TYPE_IDENTIFIER)
+                //     type_str = "identifier";
                 printf("finished extracting %s '%s'\n", type_str.c_str(), temp_string.c_str());
             }
             break;
@@ -265,23 +270,26 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_OPEN_SBRACKET)
                 {
-                    current_token_type = TOKEN_TYPE_ARGUMENT;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
-                else if (last_token_type == TOKEN_TYPE_IDENTIFIER) { current_token_type = TOKEN_TYPE_NAME; }
+                else if (last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
                 else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_CLOSE_SBRACKET)
                 {
-                    current_token_type = TOKEN_TYPE_NAME;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
                 else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET)
                 {
-                    current_token_type = TOKEN_TYPE_ARGUMENT;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
                 else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_COMMA)
                 {
-                    current_token_type = TOKEN_TYPE_ARGUMENT;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
                 else if (last_token_type == TOKEN_TYPE_INT)
                 {
@@ -292,6 +300,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     PARSE_ERROR("an identifier is not allowed here")
                 }
                 break;
+            case CHAR_TYPE_DASH:
             case CHAR_TYPE_NUMERIC:
                 if (last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
                 {
@@ -359,13 +368,22 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             //     prepare the buffer, for the start of an id add the first char to the id buffer, etc)
             switch (current_token_type)
             {
-            case TOKEN_TYPE_NAME:
-            case TOKEN_TYPE_ARGUMENT:
             case TOKEN_TYPE_IDENTIFIER:
                 temp_string.clear();
                 temp_string.push_back(current_char);
                 break;
-            case TOKEN_TYPE_INT:    temp_int = static_cast<int>(current_char - '0'); break;
+            case TOKEN_TYPE_INT:
+                if (current_char_type == CHAR_TYPE_DASH)
+                {
+                    temp_int_sign_flag = -1;
+                    temp_int           = 0;
+                }
+                else
+                {
+                    temp_int_sign_flag = 1;
+                    temp_int           = static_cast<int>(current_char - '0');
+                }
+                break;
             case TOKEN_TYPE_STRING: temp_string.clear(); break;
             case TOKEN_TYPE_COORDINATE:
                 // TODO: prep accumulator for coordinate decoding

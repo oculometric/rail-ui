@@ -210,8 +210,7 @@ SCharType rail::getCharType(char c)
     case '>':  return CHAR_TYPE_CLOSE_ABRACKET;
     case '/':  return CHAR_TYPE_SLASH;
     case '*':  return CHAR_TYPE_STAR;
+    case '-':  return CHAR_TYPE_DASH;
     default:   return CHAR_TYPE_INVALID;
     }
 }
-
-bool rail::isConnectorToken(SCharType t) { return (t >= CHAR_TYPE_DOT && t <= CHAR_TYPE_CLOSE_ABRACKET); }
