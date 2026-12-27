@@ -66,19 +66,20 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     uint32_t current_line               = 0;
     uint32_t current_column             = 0;
     uint32_t last_column                = 0;
-    SParseState state                   = PARSE_STATE_TOP_LEVEL;
+    SParseState current_state           = PARSE_STATE_TOP_LEVEL;
     uint16_t child_depth                = 0;
 
     // TODO: this is temporary for testing
     std::string temp_string;
-    int temp_int           = 0;
-    int temp_int_sign_flag = 0;
-    float temp_float       = 0.0f;
-    IVec4 temp_icoord      = { 0, 0, 0, 0 };
-    FVec4 temp_fcoord      = { 0, 0, 0, 0 };
-    uint8_t coord_elems    = 0;
+    int temp_int            = 0;
+    int temp_int_sign_flag  = 0;
+    float temp_float        = 0.0f;
+    IVec4 temp_icoord       = { 0, 0, 0, 0 };
+    FVec4 temp_fcoord       = { 0, 0, 0, 0 };
+    Vec4<TUnit> temp_ucoord = { UNIT_PIXELS, UNIT_PIXELS, UNIT_PIXELS, UNIT_PIXELS };
+    uint8_t coord_elems     = 0;
 
-    // TODO: overhaul the token and char types, they're stupid
+    // TODO: document all of this much better!
     while (current_char != '\0')
     {
         const SCharType current_char_type = getCharType(current_char);
@@ -179,6 +180,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 needs_token_restart = false;
             }
             else if (current_char_type == CHAR_TYPE_DASH) { PARSE_ERROR("invalid int literal") }
+            else if (last_meaningful_char_type == CHAR_TYPE_DASH) { PARSE_ERROR("unexpected '-' token") }
             else
             {
                 temp_int *= temp_int_sign_flag;
@@ -255,45 +257,51 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             {
             case CHAR_TYPE_WHITESPACE: current_token_type = TOKEN_TYPE_WHITESPACE; break;
             case CHAR_TYPE_ALPHABETIC:
-                // TODO: check parse state (replace most of the last token type checks)
-                if (last_token_type == TOKEN_TYPE_NOTHING) { current_token_type = TOKEN_TYPE_IDENTIFIER; }
-                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_SEMICOLON)
+                if (last_token_type == TOKEN_TYPE_INT)
                 {
+                    PARSE_ERROR("an identifier may not begin with a number")
+                }
+
+                if (current_state == PARSE_STATE_TOP_LEVEL)
+                {
+                    current_state      = PARSE_STATE_SEEN_TYPEID;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
-                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_OPEN_CBRACE)
+                else if (current_state == PARSE_STATE_SEEN_TYPEID)
                 {
+                    current_state      = PARSE_STATE_SEEN_NAME;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
+                else if (current_state == PARSE_STATE_SEEN_TRANSFORM)
+                {
+                    current_state      = PARSE_STATE_SEEN_TRANSFORM_AND_NAME;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                else if (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_state      = PARSE_STATE_INSIDE_ARGUMENTS;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                else if (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET)
+                {
+                    current_state      = PARSE_STATE_INSIDE_ARGUMENTS;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                else if (current_state == PARSE_STATE_TRAVERSING_TO_CHILDREN)
+                {
+                    ++child_depth;
+                    current_state      = PARSE_STATE_SEEN_TYPEID;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                // TODO: states inside transform
                 else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_OPEN_SBRACKET)
                 {
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
-                }
-                else if (last_token_type == TOKEN_TYPE_IDENTIFIER)
-                {
-                    current_token_type = TOKEN_TYPE_IDENTIFIER;
-                }
-                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_CLOSE_SBRACKET)
-                {
-                    current_token_type = TOKEN_TYPE_IDENTIFIER;
-                }
-                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET)
-                {
-                    current_token_type = TOKEN_TYPE_IDENTIFIER;
-                }
-                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_COMMA)
-                {
-                    current_token_type = TOKEN_TYPE_IDENTIFIER;
-                }
-                else if (last_token_type == TOKEN_TYPE_INT)
-                {
-                    PARSE_ERROR("an identifier may not begin with a number")
                 }
                 else
                 {
