@@ -215,7 +215,7 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
         }
         else if (parent_stack.empty())
         {
-            RAIL_NEVER(true, "error while parsing Screenplay binary, possible heap corruption")
+            RAIL_NEVER(true, "error while parsing Screenplay binary, possible stack corruption")
             return nullptr;
         }
 

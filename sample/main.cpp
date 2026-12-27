@@ -17,7 +17,9 @@ Widget optionalIdentifier(argName1: "arg", argName2: -2.5, argName3: <1, 2, 3>)
     // if you want anchor-offset mode, that's written like this
     // you notice that the transform, identifier, and arguments can appear in any order
     // the only required elements are the type and the argument brackets
-    Button [TOPLEFT, <0, 0>, BOTTOMRIGHT, <10, 10>] ();
+    Button [TOPLEFT, <0, 0>, BOTTOMRIGHT,/*this little comment*/<10, 10>] ();
+    ;
+    ;
     /* those vector components can also be specified as <3c, 5c> to
     indicate characters or <50%, 10%> for percentage (can be mixed and matched!) */
     Button finalbut();
