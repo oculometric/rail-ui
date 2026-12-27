@@ -52,22 +52,24 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeToBinary(const char* 
     {                                                                                   \
         printf("Screenplay parsing error: " desc " (ln %u col %u)\n", current_line + 1, \
             current_column + 1);                                                        \
+        __debugbreak();                                                                 \
         return { nullptr, 0 };                                                          \
     }
 
 std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     const std::function<char(void)>& stream_function)
 {
-    STokenType last_token_type          = TOKEN_TYPE_NOTHING;
-    STokenType current_token_type       = TOKEN_TYPE_NOTHING;
-    char current_char                   = stream_function();
-    SCharType last_meaningful_char_type = CHAR_TYPE_INVALID;
-    SCharType last_comment_char_type    = CHAR_TYPE_INVALID;
-    uint32_t current_line               = 0;
-    uint32_t current_column             = 0;
-    uint32_t last_column                = 0;
-    SParseState current_state           = PARSE_STATE_TOP_LEVEL;
-    uint16_t child_depth                = 0;
+    STokenType last_token_type           = TOKEN_TYPE_NOTHING;
+    STokenType current_token_type        = TOKEN_TYPE_NOTHING;
+    char current_char                    = stream_function();
+    SCharType last_meaningful_char_type  = CHAR_TYPE_INVALID;
+    SCharType last_comment_char_type     = CHAR_TYPE_INVALID;
+    uint32_t current_line                = 0;
+    uint32_t current_column              = 0;
+    uint32_t last_column                 = 0;
+    SParseState current_state            = PARSE_STATE_TOP_LEVEL;
+    uint16_t child_depth                 = 0;
+    bool force_last_meaningful_char_type = false;
 
     // TODO: this is temporary for testing
     std::string temp_string;
@@ -85,13 +87,11 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
         const SCharType current_char_type = getCharType(current_char);
         bool needs_token_restart          = false;
 
-        // switch on current token type:
+        // switch on current token type - handling the current token processing:
         //     - depending on the token type, accumulate current char into ongoing tracking
         //     (id/string/float/int/coord extract)
         //     - depending on the token type, identify whether the current char means the start of a new
-        //     token (if so, run token restart code) (comments with terminators are NOT restarted,
-        //     whitespace ending in a non-whitespace char is restarted, strings are not restarted,
-        //     coordinates are not restarted everything else should restart i think)
+        //     token (if so, run token restart code)
         switch (current_token_type)
         {
         case TOKEN_TYPE_COMMENT_STARTER:
@@ -238,19 +238,18 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
         case TOKEN_TYPE_CONNECTOR: PARSE_ERROR("this token is not allowed here")
         }
 
-        // token restart:
+        // token restart - handling the start of new token:
         //     - if the current token type is not nothing, last token type set to current
         //     (last token type now holds whatever was previously being tracked, possibly it already
         //     held it if we were doing a string, etc)
         //     - figure out what token type we're starting now, based on the current char type and the
-        //     last token type (e.g. last token type was connector, current char is a quote, so we are
-        //     starting a string)
+        //     current parse state, last token type (e.g. last token type was connector, current char is a
+        //     quote, so we are starting a string)
         //     - decide if that is allowed (e.g. last token type was an identifier, current char is
         //     comma which is not allowed)
-        //     - set the current token type to the new token type
+        //     - update the current (new) token type, state, etc
         if (needs_token_restart)
         {
-            // TODO: integrate parsing context knowledge/checking
             if (current_token_type != TOKEN_TYPE_NOTHING) last_token_type = current_token_type;
 
             switch (current_char_type)
@@ -267,12 +266,15 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     current_state      = PARSE_STATE_SEEN_TYPEID;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
-                else if (current_state == PARSE_STATE_SEEN_TYPEID)
+                else if (current_state == PARSE_STATE_SEEN_TYPEID &&
+                         last_token_type == TOKEN_TYPE_IDENTIFIER)
                 {
                     current_state      = PARSE_STATE_SEEN_NAME;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
-                else if (current_state == PARSE_STATE_SEEN_TRANSFORM)
+                else if (current_state == PARSE_STATE_SEEN_TRANSFORM &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_CLOSE_SBRACKET)
                 {
                     current_state      = PARSE_STATE_SEEN_TRANSFORM_AND_NAME;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
@@ -281,26 +283,50 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                          last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_COMMA)
                 {
-                    current_state      = PARSE_STATE_INSIDE_ARGUMENTS;
+                    current_state      = PARSE_STATE_ARGUMENTS_SEEN_ID;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
                 else if (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
                          last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET)
                 {
-                    current_state      = PARSE_STATE_INSIDE_ARGUMENTS;
+                    current_state      = PARSE_STATE_ARGUMENTS_SEEN_ID;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
-                else if (current_state == PARSE_STATE_TRAVERSING_TO_CHILDREN)
+                else if (current_state == PARSE_STATE_TRAVERSING_TO_CHILDREN &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_OPEN_CBRACE)
                 {
                     ++child_depth;
                     current_state      = PARSE_STATE_SEEN_TYPEID;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
-                // TODO: states inside transform
-                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                else if (current_state == PARSE_STATE_INSIDE_TRANSFORM &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_OPEN_SBRACKET)
                 {
+                    current_state      = PARSE_STATE_TRANSFORM_SEEN_FIRST_ANC;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_state      = PARSE_STATE_TRANSFORM_SEEN_SECOND_ANC;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_state      = PARSE_STATE_TRANSFORM_SEEN_ANCHOR;
+                    current_token_type = TOKEN_TYPE_IDENTIFIER;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_ANCHOR &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_state      = PARSE_STATE_TRANSFORM_SEEN_PIVOT;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
                 else
@@ -310,8 +336,10 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 break;
             case CHAR_TYPE_DASH:
             case CHAR_TYPE_NUMERIC:
-                if (last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID &&
+                    last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
                 {
+                    current_state      = PARSE_STATE_ARGUMENTS_SEEN_VALUE;
                     current_token_type = TOKEN_TYPE_INT;
                 }
                 else
@@ -320,8 +348,10 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 }
                 break;
             case CHAR_TYPE_QUOTE:
-                if (last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID &&
+                    last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
                 {
+                    current_state      = PARSE_STATE_ARGUMENTS_SEEN_VALUE;
                     current_token_type = TOKEN_TYPE_STRING;
                 }
                 else
@@ -330,18 +360,38 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 }
                 break;
             case CHAR_TYPE_OPEN_ABRACKET:
-                if (last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID &&
+                    last_token_type == TOKEN_TYPE_CONNECTOR && last_meaningful_char_type == CHAR_TYPE_COLON)
                 {
+                    current_state      = PARSE_STATE_ARGUMENTS_SEEN_VALUE;
                     current_token_type = TOKEN_TYPE_COORDINATE;
                 }
-                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_COMMA)
-                {
-                    current_token_type = TOKEN_TYPE_COORDINATE;
-                }
-                else if (last_token_type == TOKEN_TYPE_CONNECTOR &&
+                else if (current_state == PARSE_STATE_INSIDE_TRANSFORM &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_OPEN_SBRACKET)
                 {
+                    current_state      = PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM;
+                    current_token_type = TOKEN_TYPE_COORDINATE;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_state      = PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM;
+                    current_token_type = TOKEN_TYPE_COORDINATE;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_ANC &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_state      = PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF;
+                    current_token_type = TOKEN_TYPE_COORDINATE;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_ANC &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                {
+                    current_state      = PARSE_STATE_TRANSFORM_SEEN_SECOND_OFF;
                     current_token_type = TOKEN_TYPE_COORDINATE;
                 }
                 else
@@ -349,29 +399,39 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     PARSE_ERROR("a coordinate literal is not allowed here")
                 }
                 break;
-            case CHAR_TYPE_CLOSE_ABRACKET: PARSE_ERROR("unexpected ']' token")
+            case CHAR_TYPE_CLOSE_ABRACKET: PARSE_ERROR("unexpected '>' token")
             case CHAR_TYPE_SLASH:          current_token_type = TOKEN_TYPE_COMMENT_STARTER; break;
             case CHAR_TYPE_STAR:           PARSE_ERROR("unexpected '*' token")
-
-            // TODO: connector types (need an additional meta-state maybe?)
-            case CHAR_TYPE_DOT:
-            case CHAR_TYPE_COMMA:
-            case CHAR_TYPE_COLON:
-            case CHAR_TYPE_SEMICOLON:
+            case CHAR_TYPE_DOT:            // TODO:
+            case CHAR_TYPE_COMMA:          // TODO:
+            case CHAR_TYPE_COLON:          // TODO:
+            case CHAR_TYPE_SEMICOLON:      // TODO:
+                force_last_meaningful_char_type = true;
+                break;
             case CHAR_TYPE_OPEN_BRACKET:
-            case CHAR_TYPE_CLOSE_BRACKET:
-            case CHAR_TYPE_OPEN_CBRACE:
-            case CHAR_TYPE_CLOSE_CBRACE:
-            case CHAR_TYPE_OPEN_SBRACKET:
-            case CHAR_TYPE_CLOSE_SBRACKET:
-                last_token_type           = TOKEN_TYPE_CONNECTOR;
-                current_token_type        = TOKEN_TYPE_NOTHING;
-                last_meaningful_char_type = current_char_type;
+                if (current_state == PARSE_STATE_SEEN_TYPEID || current_state == PARSE_STATE_SEEN_NAME ||
+                    current_state == PARSE_STATE_SEEN_TRANSFORM ||
+                    current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
+                {
+                    current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected '(' token")
+                }
+                break;
+            case CHAR_TYPE_CLOSE_BRACKET:  // TODO:
+            case CHAR_TYPE_OPEN_CBRACE:    // TODO:
+            case CHAR_TYPE_CLOSE_CBRACE:   // TODO:
+            case CHAR_TYPE_OPEN_SBRACKET:  // TODO:
+            case CHAR_TYPE_CLOSE_SBRACKET: // TODO:
+                force_last_meaningful_char_type = true;
                 break;
             case CHAR_TYPE_INVALID: PARSE_ERROR("illegal token")
             }
 
-            // switch on (new) current token type:
+            // switch on (new) current token type - handle new token startup:
             //     - perform first-pass setup for whatever token type is now current (e.g. for a string
             //     prepare the buffer, for the start of an id add the first char to the id buffer, etc)
             switch (current_token_type)
@@ -407,11 +467,20 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             }
         }
 
-        if (current_token_type != TOKEN_TYPE_COMMENT_STARTER &&
-            current_token_type != TOKEN_TYPE_COMMENT_UNTIL_CLOSED &&
-            current_token_type != TOKEN_TYPE_COMMENT_UNTIL_EOL &&
-            current_token_type != TOKEN_TYPE_NOTHING && current_token_type != TOKEN_TYPE_WHITESPACE)
+        if (force_last_meaningful_char_type)
+        {
+            last_token_type                 = TOKEN_TYPE_CONNECTOR;
+            current_token_type              = TOKEN_TYPE_NOTHING;
+            last_meaningful_char_type       = current_char_type;
+            force_last_meaningful_char_type = false;
+        }
+        else if (current_token_type != TOKEN_TYPE_COMMENT_STARTER &&
+                 current_token_type != TOKEN_TYPE_COMMENT_UNTIL_CLOSED &&
+                 current_token_type != TOKEN_TYPE_COMMENT_UNTIL_EOL &&
+                 current_token_type != TOKEN_TYPE_NOTHING && current_token_type != TOKEN_TYPE_WHITESPACE)
+        {
             last_meaningful_char_type = current_char_type;
+        }
         if (current_char == '\n')
         {
             ++current_line;
