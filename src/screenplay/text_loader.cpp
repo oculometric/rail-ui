@@ -279,7 +279,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     current_state      = PARSE_STATE_SEEN_TRANSFORM_AND_NAME;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
-                else if (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
                          last_token_type == TOKEN_TYPE_CONNECTOR &&
                          last_meaningful_char_type == CHAR_TYPE_COMMA)
                 {
@@ -402,16 +402,133 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             case CHAR_TYPE_CLOSE_ABRACKET: PARSE_ERROR("unexpected '>' token")
             case CHAR_TYPE_SLASH:          current_token_type = TOKEN_TYPE_COMMENT_STARTER; break;
             case CHAR_TYPE_STAR:           PARSE_ERROR("unexpected '*' token")
-            case CHAR_TYPE_DOT:            // TODO:
-            case CHAR_TYPE_COMMA:          // TODO:
-            case CHAR_TYPE_COLON:          // TODO:
-            case CHAR_TYPE_SEMICOLON:      // TODO:
-                force_last_meaningful_char_type = true;
+            case CHAR_TYPE_DOT:            PARSE_ERROR("unexpected '.' token")
+            case CHAR_TYPE_COMMA:
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                    last_token_type == TOKEN_TYPE_FLOAT)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                         last_token_type == TOKEN_TYPE_COORDINATE)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                         last_token_type == TOKEN_TYPE_INT)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                         last_token_type == TOKEN_TYPE_STRING)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_ANC &&
+                         last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF &&
+                         last_token_type == TOKEN_TYPE_COORDINATE)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_ANC &&
+                         last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM &&
+                         last_token_type == TOKEN_TYPE_COORDINATE)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM &&
+                         last_token_type == TOKEN_TYPE_COORDINATE)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_ANCHOR &&
+                         last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected ',' token")
+                }
+                break;
+            case CHAR_TYPE_COLON:
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID &&
+                    last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected ':' token")
+                }
+                break;
+            case CHAR_TYPE_SEMICOLON:
+                if (current_state == PARSE_STATE_SEEN_ARGUMENTS &&
+                    last_token_type == TOKEN_TYPE_CONNECTOR &&
+                    last_meaningful_char_type == CHAR_TYPE_CLOSE_BRACKET)
+                {
+                    current_state                   = PARSE_STATE_TOP_LEVEL;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TOP_LEVEL &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_CLOSE_CBRACE)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TOP_LEVEL &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_SEMICOLON)
+                {
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_SEEN_CHILDREN &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_CLOSE_CBRACE)
+                {
+                    current_state                   = PARSE_STATE_TOP_LEVEL;
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected ';' token")
+                }
                 break;
             case CHAR_TYPE_OPEN_BRACKET:
-                if (current_state == PARSE_STATE_SEEN_TYPEID || current_state == PARSE_STATE_SEEN_NAME ||
-                    current_state == PARSE_STATE_SEEN_TRANSFORM ||
-                    current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
+                if (current_state == PARSE_STATE_SEEN_TYPEID && last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_SEEN_NAME && last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_SEEN_TRANSFORM &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_CLOSE_SBRACKET)
+                {
+                    current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_CLOSE_SBRACKET)
+                {
+                    current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME &&
+                         last_token_type == TOKEN_TYPE_IDENTIFIER)
                 {
                     current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
                     force_last_meaningful_char_type = true;
@@ -421,12 +538,111 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     PARSE_ERROR("unexpected '(' token")
                 }
                 break;
-            case CHAR_TYPE_CLOSE_BRACKET:  // TODO:
-            case CHAR_TYPE_OPEN_CBRACE:    // TODO:
-            case CHAR_TYPE_CLOSE_CBRACE:   // TODO:
-            case CHAR_TYPE_OPEN_SBRACKET:  // TODO:
-            case CHAR_TYPE_CLOSE_SBRACKET: // TODO:
-                force_last_meaningful_char_type = true;
+            case CHAR_TYPE_CLOSE_BRACKET:
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                    last_token_type == TOKEN_TYPE_FLOAT)
+                {
+                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                         last_token_type == TOKEN_TYPE_COORDINATE)
+                {
+                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                         last_token_type == TOKEN_TYPE_INT)
+                {
+                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                         last_token_type == TOKEN_TYPE_STRING)
+                {
+                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET)
+                {
+                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected ')' token")
+                }
+                break;
+            case CHAR_TYPE_OPEN_CBRACE:
+                if (current_state == PARSE_STATE_SEEN_ARGUMENTS &&
+                    last_token_type == TOKEN_TYPE_CONNECTOR &&
+                    last_meaningful_char_type == CHAR_TYPE_CLOSE_BRACKET)
+                {
+                    current_state                   = PARSE_STATE_TRAVERSING_TO_CHILDREN;
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected '{' token")
+                }
+                break;
+            case CHAR_TYPE_CLOSE_CBRACE:
+                if (current_state == PARSE_STATE_TRAVERSING_TO_CHILDREN &&
+                    last_token_type == TOKEN_TYPE_CONNECTOR &&
+                    last_meaningful_char_type == CHAR_TYPE_OPEN_CBRACE)
+                {
+                    current_state                   = PARSE_STATE_SEEN_CHILDREN;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TOP_LEVEL &&
+                         last_token_type == TOKEN_TYPE_CONNECTOR &&
+                         last_meaningful_char_type == CHAR_TYPE_SEMICOLON)
+                {
+                    --child_depth;
+                    current_state                   = PARSE_STATE_SEEN_CHILDREN;
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected '}' token")
+                }
+                break;
+            case CHAR_TYPE_OPEN_SBRACKET:
+                if (current_state == PARSE_STATE_SEEN_TYPEID && last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    current_state                   = PARSE_STATE_INSIDE_TRANSFORM;
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected '[' token")
+                }
+                break;
+            case CHAR_TYPE_CLOSE_SBRACKET:
+                if (current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM &&
+                    last_token_type == TOKEN_TYPE_COORDINATE)
+                {
+                    current_state                   = PARSE_STATE_SEEN_TRANSFORM;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_PIVOT &&
+                         last_token_type == TOKEN_TYPE_IDENTIFIER)
+                {
+                    current_state                   = PARSE_STATE_SEEN_TRANSFORM;
+                    force_last_meaningful_char_type = true;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_OFF &&
+                         last_token_type == TOKEN_TYPE_COORDINATE)
+                {
+                    current_state                   = PARSE_STATE_SEEN_TRANSFORM;
+                    force_last_meaningful_char_type = true;
+                }
+                else
+                {
+                    PARSE_ERROR("unexpected ']' token")
+                }
                 break;
             case CHAR_TYPE_INVALID: PARSE_ERROR("illegal token")
             }
@@ -511,6 +727,8 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     {
         PARSE_ERROR("unexpected EOF")
     }
+
+    if (current_state != PARSE_STATE_TOP_LEVEL) { PARSE_ERROR("unexpected EOF") }
 
     __debugbreak();
     return {};
