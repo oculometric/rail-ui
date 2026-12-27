@@ -99,7 +99,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     //     - [ ] float arg
     //     - [ ] coord arg
     //     - [x] parity
-    //     - [ ] child count
+    //     - [x] child count
 
     // TODO: this is temporary for testing
     std::string temp_string;
@@ -814,8 +814,17 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 // push the first letter into the new identifier string
                 if (current_state == PARSE_STATE_SEEN_TYPEID)
                 {
-                    reinterpret_cast<SBinaryScreenplay*>(byte_data.data())->top_level_widget_count++;
                     statement_header_offsets.push_back(static_cast<uint32_t>(byte_data.size()));
+                    if (child_depth > 0)
+                    {
+                        AT_OFFSET(SBinaryStatement,
+                            statement_header_offsets[statement_header_offsets.size() - 2])
+                            ->child_count++;
+                    }
+                    else
+                    {
+                        AT_OFFSET(SBinaryScreenplay, 0)->top_level_widget_count++;
+                    }
                     RESERVE_BYTES(SBinaryStatement);
                     scratch_counter = 0;
 
