@@ -25,6 +25,8 @@ void Label_t::setAlignment(WVerticalAlign vertical)
     updatePrimitiveRect();
 }
 
+const char* Label_t::getTypeIDName() const { return "Label"; }
+
 void Label_t::construct()
 {
     getTransform().setSize({ chars(16), pixels(20) });

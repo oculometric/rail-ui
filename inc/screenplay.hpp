@@ -103,13 +103,15 @@ template<typename T> inline void ScreenplayLoader_t::registerWidgetType()
 
     SWidgetConstructor constructor;
     constructor.name_hash =
-        calculateStatementTypeHash(archetype->getTypeIDName(), sizeof(archetype->getTypeIDName()));
+        calculateStatementTypeHash(archetype->getTypeIDName(), strlen(archetype->getTypeIDName()));
     constructor.function = [](Context ctx) -> Widget { return ctx->createWidget<T>(); };
     for (size_t i = 0; i < archetype->getArgumentIDCount(); ++i)
     {
         constructor.argument_hashes.insert(calculateArgumentIdentifierHash(archetype->getArgumentIDName(i),
             sizeof(archetype->getArgumentIDName(i))));
     }
+    RAIL_CHECK(constructors.count(constructor.name_hash) > 0,
+        "tried to register a new Widget type, but its type name string hash was already present!");
     constructors[constructor.name_hash] = constructor;
 
     archetype->removeFromHierarchy();

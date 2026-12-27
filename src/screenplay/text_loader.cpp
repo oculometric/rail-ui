@@ -8,7 +8,9 @@ using namespace rail;
 Widget ScreenplayLoader_t::loadTreeFromString(const char* source)
 {
     auto [binary, binary_length] = compileTreeFromCharStream([&]() -> char { return *source++; });
-    return loadTreeFromBinary(binary, binary_length);
+    auto result                  = loadTreeFromBinary(binary, binary_length);
+    if (binary) delete[] binary;
+    return result;
 }
 
 Widget ScreenplayLoader_t::loadTreeFromString(const std::string& source)
@@ -20,7 +22,9 @@ Widget ScreenplayLoader_t::loadTreeFromString(const std::string& source)
             if (index < source.size()) return source[index++];
             return 0;
         });
-    return loadTreeFromBinary(binary, binary_length);
+    auto result = loadTreeFromBinary(binary, binary_length);
+    if (binary) delete[] binary;
+    return result;
 }
 
 Widget ScreenplayLoader_t::loadTreeFromTextFile(const char* path)
@@ -40,7 +44,10 @@ Widget ScreenplayLoader_t::loadTreeFromTextFile(const char* path)
             f.read(&c, 1);
             return c;
         });
-    return loadTreeFromBinary(binary, binary_length);
+    auto result = loadTreeFromBinary(binary, binary_length);
+    if (binary) delete[] binary;
+    f.close();
+    return result;
 }
 
 std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeToBinary(const char* source)
@@ -56,6 +63,10 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeToBinary(const char* 
         return { nullptr, 0 };                                                          \
     }
 
+#define RESERVE_BYTES(t) byte_data.resize(byte_data.size() + sizeof(t))
+#define STEP_BACK(t, b)  reinterpret_cast<t*>(byte_data.data() + byte_data.size() - (sizeof(t) + b))
+#define AT_OFFSET(t, o)  reinterpret_cast<t*>(byte_data.data() + o)
+
 std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     const std::function<char(void)>& stream_function)
 {
@@ -70,6 +81,25 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     SParseState current_state            = PARSE_STATE_TOP_LEVEL;
     uint16_t child_depth                 = 0;
     bool force_last_meaningful_char_type = false;
+
+    std::vector<uint32_t> statement_header_offsets;
+    uint32_t scratch_counter = 0;
+    std::vector<uint8_t> byte_data;
+    RESERVE_BYTES(SBinaryScreenplay);
+    STEP_BACK(SBinaryScreenplay, 0)->magic_version          = BINARY_VERSION_1;
+    STEP_BACK(SBinaryScreenplay, 0)->top_level_widget_count = 0;
+
+    // TODO: structural extraction
+    //     - [x] type id
+    //     - [x] name
+    //     - [ ] transform
+    //     - [ ] argument base
+    //     - [ ] string arg
+    //     - [ ] int arg
+    //     - [ ] float arg
+    //     - [ ] coord arg
+    //     - [x] parity
+    //     - [ ] child count
 
     // TODO: this is temporary for testing
     std::string temp_string;
@@ -246,7 +276,23 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 current_char == '_')
             {
                 // alphabetic, numeric, and underscore characters are allowed in an identifier, so add it
-                temp_string.push_back(current_char);
+                if (current_state == PARSE_STATE_SEEN_TYPEID)
+                {
+                    // add the character to the back of the byte data temporarily
+                    byte_data.push_back(static_cast<uint8_t>(current_char));
+                    ++scratch_counter;
+                }
+                else if (current_state == PARSE_STATE_SEEN_NAME ||
+                         current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
+                {
+                    // add the character to the back of the byte data
+                    byte_data.push_back(static_cast<uint8_t>(current_char));
+                    ++scratch_counter;
+                }
+                else
+                {
+                    temp_string.push_back(current_char);
+                }
             }
             else
             {
@@ -255,11 +301,26 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 // TODO: finalise identifier
                 needs_token_restart = true;
                 std::string type_str;
-                if (current_state == PARSE_STATE_SEEN_NAME) type_str = "name";
-                else if (current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
+                if (current_state == PARSE_STATE_SEEN_NAME ||
+                    current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
+                {
                     type_str = "name";
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->name_size =
+                        static_cast<uint16_t>(scratch_counter);
+                    scratch_counter = 0;
+                }
                 else if (current_state == PARSE_STATE_SEEN_TYPEID)
+                {
                     type_str = "type";
+                    // set the type hash to be the hash of the characters we just extracted
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->type_hash =
+                        calculateStatementTypeHash(
+                            reinterpret_cast<char*>(byte_data.data() + byte_data.size() - scratch_counter),
+                            scratch_counter);
+                    // and get rid of them
+                    for (size_t i = 0; i < scratch_counter; ++i) byte_data.pop_back();
+                    scratch_counter = 0;
+                }
                 else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID)
                     type_str = "argument";
                 else
@@ -298,9 +359,14 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 current_token_type = TOKEN_TYPE_WHITESPACE;
                 break;
             case CHAR_TYPE_ALPHABETIC:
-                if (current_state == PARSE_STATE_TOP_LEVEL)
+                if ((current_state == PARSE_STATE_TOP_LEVEL) ||
+                    (current_state == PARSE_STATE_TRAVERSING_TO_CHILDREN &&
+                        last_token_type == TOKEN_TYPE_CONNECTOR &&
+                        last_meaningful_char_type == CHAR_TYPE_OPEN_CBRACE))
                 {
                     // starting off strong top-level with a type id
+                    // OR
+                    // type identifier for the first of a series of children
                     current_state      = PARSE_STATE_SEEN_TYPEID;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
@@ -333,14 +399,6 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 {
                     // argument identifier for the first arg after the open bracket
                     current_state      = PARSE_STATE_ARGUMENTS_SEEN_ID;
-                    current_token_type = TOKEN_TYPE_IDENTIFIER;
-                }
-                else if (current_state == PARSE_STATE_TRAVERSING_TO_CHILDREN &&
-                         last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_OPEN_CBRACE)
-                {
-                    // type identifier for the first of a series of children
-                    current_state      = PARSE_STATE_SEEN_TYPEID;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
                 else if (current_state == PARSE_STATE_INSIDE_TRANSFORM &&
@@ -552,21 +610,23 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 }
                 break;
             case CHAR_TYPE_SEMICOLON:
-                if (current_state == PARSE_STATE_SEEN_ARGUMENTS &&
-                    last_token_type == TOKEN_TYPE_CONNECTOR &&
-                    last_meaningful_char_type == CHAR_TYPE_CLOSE_BRACKET)
+                if ((current_state == PARSE_STATE_SEEN_ARGUMENTS &&
+                        last_token_type == TOKEN_TYPE_CONNECTOR &&
+                        last_meaningful_char_type == CHAR_TYPE_CLOSE_BRACKET) ||
+                    (current_state == PARSE_STATE_SEEN_CHILDREN &&
+                        last_token_type == TOKEN_TYPE_CONNECTOR &&
+                        last_meaningful_char_type == CHAR_TYPE_CLOSE_CBRACE))
                 {
                     // semicolon after the end of the argument list close bracket, back to top level
-                    current_state                   = PARSE_STATE_TOP_LEVEL;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_SEEN_CHILDREN &&
-                         last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_CLOSE_CBRACE)
-                {
+                    // OR
                     // semicolon after the end of the child list close curly brace, back to top level
                     current_state                   = PARSE_STATE_TOP_LEVEL;
                     force_last_meaningful_char_type = true;
+                    // TODO: set child count
+                    auto statement         = AT_OFFSET(SBinaryStatement, statement_header_offsets.back());
+                    statement->parity_bits = validateParity(reinterpret_cast<const uint16_t*>(statement),
+                        sizeof(SBinaryStatement) / sizeof(uint16_t));
+                    statement_header_offsets.pop_back();
                 }
                 else if (current_state == PARSE_STATE_TOP_LEVEL &&
                          last_token_type == TOKEN_TYPE_CONNECTOR &&
@@ -752,8 +812,31 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             {
             case TOKEN_TYPE_IDENTIFIER:
                 // push the first letter into the new identifier string
-                temp_string.clear();
-                temp_string.push_back(current_char);
+                if (current_state == PARSE_STATE_SEEN_TYPEID)
+                {
+                    reinterpret_cast<SBinaryScreenplay*>(byte_data.data())->top_level_widget_count++;
+                    statement_header_offsets.push_back(static_cast<uint32_t>(byte_data.size()));
+                    RESERVE_BYTES(SBinaryStatement);
+                    scratch_counter = 0;
+
+                    // add the character to the back of the byte data temporarily
+                    byte_data.push_back(static_cast<uint8_t>(current_char));
+                    ++scratch_counter;
+                }
+                else if (current_state == PARSE_STATE_SEEN_NAME ||
+                         current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
+                {
+                    scratch_counter = 0;
+
+                    // add the character to the back of the byte data
+                    byte_data.push_back(static_cast<uint8_t>(current_char));
+                    ++scratch_counter;
+                }
+                else
+                {
+                    temp_string.clear();
+                    temp_string.push_back(current_char);
+                }
                 break;
             case TOKEN_TYPE_INT:
                 // push the first digit (or the dash) into the new int value
@@ -849,5 +932,16 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     // just one final check that we're in the top-level processing state
     if (current_state != PARSE_STATE_TOP_LEVEL) { PARSE_ERROR("unexpected EOF") }
 
-    return {};
+    // finalise the screenplay header (oh im sorry i mean the root descriptor)
+    RESERVE_BYTES(uint16_t);
+    *(STEP_BACK(uint16_t, 0)) = BINARY_END_SIG;
+    reinterpret_cast<SBinaryScreenplay*>(byte_data.data())->total_length =
+        static_cast<uint32_t>(byte_data.size());
+    reinterpret_cast<SBinaryScreenplay*>(byte_data.data())->hash = calculateHash(
+        byte_data.data() + sizeof(SBinaryScreenplay), byte_data.size() - sizeof(SBinaryScreenplay));
+
+    // TODO: eliminate this copy, this is horrible
+    uint8_t* buf = new uint8_t[byte_data.size()];
+    memcpy(buf, byte_data.data(), byte_data.size());
+    return { buf, byte_data.size() };
 }

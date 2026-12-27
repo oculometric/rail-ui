@@ -885,6 +885,8 @@ public:
     void setFormatting(const GTextFormat& formatting);
     void setAlignment(WVerticalAlign vertical);
 
+    const char* getTypeIDName() const override;
+
 protected:
     void construct() override;
     void doRedraw() override;
@@ -911,6 +913,8 @@ public:
     void setText(const std::string& str);
     void setCallback(void (*callback)(void));
 
+    const char* getTypeIDName() const override;
+    
 protected:
     void construct() override;
     void doUpdate() override;

@@ -17,6 +17,8 @@ void Button_t::setText(const std::string& str)
 
 void Button_t::setCallback(void (*callback)(void)) { click_callback = callback; }
 
+const char* Button_t::getTypeIDName() const { return "Button"; }
+
 void Button_t::construct()
 {
     box = getContext()->getGraphics()->createPrimitive();
