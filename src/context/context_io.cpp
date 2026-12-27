@@ -390,7 +390,7 @@ bool Context_t::doWindowEvents()
 
     glfwGetFramebufferSize(window, &window_size.x, &window_size.y);
 
-    return has_modal_child | is_modal;
+    return has_modal_child || is_modal;
 }
 
 void Context_t::doInput()

@@ -8,3 +8,5 @@ perf.data*
 .VSCodeCounter
 *.vert
 *.frag
+out
+.vs

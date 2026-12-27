@@ -176,8 +176,7 @@ void Graphics_t::render()
                 minimum_order_modified_index = current_index;
                 buffer_needs_upload          = true;
             }
-            if ((p.lock()->getModificationFlags() &
-                    (DIRTY_STATE_MODIFIED | DIRTY_STATE_COUNT_CHANGED)) &&
+            if ((p.lock()->getModificationFlags() & (DIRTY_STATE_MODIFIED | DIRTY_STATE_COUNT_CHANGED)) &&
                 current_index <= first_modified_prim)
             {
                 first_modified_prim = current_index;
@@ -312,6 +311,8 @@ void Graphics_t::render()
 #if RAIL_VULKAN_BACKEND
     if (current_swapchain_size != window_size)
     {
+        if (window_size == IVec2{ 0, 0 }) return;
+
         // resize swapchain
         destroySwapchain();
         createSwapchainAndDependentResources();
