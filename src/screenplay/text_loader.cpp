@@ -631,18 +631,15 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     current_state      = PARSE_STATE_SEEN_TRANSFORM_AND_NAME;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
                 }
-                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                         last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_COMMA)
+                else if ((current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                             last_token_type == TOKEN_TYPE_CONNECTOR &&
+                             last_meaningful_char_type == CHAR_TYPE_COMMA) ||
+                         (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
+                             last_token_type == TOKEN_TYPE_CONNECTOR &&
+                             last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET))
                 {
                     // argument identifier for the next arg after a comma
-                    current_state      = PARSE_STATE_ARGUMENTS_SEEN_ID;
-                    current_token_type = TOKEN_TYPE_IDENTIFIER;
-                }
-                else if (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
-                         last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET)
-                {
+                    // OR
                     // argument identifier for the first arg after the open bracket
                     current_state      = PARSE_STATE_ARGUMENTS_SEEN_ID;
                     current_token_type = TOKEN_TYPE_IDENTIFIER;
@@ -776,63 +773,45 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 // you also can't have an orphaned dot token
                 PARSE_ERROR("unexpected '.' token")
             case CHAR_TYPE_COMMA:
-                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                    last_token_type == TOKEN_TYPE_FLOAT)
+                if ((current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                        last_token_type == TOKEN_TYPE_FLOAT) ||
+                    (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                        last_token_type == TOKEN_TYPE_COORDINATE) ||
+                    (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                        last_token_type == TOKEN_TYPE_INT) ||
+                    (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                        last_token_type == TOKEN_TYPE_STRING) ||
+                    (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_ANC &&
+                        last_token_type == TOKEN_TYPE_IDENTIFIER) ||
+                    (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF &&
+                        last_token_type == TOKEN_TYPE_COORDINATE) ||
+                    (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_ANC &&
+                        last_token_type == TOKEN_TYPE_IDENTIFIER) ||
+                    (current_state == PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM &&
+                        last_token_type == TOKEN_TYPE_COORDINATE) ||
+                    (current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM &&
+                        last_token_type == TOKEN_TYPE_COORDINATE) ||
+                    (current_state == PARSE_STATE_TRANSFORM_SEEN_ANCHOR &&
+                        last_token_type == TOKEN_TYPE_IDENTIFIER))
                 {
                     // comma after float literal argument value
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                         last_token_type == TOKEN_TYPE_COORDINATE)
-                {
+                    // OR
                     // comma after coordinate literal argument value
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                         last_token_type == TOKEN_TYPE_INT)
-                {
+                    // OR
                     // comma after int literal argument value
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                         last_token_type == TOKEN_TYPE_STRING)
-                {
+                    // OR
                     // comma after string literal argument value
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_ANC &&
-                         last_token_type == TOKEN_TYPE_IDENTIFIER)
-                {
+                    // OR
                     // comma after transform first anchor enum identifier
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF &&
-                         last_token_type == TOKEN_TYPE_COORDINATE)
-                {
+                    // OR
                     // comma after transform first offset dimension literal
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_ANC &&
-                         last_token_type == TOKEN_TYPE_IDENTIFIER)
-                {
+                    // OR
                     // comma after transform second anchor enum identifier
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM &&
-                         last_token_type == TOKEN_TYPE_COORDINATE)
-                {
+                    // OR
                     // comma after transform position dimension literal
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM &&
-                         last_token_type == TOKEN_TYPE_COORDINATE)
-                {
+                    // OR
                     // comma after transform size dimension literal
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_ANCHOR &&
-                         last_token_type == TOKEN_TYPE_IDENTIFIER)
-                {
+                    // OR
                     // comma after transform anchor enum identifier
                     force_last_meaningful_char_type = true;
                 }
@@ -887,29 +866,21 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 }
                 break;
             case CHAR_TYPE_OPEN_BRACKET:
-                if (current_state == PARSE_STATE_SEEN_TYPEID && last_token_type == TOKEN_TYPE_IDENTIFIER)
+                if ((current_state == PARSE_STATE_SEEN_TYPEID &&
+                        last_token_type == TOKEN_TYPE_IDENTIFIER) ||
+                    (current_state == PARSE_STATE_SEEN_NAME && last_token_type == TOKEN_TYPE_IDENTIFIER) ||
+                    (current_state == PARSE_STATE_SEEN_TRANSFORM &&
+                        last_token_type == TOKEN_TYPE_CONNECTOR &&
+                        last_meaningful_char_type == CHAR_TYPE_CLOSE_SBRACKET) ||
+                    (current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME &&
+                        last_token_type == TOKEN_TYPE_IDENTIFIER))
                 {
                     // open bracket after type identifier, we are looking for arguments now
-                    current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_SEEN_NAME && last_token_type == TOKEN_TYPE_IDENTIFIER)
-                {
+                    // OR
                     // open bracket after widget name, we are looking for arguments now
-                    current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_SEEN_TRANSFORM &&
-                         last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_CLOSE_SBRACKET)
-                {
+                    // OR
                     // open bracket after transform close square bracket, we are looking for arguments now
-                    current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME &&
-                         last_token_type == TOKEN_TYPE_IDENTIFIER)
-                {
+                    // OR
                     // open bracket after name and transform, we are looking for arguments now
                     current_state                   = PARSE_STATE_INSIDE_ARGUMENTS;
                     force_last_meaningful_char_type = true;
@@ -921,38 +892,26 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 }
                 break;
             case CHAR_TYPE_CLOSE_BRACKET:
-                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                    last_token_type == TOKEN_TYPE_FLOAT)
+                if ((current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                        last_token_type == TOKEN_TYPE_FLOAT) ||
+                    (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                        last_token_type == TOKEN_TYPE_COORDINATE) ||
+                    (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                        last_token_type == TOKEN_TYPE_INT) ||
+                    (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                        last_token_type == TOKEN_TYPE_STRING) ||
+                    (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
+                        last_token_type == TOKEN_TYPE_CONNECTOR &&
+                        last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET))
                 {
                     // close bracket after float literal argument value, args are done
-                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                         last_token_type == TOKEN_TYPE_COORDINATE)
-                {
+                    // OR
                     // close bracket after coordinate literal argument value, args are done
-                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                         last_token_type == TOKEN_TYPE_INT)
-                {
+                    // OR
                     // close bracket after int literal argument value, args are done
-                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
-                         last_token_type == TOKEN_TYPE_STRING)
-                {
+                    // OR
                     // close bracket after string literal argument value, args are done
-                    current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_INSIDE_ARGUMENTS &&
-                         last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_OPEN_BRACKET)
-                {
+                    // OR
                     // close bracket after open bracket, args are already one
                     current_state                   = PARSE_STATE_SEEN_ARGUMENTS;
                     force_last_meaningful_char_type = true;
@@ -980,19 +939,14 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 }
                 break;
             case CHAR_TYPE_CLOSE_CBRACE:
-                if (current_state == PARSE_STATE_TRAVERSING_TO_CHILDREN &&
-                    last_token_type == TOKEN_TYPE_CONNECTOR &&
-                    last_meaningful_char_type == CHAR_TYPE_OPEN_CBRACE)
+                if ((current_state == PARSE_STATE_TRAVERSING_TO_CHILDREN &&
+                        last_token_type == TOKEN_TYPE_CONNECTOR &&
+                        last_meaningful_char_type == CHAR_TYPE_OPEN_CBRACE) ||
+                    (current_state == PARSE_STATE_TOP_LEVEL && last_token_type == TOKEN_TYPE_CONNECTOR &&
+                        last_meaningful_char_type == CHAR_TYPE_SEMICOLON))
                 {
                     // closing curly brace after the opening brace, no children, but we're done
-                    --child_depth;
-                    current_state                   = PARSE_STATE_SEEN_CHILDREN;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_TOP_LEVEL &&
-                         last_token_type == TOKEN_TYPE_CONNECTOR &&
-                         last_meaningful_char_type == CHAR_TYPE_SEMICOLON)
-                {
+                    // OR
                     // closing curly brace after a semicolon, we're done traversing children
                     --child_depth;
                     current_state                   = PARSE_STATE_SEEN_CHILDREN;
@@ -1018,18 +972,13 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 }
                 break;
             case CHAR_TYPE_CLOSE_SBRACKET:
-                if (current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM &&
-                    last_token_type == TOKEN_TYPE_COORDINATE)
+                if ((current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM &&
+                        last_token_type == TOKEN_TYPE_COORDINATE) ||
+                    (current_state == PARSE_STATE_TRANSFORM_SEEN_PIVOT &&
+                        last_token_type == TOKEN_TYPE_IDENTIFIER))
                 {
                     // transform ending after size dimension, we have a short-hand position-size transform
-                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->transform_mode =
-                        LAYOUT_POSITION_SIZE;
-                    current_state                   = PARSE_STATE_SEEN_TRANSFORM;
-                    force_last_meaningful_char_type = true;
-                }
-                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_PIVOT &&
-                         last_token_type == TOKEN_TYPE_IDENTIFIER)
-                {
+                    // OR
                     // transform ending after pivot enum, we have a position-size transform
                     AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->transform_mode =
                         LAYOUT_POSITION_SIZE;

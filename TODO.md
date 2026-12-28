@@ -164,7 +164,7 @@
     - [x] text parsing using a state machine
     - [x] find widget by name
     - [x] support for escape chars in strings
-    - [ ] clean up chained if conditions
+    - [x] clean up chained if conditions
     - [x] screenplay loader should be created by context, like everything else
 - [ ] thread safety for everything
 - [ ] more compile options and better description for export
