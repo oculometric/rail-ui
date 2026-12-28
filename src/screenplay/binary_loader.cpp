@@ -5,48 +5,35 @@
 
 using namespace rail;
 
+#define PARSE_ERROR(desc)                               \
+    {                                                   \
+        printf("Screenplay parsing error: " desc "\n"); \
+        /*__debugbreak();*/                             \
+        return nullptr;                                 \
+    }
+#define BINARY_ERROR(desc)                                      \
+    {                                                           \
+        printf("Screenplay binary encoding error: " desc "\n"); \
+        /*__debugbreak();*/                                     \
+        return nullptr;                                         \
+    }
+
 Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t binary_length)
 {
-    if (!binary)
-    {
-        RAIL_CHECK(true, "invalid Screenplay binary data pointer");
-        return nullptr;
-    }
+    if (!binary) BINARY_ERROR("invalid data pointer")
 
-    if (binary_length < sizeof(SBinaryScreenplay))
-    {
-        RAIL_CHECK(true, "invalid Screenplay binary data length")
-        return nullptr;
-    }
+    if (binary_length < sizeof(SBinaryScreenplay)) BINARY_ERROR("invalid data length")
 
     const SBinaryScreenplay* root_descriptor = reinterpret_cast<const SBinaryScreenplay*>(binary);
-    if (root_descriptor->magic_version != BINARY_VERSION_1)
-    {
-        RAIL_CHECK(true, "Screenplay binary invalid version")
-        return nullptr;
-    }
-    if (root_descriptor->total_length != binary_length)
-    {
-        RAIL_CHECK(true, "Screenplay binary length mismatch")
-        return nullptr;
-    }
-    if (root_descriptor->top_level_widget_count == 0)
-    {
-        RAIL_CHECK(true, "Screenplay binary empty data")
-        return nullptr;
-    }
+    if (root_descriptor->magic_version != BINARY_VERSION_1) BINARY_ERROR("invalid version/magic")
+    if (root_descriptor->total_length != binary_length) BINARY_ERROR("header length mismatch")
+    if (root_descriptor->top_level_widget_count == 0) PARSE_ERROR("file contains no widgets")
     if (*reinterpret_cast<const uint16_t*>(&(binary[binary_length - 2])) != BINARY_END_SIG)
-    {
-        RAIL_CHECK(true, "Screenplay binary invalid terminator signature")
-        return nullptr;
-    }
+        BINARY_ERROR("invalid terminator signature")
     // perform hash verification
     size_t offset = sizeof(SBinaryScreenplay);
     if (calculateHash(binary + offset, binary_length - offset) != root_descriptor->hash)
-    {
-        RAIL_CHECK(true, "Screenplay binary hash check failed")
-        return nullptr;
-    }
+        BINARY_ERROR("header hash check failed")
 
     Widget root_widget = context->createWidget<Widget>();
     root_widget->getTransform().configure(pixels(0, 0), percent(100, 100));
@@ -57,47 +44,25 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
     while (!parent_stack.empty())
     {
         // check if we have space for the statement
-        if (offset + sizeof(SBinaryStatement) > binary_length)
-        {
-            RAIL_CHECK(true, "Screenplay binary statement truncated")
-            return nullptr;
-        }
+        if (offset + sizeof(SBinaryStatement) > binary_length) BINARY_ERROR("statement truncated")
         // declare the statement
         const SBinaryStatement* statement = reinterpret_cast<const SBinaryStatement*>(binary + offset);
         offset += sizeof(SBinaryStatement);
         // check if there's enough space for the name, children, args
-        if (offset + statement->name_size > binary_length)
-        {
-            RAIL_CHECK(true, "Screenplay binary statement name truncated")
-            return nullptr;
-        }
+        if (offset + statement->name_size > binary_length) BINARY_ERROR("statement name truncated")
         if (offset + statement->name_size + (statement->arg_count * sizeof(SBinaryArgument)) >
             binary_length)
-        {
-            RAIL_CHECK(true, "Screenplay binary statement argument truncated")
-            return nullptr;
-        }
+            BINARY_ERROR("statement argument truncated")
         if (offset + statement->name_size + (statement->arg_count * sizeof(SBinaryArgument)) +
                 (statement->child_count * sizeof(SBinaryStatement)) >
             binary_length)
-        {
-            RAIL_CHECK(true, "Screenplay binary statement children truncated")
-            return nullptr;
-        }
+            BINARY_ERROR("statement children truncated")
         // check type hash against known type names, identify type
-        if (!hasStatementTypeHash(statement->type_hash))
-        {
-            RAIL_CHECK(true, "Screenplay binary unknown statement type")
-            return nullptr;
-        }
+        if (!hasStatementTypeHash(statement->type_hash)) PARSE_ERROR("unknown statement type name")
         // check parity bits
         uint16_t parity_outcome = validateParity(reinterpret_cast<const uint16_t*>(statement),
             sizeof(SBinaryStatement) / sizeof(uint16_t));
-        if (parity_outcome != 0)
-        {
-            RAIL_CHECK(true, "Screenplay binary statement failed parity check")
-            return nullptr;
-        }
+        if (parity_outcome != 0) BINARY_ERROR("statement parity check failed")
         // extract name
         const char* name = reinterpret_cast<const char*>(binary + offset);
         offset += statement->name_size;
@@ -115,18 +80,14 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
         case LAYOUT_ANCHOR_OFFSET:
             transform = Transform::make(statement->anchors[0], coord_a, statement->anchors[1], coord_b);
             break;
-        default: RAIL_CHECK(true, "Screenplay binary invalid transform layout mode") return nullptr;
+        default: PARSE_ERROR("invalid transform layout mode")
         }
         // process arguments
         std::vector<SConstructorArgument> arguments;
         for (uint8_t arg_index = 0; arg_index < statement->arg_count; ++arg_index)
         {
             // check if we have space for the argument
-            if (offset + sizeof(SBinaryArgument) > binary_length)
-            {
-                RAIL_CHECK(true, "Screenplay binary argument truncated")
-                return nullptr;
-            }
+            if (offset + sizeof(SBinaryArgument) > binary_length) BINARY_ERROR("argument truncated")
             // declare the argument
             const SBinaryArgument* argument = reinterpret_cast<const SBinaryArgument*>(binary + offset);
             offset += sizeof(SBinaryArgument);
@@ -143,20 +104,13 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
             case ARGUMENT_TYPE_FVEC3:   arg_data_size = sizeof(FVec3); break;
             case ARGUMENT_TYPE_FVEC4:   arg_data_size = sizeof(FVec4); break;
             case ARGUMENT_TYPE_STRING:  arg_data_size = sizeof(uint16_t); break;
-            default: RAIL_CHECK(true, "Screenplay binary invalid argument type") return nullptr;
+            default:                    PARSE_ERROR("invalid argument type")
             }
             // check identifier hash against known identifiers, find arg identifier
-            if (offset + arg_data_size > binary_length)
-            {
-                RAIL_CHECK(true, "Screenplay binary argument truncated")
-                return nullptr;
-            }
+            if (offset + arg_data_size > binary_length) BINARY_ERROR("argument truncated")
             // verify the argument name hash is valid
             if (!hasArgumentIdentifierHash(statement->type_hash, argument->identifier_hash))
-            {
-                RAIL_CHECK(true, "Screenplay binary unknown argument identifier")
-                return nullptr;
-            }
+                PARSE_ERROR("unknown argument identifier")
             // extract argument and submit to constructor
             switch (argument->type_id)
             {
@@ -187,15 +141,11 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
             case ARGUMENT_TYPE_STRING:
                 offset += arg_data_size;
                 arg_data_size = *reinterpret_cast<const uint16_t*>(binary + offset);
-                if (offset + arg_data_size > binary_length)
-                {
-                    RAIL_CHECK(true, "Screenplay binary argument truncated")
-                    return nullptr;
-                }
+                if (offset + arg_data_size > binary_length) BINARY_ERROR("argument truncated")
                 arguments.emplace_back(argument->type_id, reinterpret_cast<const char*>(binary + offset),
                     arg_data_size);
                 break;
-            default: RAIL_CHECK(true, "Screenplay binary invalid argument type") return nullptr;
+            default: PARSE_ERROR("invalid argument type")
             }
             offset += arg_data_size;
         }
