@@ -4,6 +4,29 @@ using namespace rail;
 
 constexpr FVec2 chararacter_dimension_temp = { 8, 16 };
 
+TAnchor rail::matchAnchorEnum(const std::string& str)
+{
+    if (str == "TOP_LEFT") return ANCHOR_TOP_LEFT;
+    else if (str == "TOP_CENTER")
+        return ANCHOR_TOP_CENTER;
+    else if (str == "TOP_RIGHT")
+        return ANCHOR_TOP_RIGHT;
+    else if (str == "MIDDLE_LEFT")
+        return ANCHOR_MIDDLE_LEFT;
+    else if (str == "MIDDLE_CENTER")
+        return ANCHOR_MIDDLE_CENTER;
+    else if (str == "MIDDLE_RIGHT")
+        return ANCHOR_MIDDLE_RIGHT;
+    else if (str == "BOTTOM_LEFT")
+        return ANCHOR_BOTTOM_LEFT;
+    else if (str == "BOTTOM_CENTER")
+        return ANCHOR_BOTTOM_CENTER;
+    else if (str == "BOTTOM_RIGHT")
+        return ANCHOR_BOTTOM_RIGHT;
+
+    return static_cast<TAnchor>(-1);
+}
+
 TDimension TDimension::toPixels(float parent_dim, float char_dim) const
 {
     switch (units)
@@ -122,7 +145,7 @@ TAnchor Transform::getPivot() const
     {
     case LAYOUT_POSITION_SIZE: return pivot_or_br;
     case LAYOUT_ANCHOR_OFFSET: return ANCHOR_TOP_LEFT;
-    default:                     RAIL_CHECK(true, "invalid rail::TLayout enum value")
+    default:                   RAIL_CHECK(true, "invalid rail::TLayout enum value")
     }
     return ANCHOR_TOP_LEFT;
 }
@@ -133,7 +156,7 @@ TVec2 Transform::getPosition() const
     {
     case LAYOUT_POSITION_SIZE: return position_or_tl;
     case LAYOUT_ANCHOR_OFFSET: return pixels(calculated_position);
-    default:                     RAIL_CHECK(true, "invalid rail::TLayout enum value")
+    default:                   RAIL_CHECK(true, "invalid rail::TLayout enum value")
     }
     return pixels(0, 0);
 }
@@ -144,7 +167,7 @@ TVec2 Transform::getSize() const
     {
     case LAYOUT_POSITION_SIZE: return size_or_br;
     case LAYOUT_ANCHOR_OFFSET: return pixels(calculated_size);
-    default:                     RAIL_CHECK(true, "invalid rail::TLayout enum value")
+    default:                   RAIL_CHECK(true, "invalid rail::TLayout enum value")
     }
     return pixels(0, 0);
 }
@@ -215,8 +238,7 @@ void Transform::scale(FVec2 factor)
     arrange();
 }
 
-void Transform::configure(TVec2 position, TVec2 size, TAnchor parent_anchor,
-    TAnchor self_pivot)
+void Transform::configure(TVec2 position, TVec2 size, TAnchor parent_anchor, TAnchor self_pivot)
 {
     setLayoutMode(LAYOUT_POSITION_SIZE);
     position_or_tl = position;
@@ -226,8 +248,7 @@ void Transform::configure(TVec2 position, TVec2 size, TAnchor parent_anchor,
     arrange();
 }
 
-Transform Transform::make(TVec2 position, TVec2 size, TAnchor parent_anchor,
-    TAnchor self_pivot)
+Transform Transform::make(TVec2 position, TVec2 size, TAnchor parent_anchor, TAnchor self_pivot)
 {
     Transform t;
     t.configure(position, size, parent_anchor, self_pivot);
@@ -252,8 +273,7 @@ void Transform::setBottomRight(TAnchor anchor, TVec2 offset)
     arrange();
 }
 
-void Transform::configure(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br,
-    TVec2 offset_br)
+void Transform::configure(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br, TVec2 offset_br)
 {
     setLayoutMode(LAYOUT_ANCHOR_OFFSET);
     anchor_or_tl   = anchor_tl;
@@ -263,8 +283,7 @@ void Transform::configure(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br,
     arrange();
 }
 
-Transform Transform::make(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br,
-    TVec2 offset_br)
+Transform Transform::make(TAnchor anchor_tl, TVec2 offset_tl, TAnchor anchor_br, TVec2 offset_br)
 {
     Transform t;
     t.configure(anchor_tl, offset_tl, anchor_br, offset_br);

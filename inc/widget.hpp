@@ -40,6 +40,8 @@ enum TAnchor : uint8_t
     ANCHOR_BOTTOM_RIGHT  = 0b1010  ///< bottom right anchor
 };
 
+TAnchor matchAnchorEnum(const std::string& str);
+
 /**
  * @brief enumerates transform arrangement techniques
  */

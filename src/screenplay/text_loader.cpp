@@ -237,13 +237,50 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             }
             break;
         case TOKEN_TYPE_COORDINATE:
-            // TODO: coordinate extraction
             if (current_char_type == CHAR_TYPE_CLOSE_ABRACKET)
             {
-                // TODO: finalise coordinate structure
+                // TODO: if dimension check number of elements is 2, assign to data
+                // TODO: otherwise finalise argument
                 last_token_type    = TOKEN_TYPE_COORDINATE;
                 current_token_type = TOKEN_TYPE_NOTHING;
                 printf("extracted coordinate TODO\n");
+            }
+            else if (current_char_type == CHAR_TYPE_COMMA)
+            {
+                // TODO: move to the next element (only two allowed if dimension, otherwise max 4, make sure
+                // the previous element wasnt empty)
+            }
+            else if (current_char_type == CHAR_TYPE_DOT)
+            {
+                // TODO: switch to float mode (check we havent already seen a dot)
+            }
+            else if (current_char_type == CHAR_TYPE_DASH)
+            {
+                // TODO: set negative flag (check this is the first char of a block)
+            }
+            else if (current_char_type == CHAR_TYPE_NUMERIC)
+            {
+                // TODO: add number to current int/float
+            }
+            else if (current_char == 'p')
+            {
+                // TODO: make pixels (only if we're inside a dimension)
+            }
+            else if (current_char == 'c')
+            {
+                // TODO: make chars (only if we're inside a dimension)
+            }
+            else if (current_char == '%')
+            {
+                // TODO: make percent (only if we're inside a dimension)
+            }
+            else if (current_char_type == CHAR_TYPE_WHITESPACE)
+            {
+                // do nothing at all
+            }
+            else
+            {
+                // TODO: disallowed character
             }
             break;
         case TOKEN_TYPE_WHITESPACE:
@@ -314,9 +351,29 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                         calculateArgumentIdentifierHash(reinterpret_cast<const char*>(text_buffer.c_str()),
                             text_buffer.size());
                 }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_ANC ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_ANCHOR)
+                {
+                    const TAnchor anchor = matchAnchorEnum(text_buffer);
+                    if (anchor == static_cast<TAnchor>(-1))
+                    {
+                        PARSE_ERROR("unrecognised anchor enum value")
+                    }
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->anchors[0] = anchor;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_ANC ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_PIVOT)
+                {
+                    const TAnchor anchor = matchAnchorEnum(text_buffer);
+                    if (anchor == static_cast<TAnchor>(-1))
+                    {
+                        PARSE_ERROR("unrecognised anchor enum value")
+                    }
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->anchors[1] = anchor;
+                }
                 else
                 {
-                    printf("extracted enum TODO '%s'\n", text_buffer.c_str());
+                    PARSE_ERROR("an identifier is forbidden here")
                 }
             }
             break;
@@ -614,7 +671,6 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     // semicolon after the end of the child list close curly brace, back to top level
                     current_state                   = PARSE_STATE_TOP_LEVEL;
                     force_last_meaningful_char_type = true;
-                    // TODO: set child count
                     auto statement         = AT_OFFSET(SBinaryStatement, statement_header_offsets.back());
                     statement->parity_bits = validateParity(reinterpret_cast<const uint16_t*>(statement),
                         sizeof(SBinaryStatement) / sizeof(uint16_t));
@@ -769,6 +825,8 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     last_token_type == TOKEN_TYPE_COORDINATE)
                 {
                     // transform ending after size dimension, we have a short-hand position-size transform
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->transform_mode =
+                        LAYOUT_POSITION_SIZE;
                     current_state                   = PARSE_STATE_SEEN_TRANSFORM;
                     force_last_meaningful_char_type = true;
                 }
@@ -776,6 +834,8 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                          last_token_type == TOKEN_TYPE_IDENTIFIER)
                 {
                     // transform ending after pivot enum, we have a position-size transform
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->transform_mode =
+                        LAYOUT_POSITION_SIZE;
                     current_state                   = PARSE_STATE_SEEN_TRANSFORM;
                     force_last_meaningful_char_type = true;
                 }
@@ -783,6 +843,8 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                          last_token_type == TOKEN_TYPE_COORDINATE)
                 {
                     // transform ending after second offset dimension, we have an anchor-offset transform
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->transform_mode =
+                        LAYOUT_ANCHOR_OFFSET;
                     current_state                   = PARSE_STATE_SEEN_TRANSFORM;
                     force_last_meaningful_char_type = true;
                 }
@@ -897,7 +959,9 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
         else if (current_token_type != TOKEN_TYPE_COMMENT_STARTER &&
                  current_token_type != TOKEN_TYPE_COMMENT_UNTIL_CLOSED &&
                  current_token_type != TOKEN_TYPE_COMMENT_UNTIL_EOL &&
-                 current_token_type != TOKEN_TYPE_NOTHING && current_token_type != TOKEN_TYPE_WHITESPACE)
+                 current_token_type != TOKEN_TYPE_NOTHING && current_token_type != TOKEN_TYPE_WHITESPACE &&
+                 !(current_token_type == TOKEN_TYPE_COORDINATE &&
+                     current_char_type == CHAR_TYPE_WHITESPACE))
         {
             // otherwise, unless we're processing a fancy special ignore-me type token, push the current
             // character type into the history
