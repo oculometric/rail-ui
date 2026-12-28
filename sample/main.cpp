@@ -100,31 +100,35 @@ int main()
         std::cout << "that's about " << screenplay_big_lines * buffer_multiplier << " lines of text"
                   << std::endl;
         std::pair<uint8_t*, size_t> binary_data;
-        auto start = std::chrono::high_resolution_clock::now();
+        float time = 0.0f;
         for (size_t i = 0; i < test_runs; ++i)
         {
             if (binary_data.first) delete[] binary_data.first;
-            binary_data = loader->compileTreeToBinary(big_test_buffer);
+            auto start                                = std::chrono::high_resolution_clock::now();
+            binary_data                               = loader->compileTreeToBinary(big_test_buffer);
+            std::chrono::duration<float> compile_time = std::chrono::high_resolution_clock::now() - start;
+            time += compile_time.count();
             std::cout << "done " << i + 1 << " iterations\r";
             std::cout.flush();
         }
         std::cout << std::endl;
-        std::chrono::duration<float> compile_time = std::chrono::high_resolution_clock::now() - start;
-        std::cout << "binary compilation took ~" << (compile_time.count() / static_cast<float>(test_runs))
+        std::cout << "binary compilation took ~" << (time / static_cast<float>(test_runs))
                   << " seconds per iteration" << std::endl;
         std::cout << "compiled binary buffer has size " << binary_data.second << " bytes" << std::endl;
-        start = std::chrono::high_resolution_clock::now();
+        time = 0.0f;
         for (size_t i = 0; i < test_runs; ++i)
         {
+            auto start  = std::chrono::high_resolution_clock::now();
             auto result = loader->loadTreeFromBinary(binary_data.first, binary_data.second);
+            std::chrono::duration<float> decode_time = std::chrono::high_resolution_clock::now() - start;
+            time += decode_time.count();
             result->removeFromHierarchy();
             result.reset();
             std::cout << "done " << i + 1 << " iterations\r";
             std::cout.flush();
         }
         std::cout << std::endl;
-        std::chrono::duration<float> decode_time = std::chrono::high_resolution_clock::now() - start;
-        std::cout << "binary decoding took ~" << (decode_time.count() / static_cast<float>(test_runs))
+        std::cout << "binary decoding took ~" << (time / static_cast<float>(test_runs))
                   << " seconds per iteration" << std::endl;
         delete[] binary_data.first;
         delete[] big_test_buffer;
