@@ -26,6 +26,46 @@ Widget optionalIdentifier(argName1: "arg", argName2: -2.5, argName3: <1, 2, 3>)
 };
 )";
 
+const char* screenplay_big_base = R"(
+Widget [<1c,2p>, <10%, 120.5p>] a();
+Widget [<0p,-2p>, <100c, 0.0005c>] scramblininininingAndThereWeGo();
+Button [<5,5>, <5, 5>] daButtonYeah(text:"this is some text mhm yeah!")
+{
+    Button [<5,5>, <5, 5>] daButtonYeah(text:"this is some text mhm yeah!")
+    {
+        /* wait, this one has no children?? thats so sad!!! */
+    };
+    Button [<5,5>, <5, 5>] daButtonYeah(text:"this is some text mhm yeah!")
+    {
+        Button [<5,5>, <5, 5>] daButtonYeah(text:"this is some text mhm yeah!")
+        {
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+            Label [<1,2>,<3,4>,TOP_LEFT,BOTTOM_RIGHT](text:"nice label text", italic:1, bold:1);
+        };
+    };
+};
+// few more comments
+// actullay
+//
+// we should
+// have
+// lots
+//
+//
+// of
+//
+//
+// comments!!!
+)";
+
 rail::Button b0;
 
 int main()
@@ -41,7 +81,53 @@ int main()
         c->setRefreshRateLimit(12.0f);
 
         auto loader = c->createLoader();
-        // loader->loadTreeFromString(demo_screenplay);
+
+#if 1
+        constexpr size_t buffer_multiplier = 1000;
+        constexpr size_t test_runs         = 100;
+        const size_t screenplay_big_size   = strlen(screenplay_big_base);
+        const size_t screenplay_big_lines  = 37;
+        char* big_test_buffer              = new char[(screenplay_big_size * buffer_multiplier) + 1];
+        big_test_buffer[screenplay_big_size * buffer_multiplier] = '\0';
+        for (size_t i = 0; i < buffer_multiplier; ++i)
+        {
+            memcpy(big_test_buffer + (i * screenplay_big_size), screenplay_big_base, screenplay_big_size);
+        }
+        std::cout << "created a test buffer of size " << screenplay_big_size * buffer_multiplier << " bytes"
+                  << std::endl;
+        std::cout << "that's about " << screenplay_big_lines * buffer_multiplier << " lines of text"
+                  << std::endl;
+        std::pair<uint8_t*, size_t> binary_data;
+        auto start = std::chrono::high_resolution_clock::now();
+        for (size_t i = 0; i < test_runs; ++i)
+        {
+            if (binary_data.first) delete[] binary_data.first;
+            binary_data = loader->compileTreeToBinary(big_test_buffer);
+            std::cout << "done " << i + 1 << " iterations\r";
+            std::cout.flush();
+        }
+        std::cout << std::endl;
+        std::chrono::duration<float> compile_time = std::chrono::high_resolution_clock::now() - start;
+        std::cout << "binary compilation took ~" << (compile_time.count() / static_cast<float>(test_runs))
+                  << " seconds per iteration" << std::endl;
+        std::cout << "compiled binary buffer has size " << binary_data.second << " bytes" << std::endl;
+        start = std::chrono::high_resolution_clock::now();
+        for (size_t i = 0; i < test_runs; ++i)
+        {
+            auto result = loader->loadTreeFromBinary(binary_data.first, binary_data.second);
+            result->removeFromHierarchy();
+            result.reset();
+            std::cout << "done " << i + 1 << " iterations\r";
+            std::cout.flush();
+        }
+        std::cout << std::endl;
+        std::chrono::duration<float> decode_time = std::chrono::high_resolution_clock::now() - start;
+        std::cout << "binary decoding took ~" << (decode_time.count() / static_cast<float>(test_runs))
+                  << " seconds per iteration" << std::endl;
+        delete[] binary_data.first;
+        delete[] big_test_buffer;
+        // TODO: report memory usage at all stages
+#endif
 
         if (loader->loadTreeFromTextFile("../sample/sample.sp") == nullptr)
         {
