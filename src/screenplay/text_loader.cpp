@@ -83,33 +83,26 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     bool force_last_meaningful_char_type = false;
 
     std::vector<uint32_t> statement_header_offsets;
-    uint32_t scratch_counter = 0;
+    uint32_t arg_header_offset = 0;
+    uint32_t scratch_counter   = 0;
+    int sign_flag              = 0;
+    std::string text_buffer;
     std::vector<uint8_t> byte_data;
     RESERVE_BYTES(SBinaryScreenplay);
-    STEP_BACK(SBinaryScreenplay, 0)->magic_version          = BINARY_VERSION_1;
-    STEP_BACK(SBinaryScreenplay, 0)->top_level_widget_count = 0;
+    AT_OFFSET(SBinaryScreenplay, 0)->magic_version          = BINARY_VERSION_1;
+    AT_OFFSET(SBinaryScreenplay, 0)->top_level_widget_count = 0;
 
     // TODO: structural extraction
     //     - [x] type id
     //     - [x] name
     //     - [ ] transform
-    //     - [ ] argument base
-    //     - [ ] string arg
-    //     - [ ] int arg
-    //     - [ ] float arg
+    //     - [x] argument base
+    //     - [x] string arg
+    //     - [x] int arg
+    //     - [x] float arg
     //     - [ ] coord arg
     //     - [x] parity
     //     - [x] child count
-
-    // TODO: this is temporary for testing
-    std::string temp_string;
-    int temp_int            = 0;
-    int temp_int_sign_flag  = 0;
-    float temp_float        = 0.0f;
-    IVec4 temp_icoord       = { 0, 0, 0, 0 };
-    FVec4 temp_fcoord       = { 0, 0, 0, 0 };
-    Vec4<TUnit> temp_ucoord = { UNIT_PIXELS, UNIT_PIXELS, UNIT_PIXELS, UNIT_PIXELS };
-    uint8_t coord_elems     = 0;
 
     // loop over the stream until we run out of characters
     while (current_char != '\0')
@@ -170,8 +163,6 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             if (current_char_type == CHAR_TYPE_QUOTE)
             {
                 // end of text, so finalise the string literal. no restart required
-                // TODO: finalise text
-                printf("extracted string \"%s\"\n", temp_string.c_str());
                 last_token_type    = TOKEN_TYPE_STRING;
                 current_token_type = TOKEN_TYPE_NOTHING;
             }
@@ -183,15 +174,17 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             else
             {
                 // regular text character, add to tracked string
-                temp_string.push_back(current_char);
+                byte_data.push_back(static_cast<uint8_t>(current_char));
+                ++(*(AT_OFFSET(uint16_t, arg_header_offset + sizeof(SBinaryArgument))));
             }
             break;
         case TOKEN_TYPE_FLOAT:
             if (current_char_type == CHAR_TYPE_NUMERIC)
             {
                 // numeric character, extract into the tracked float literal
-                temp_float += static_cast<float>(current_char - '0') / static_cast<float>(temp_int);
-                temp_int *= 10;
+                *(STEP_BACK(float, 0)) +=
+                    static_cast<float>(current_char - '0') / static_cast<float>(scratch_counter);
+                scratch_counter *= 10;
             }
             else if (current_char_type == CHAR_TYPE_DOT || current_char_type == CHAR_TYPE_DASH)
             {
@@ -206,25 +199,25 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             else
             {
                 // we must be on the next token now, so finalise float literal and set restart flag
-                // TODO: finalise float
-                temp_float *= static_cast<float>(temp_int_sign_flag);
+                *(STEP_BACK(float, 0)) *= static_cast<float>(sign_flag);
                 needs_token_restart = true;
-                printf("extracted float %f\n", temp_float);
             }
             break;
         case TOKEN_TYPE_INT:
             if (current_char_type == CHAR_TYPE_NUMERIC)
             {
                 // numeric character, extract it into the tracked int literal
-                temp_int *= 10;
-                temp_int += static_cast<int>(current_char - '0');
+                *(STEP_BACK(int, 0)) *= 10;
+                *(STEP_BACK(int, 0)) += static_cast<int>(current_char - '0');
             }
             else if (current_char_type == CHAR_TYPE_DOT)
             {
                 // a dot character inside the int literal implies it's actually a float literal
-                temp_float         = static_cast<float>(temp_int);
-                temp_int           = 10;
-                current_token_type = TOKEN_TYPE_FLOAT;
+                static_assert(sizeof(float) == sizeof(int));
+                *(STEP_BACK(float, 0)) = static_cast<float>(*(STEP_BACK(int, 0)));
+                AT_OFFSET(SBinaryArgument, arg_header_offset)->type_id = ARGUMENT_TYPE_FLOAT;
+                scratch_counter                                        = 10;
+                current_token_type                                     = TOKEN_TYPE_FLOAT;
             }
             else if (current_char_type == CHAR_TYPE_DASH)
             {
@@ -239,10 +232,8 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             else
             {
                 // we must be on the next token now, so finalise int literal and set restart flag
-                temp_int *= temp_int_sign_flag;
-                // TODO: finalise int
+                *(STEP_BACK(int, 0)) *= sign_flag;
                 needs_token_restart = true;
-                printf("extracted int %i\n", temp_int);
             }
             break;
         case TOKEN_TYPE_COORDINATE:
@@ -279,8 +270,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 if (current_state == PARSE_STATE_SEEN_TYPEID)
                 {
                     // add the character to the back of the byte data temporarily
-                    byte_data.push_back(static_cast<uint8_t>(current_char));
-                    ++scratch_counter;
+                    text_buffer.push_back(current_char);
                 }
                 else if (current_state == PARSE_STATE_SEEN_NAME ||
                          current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
@@ -289,9 +279,13 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     byte_data.push_back(static_cast<uint8_t>(current_char));
                     ++scratch_counter;
                 }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID)
+                {
+                    text_buffer.push_back(current_char);
+                }
                 else
                 {
-                    temp_string.push_back(current_char);
+                    text_buffer.push_back(current_char);
                 }
             }
             else
@@ -300,32 +294,30 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 // enum value) and set the restart flag
                 // TODO: finalise identifier
                 needs_token_restart = true;
-                std::string type_str;
                 if (current_state == PARSE_STATE_SEEN_NAME ||
                     current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
                 {
-                    type_str = "name";
                     AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->name_size =
                         static_cast<uint16_t>(scratch_counter);
                     scratch_counter = 0;
                 }
                 else if (current_state == PARSE_STATE_SEEN_TYPEID)
                 {
-                    type_str = "type";
                     // set the type hash to be the hash of the characters we just extracted
                     AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->type_hash =
-                        calculateStatementTypeHash(
-                            reinterpret_cast<char*>(byte_data.data() + byte_data.size() - scratch_counter),
-                            scratch_counter);
-                    // and get rid of them
-                    for (size_t i = 0; i < scratch_counter; ++i) byte_data.pop_back();
-                    scratch_counter = 0;
+                        calculateStatementTypeHash(reinterpret_cast<const char*>(text_buffer.c_str()),
+                            text_buffer.size());
                 }
                 else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID)
-                    type_str = "argument";
+                {
+                    AT_OFFSET(SBinaryArgument, arg_header_offset)->identifier_hash =
+                        calculateStatementTypeHash(reinterpret_cast<const char*>(text_buffer.c_str()),
+                            text_buffer.size());
+                }
                 else
-                    type_str = "enum";
-                printf("extracted %s '%s'\n", type_str.c_str(), temp_string.c_str());
+                {
+                    printf("extracted enum TODO '%s'\n", text_buffer.c_str());
+                }
             }
             break;
         case TOKEN_TYPE_CONNECTOR:
@@ -805,6 +797,15 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 PARSE_ERROR("illegal token")
             }
 
+            if (force_last_meaningful_char_type)
+            {
+                // for connectors, forcibly push it into the history, even though the token type will be
+                // NOTHING
+                last_token_type           = TOKEN_TYPE_CONNECTOR;
+                current_token_type        = TOKEN_TYPE_NOTHING;
+                last_meaningful_char_type = current_char_type;
+            }
+
             // switch on (new) current token type - handle new token startup:
             //     - perform first-pass setup for whatever token type is now current (e.g. for a string
             //     prepare the buffer, for the start of an id add the first char to the id buffer, etc)
@@ -826,11 +827,10 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                         AT_OFFSET(SBinaryScreenplay, 0)->top_level_widget_count++;
                     }
                     RESERVE_BYTES(SBinaryStatement);
-                    scratch_counter = 0;
 
                     // add the character to the back of the byte data temporarily
-                    byte_data.push_back(static_cast<uint8_t>(current_char));
-                    ++scratch_counter;
+                    text_buffer.clear();
+                    text_buffer.push_back(current_char);
                 }
                 else if (current_state == PARSE_STATE_SEEN_NAME ||
                          current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
@@ -841,28 +841,41 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                     byte_data.push_back(static_cast<uint8_t>(current_char));
                     ++scratch_counter;
                 }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID)
+                {
+                    arg_header_offset = static_cast<uint32_t>(byte_data.size());
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())->arg_count++;
+                    RESERVE_BYTES(SBinaryArgument);
+
+                    text_buffer.clear();
+                    text_buffer.push_back(current_char);
+                }
                 else
                 {
-                    temp_string.clear();
-                    temp_string.push_back(current_char);
+                    text_buffer.clear();
+                    text_buffer.push_back(current_char);
                 }
                 break;
             case TOKEN_TYPE_INT:
                 // push the first digit (or the dash) into the new int value
                 if (current_char_type == CHAR_TYPE_DASH)
                 {
-                    temp_int_sign_flag = -1;
-                    temp_int           = 0;
+                    sign_flag                                              = -1;
+                    AT_OFFSET(SBinaryArgument, arg_header_offset)->type_id = ARGUMENT_TYPE_INTEGER;
+                    RESERVE_BYTES(int);
                 }
                 else
                 {
-                    temp_int_sign_flag = 1;
-                    temp_int           = static_cast<int>(current_char - '0');
+                    sign_flag                                              = 1;
+                    AT_OFFSET(SBinaryArgument, arg_header_offset)->type_id = ARGUMENT_TYPE_INTEGER;
+                    RESERVE_BYTES(int);
+                    *(STEP_BACK(int, 0)) = static_cast<int>(current_char - '0');
                 }
                 break;
             case TOKEN_TYPE_STRING:
                 // clear the string (ignore the open quote)
-                temp_string.clear();
+                AT_OFFSET(SBinaryArgument, arg_header_offset)->type_id = ARGUMENT_TYPE_STRING;
+                RESERVE_BYTES(uint16_t);
                 break;
             case TOKEN_TYPE_COORDINATE:
                 // TODO: prep accumulator for coordinate decoding
@@ -880,14 +893,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             }
         }
 
-        if (force_last_meaningful_char_type)
-        {
-            // for connectors, forcibly push it into the history, even though the token type will be NOTHING
-            last_token_type                 = TOKEN_TYPE_CONNECTOR;
-            current_token_type              = TOKEN_TYPE_NOTHING;
-            last_meaningful_char_type       = current_char_type;
-            force_last_meaningful_char_type = false;
-        }
+        if (force_last_meaningful_char_type) { force_last_meaningful_char_type = false; }
         else if (current_token_type != TOKEN_TYPE_COMMENT_STARTER &&
                  current_token_type != TOKEN_TYPE_COMMENT_UNTIL_CLOSED &&
                  current_token_type != TOKEN_TYPE_COMMENT_UNTIL_EOL &&
@@ -943,11 +949,10 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
 
     // finalise the screenplay header (oh im sorry i mean the root descriptor)
     RESERVE_BYTES(uint16_t);
-    *(STEP_BACK(uint16_t, 0)) = BINARY_END_SIG;
-    reinterpret_cast<SBinaryScreenplay*>(byte_data.data())->total_length =
-        static_cast<uint32_t>(byte_data.size());
-    reinterpret_cast<SBinaryScreenplay*>(byte_data.data())->hash = calculateHash(
-        byte_data.data() + sizeof(SBinaryScreenplay), byte_data.size() - sizeof(SBinaryScreenplay));
+    *(STEP_BACK(uint16_t, 0))                     = BINARY_END_SIG;
+    AT_OFFSET(SBinaryScreenplay, 0)->total_length = static_cast<uint32_t>(byte_data.size());
+    AT_OFFSET(SBinaryScreenplay, 0)->hash = calculateHash(byte_data.data() + sizeof(SBinaryScreenplay),
+        byte_data.size() - sizeof(SBinaryScreenplay));
 
     // TODO: eliminate this copy, this is horrible
     uint8_t* buf = new uint8_t[byte_data.size()];

@@ -26,6 +26,10 @@ Widget optionalIdentifier(argName1: "arg", argName2: -2.5, argName3: <1, 2, 3>)
 };
 )";
 
+const char* test_screenplay = R"(
+    // TODO: this requires writing
+)";
+
 rail::Button b0;
 
 int main()
