@@ -139,8 +139,8 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
                 arguments.emplace_back(argument->type_id, *reinterpret_cast<const FVec4*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_STRING:
-                offset += arg_data_size;
                 arg_data_size = *reinterpret_cast<const uint16_t*>(binary + offset);
+                offset += sizeof(uint16_t);
                 if (offset + arg_data_size > binary_length) BINARY_ERROR("argument truncated")
                 arguments.emplace_back(argument->type_id, reinterpret_cast<const char*>(binary + offset),
                     arg_data_size);
