@@ -82,6 +82,8 @@ int main()
 
         auto loader = c->createLoader();
 
+        std::cout << "finished initialisation" << std::endl;
+
 #if 1
         constexpr size_t buffer_multiplier = 1000;
         constexpr size_t test_runs         = 100;

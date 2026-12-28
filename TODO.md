@@ -161,7 +161,7 @@
 - [ ] layoutscript mark 2!
     - [x] binary parsing
     - [ ] add table of type name hashes at the top of the binary so we can go back and forth between binary/text freely
-    - [ ] text parsing using a state machine
+    - [x] text parsing using a state machine
     - [x] find widget by name
     - [x] support for escape chars in strings
     - [ ] clean up chained if conditions
