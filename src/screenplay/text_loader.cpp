@@ -1,6 +1,7 @@
 #include "internal_utils.hpp"
 #include "screenplay.hpp"
 
+#include <cstring>
 #include <fstream>
 
 using namespace rail;
@@ -86,23 +87,19 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     uint32_t arg_header_offset = 0;
     uint32_t scratch_counter   = 0;
     int sign_flag              = 0;
+    struct CoordState
+    {
+        bool already_seen_dot_in_literal : 1 = false;
+        bool is_first_char_of_literal : 1    = true;
+        bool have_seen_dimension_type : 1    = false;
+        bool is_float : 1                    = false;
+        uint8_t coord_count : 4              = 0;
+    } coord_state;
     std::string text_buffer;
     std::vector<uint8_t> byte_data;
     RESERVE_BYTES(SBinaryScreenplay);
     AT_OFFSET(SBinaryScreenplay, 0)->magic_version          = BINARY_VERSION_1;
     AT_OFFSET(SBinaryScreenplay, 0)->top_level_widget_count = 0;
-
-    // TODO: structural extraction
-    //     - [x] type id
-    //     - [x] name
-    //     - [ ] transform
-    //     - [x] argument base
-    //     - [x] string arg
-    //     - [x] int arg
-    //     - [x] float arg
-    //     - [ ] coord arg
-    //     - [x] parity
-    //     - [x] child count
 
     // loop over the stream until we run out of characters
     while (current_char != '\0')
@@ -239,40 +236,241 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
         case TOKEN_TYPE_COORDINATE:
             if (current_char_type == CHAR_TYPE_CLOSE_ABRACKET)
             {
-                // TODO: if dimension check number of elements is 2, assign to data
-                // TODO: otherwise finalise argument
+                if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF ||
+                    current_state == PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM)
+                {
+                    if (coord_state.coord_count + 1 != 2)
+                    {
+                        PARSE_ERROR("transform dimensions must be 2-dimensional")
+                    }
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_OFF ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM)
+                {
+                    if (coord_state.coord_count + 1 != 2)
+                    {
+                        PARSE_ERROR("transform dimensions must be 2-dimensional")
+                    }
+                }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE)
+                {
+                    SArgumentType arg_type = ARGUMENT_TYPE_FLOAT;
+                    switch (coord_state.coord_count + 1)
+                    {
+                    case 2:
+                        if (coord_state.is_float) arg_type = ARGUMENT_TYPE_FVEC2;
+                        arg_type = ARGUMENT_TYPE_IVEC2;
+                        break;
+                    case 3:
+                        if (coord_state.is_float) arg_type = ARGUMENT_TYPE_FVEC3;
+                        else
+                            arg_type = ARGUMENT_TYPE_IVEC3;
+                        break;
+                    case 4:
+                        if (coord_state.is_float) arg_type = ARGUMENT_TYPE_FVEC4;
+                        else
+                            arg_type = ARGUMENT_TYPE_IVEC4;
+                        break;
+                    default: PARSE_ERROR("coordinate literals must have at least 2 values")
+                    }
+                    AT_OFFSET(SBinaryArgument, arg_header_offset)->type_id = arg_type;
+                }
                 last_token_type    = TOKEN_TYPE_COORDINATE;
                 current_token_type = TOKEN_TYPE_NOTHING;
-                printf("extracted coordinate TODO\n");
             }
             else if (current_char_type == CHAR_TYPE_COMMA)
             {
-                // TODO: move to the next element (only two allowed if dimension, otherwise max 4, make sure
-                // the previous element wasnt empty)
+                if (last_meaningful_char_type == CHAR_TYPE_COMMA ||
+                    last_meaningful_char_type == CHAR_TYPE_DASH ||
+                    last_meaningful_char_type == CHAR_TYPE_DOT)
+                {
+                    PARSE_ERROR("invalid coordinate/dimension literal")
+                }
+                else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE &&
+                         coord_state.coord_count + 1 == 4)
+                {
+                    PARSE_ERROR("coordinate literals may have at most 4 values")
+                }
+                else if (coord_state.coord_count + 1 == 2)
+                {
+                    PARSE_ERROR("transform dimensions must be 2-dimensional")
+                }
+                coord_state.already_seen_dot_in_literal = false;
+                coord_state.is_first_char_of_literal    = true;
+                coord_state.have_seen_dimension_type    = false;
+                sign_flag                               = 1;
+                scratch_counter                         = 10;
+                ++coord_state.coord_count;
             }
             else if (current_char_type == CHAR_TYPE_DOT)
             {
-                // TODO: switch to float mode (check we havent already seen a dot)
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE)
+                {
+                    if (coord_state.already_seen_dot_in_literal)
+                    {
+                        PARSE_ERROR("invalid coordinate literal")
+                    }
+                    else if (!coord_state.is_float)
+                    {
+                        for (size_t i = 0; i < coord_state.coord_count; ++i)
+                        {
+                            *(STEP_BACK(float, i * sizeof(float))) =
+                                static_cast<float>(*(STEP_BACK(int, i * sizeof(int))));
+                        }
+                        coord_state.is_float = true;
+                    }
+                    coord_state.already_seen_dot_in_literal = true;
+                }
+                else
+                {
+                    if (coord_state.already_seen_dot_in_literal || coord_state.have_seen_dimension_type)
+                    {
+                        PARSE_ERROR("invalid dimension literal")
+                    }
+                    coord_state.already_seen_dot_in_literal = true;
+                }
+                coord_state.is_first_char_of_literal = false;
             }
             else if (current_char_type == CHAR_TYPE_DASH)
             {
-                // TODO: set negative flag (check this is the first char of a block)
+                if (!coord_state.is_first_char_of_literal)
+                {
+                    PARSE_ERROR("invalid coordinate/dimension literal")
+                }
+                sign_flag                            = -1;
+                coord_state.is_first_char_of_literal = false;
             }
             else if (current_char_type == CHAR_TYPE_NUMERIC)
             {
-                // TODO: add number to current int/float
+                if (coord_state.have_seen_dimension_type)
+                {
+                    PARSE_ERROR("invalid coordinate/dimension literal")
+                }
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE)
+                {
+                    if (coord_state.already_seen_dot_in_literal)
+                    {
+                        if (coord_state.is_float)
+                        {
+                            *(STEP_BACK(float, 0)) += static_cast<float>(current_char - '0') *
+                                                      static_cast<float>(sign_flag) /
+                                                      static_cast<float>(scratch_counter);
+                            scratch_counter *= 10;
+                        }
+                        else
+                        {
+                            *(STEP_BACK(int, 0)) += static_cast<int>(current_char - '0') *
+                                                    static_cast<int>(sign_flag) /
+                                                    static_cast<int>(scratch_counter);
+                            scratch_counter *= 10;
+                        }
+                    }
+                    else
+                    {
+                        if (coord_state.is_float)
+                        {
+                            *(STEP_BACK(float, 0)) *= 10.0f;
+                            *(STEP_BACK(float, 0)) +=
+                                static_cast<float>(current_char - '0') * static_cast<float>(sign_flag);
+                        }
+                        else
+                        {
+                            *(STEP_BACK(int, 0)) *= 10;
+                            *(STEP_BACK(int, 0)) +=
+                                static_cast<int>(current_char - '0') * static_cast<int>(sign_flag);
+                        }
+                    }
+                }
+                else
+                {
+                    size_t coord_ind = coord_state.coord_count;
+                    if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_OFF ||
+                        current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM)
+                        coord_ind += 2;
+                    if (coord_state.already_seen_dot_in_literal)
+                    {
+                        AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                            ->coordinates[coord_ind] += static_cast<float>(current_char - '0') *
+                                                        static_cast<float>(sign_flag) /
+                                                        static_cast<float>(scratch_counter);
+                        scratch_counter *= 10;
+                    }
+                    else
+                    {
+                        AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                            ->coordinates[coord_ind] *= 10.0f;
+                        AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                            ->coordinates[coord_ind] +=
+                            static_cast<float>(current_char - '0') * static_cast<float>(sign_flag);
+                    }
+                }
+                coord_state.is_first_char_of_literal = false;
             }
             else if (current_char == 'p')
             {
-                // TODO: make pixels (only if we're inside a dimension)
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE)
+                {
+                    PARSE_ERROR("dimension unit types are not permitted in a coordinate literal")
+                }
+                else if (coord_state.have_seen_dimension_type) { PARSE_ERROR("invalid dimension literal") }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM)
+                {
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                        ->units[coord_state.coord_count] = UNIT_PIXELS;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_OFF ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM)
+                {
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                        ->units[coord_state.coord_count + 2] = UNIT_PIXELS;
+                }
+                coord_state.have_seen_dimension_type = true;
+                coord_state.is_first_char_of_literal = false;
             }
             else if (current_char == 'c')
             {
-                // TODO: make chars (only if we're inside a dimension)
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE)
+                {
+                    PARSE_ERROR("dimension unit types are not permitted in a coordinate literal")
+                }
+                else if (coord_state.have_seen_dimension_type) { PARSE_ERROR("invalid dimension literal") }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM)
+                {
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                        ->units[coord_state.coord_count] = UNIT_CHARS;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_OFF ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM)
+                {
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                        ->units[coord_state.coord_count + 2] = UNIT_CHARS;
+                }
+                coord_state.have_seen_dimension_type = true;
+                coord_state.is_first_char_of_literal = false;
             }
             else if (current_char == '%')
             {
-                // TODO: make percent (only if we're inside a dimension)
+                if (current_state == PARSE_STATE_ARGUMENTS_SEEN_VALUE)
+                {
+                    PARSE_ERROR("dimension unit types are not permitted in a coordinate literal")
+                }
+                else if (coord_state.have_seen_dimension_type) { PARSE_ERROR("invalid dimension literal") }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_FIRST_OFF ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_POSITION_DIM)
+                {
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                        ->units[coord_state.coord_count] = UNIT_PERCENT;
+                }
+                else if (current_state == PARSE_STATE_TRANSFORM_SEEN_SECOND_OFF ||
+                         current_state == PARSE_STATE_TRANSFORM_SEEN_SIZE_DIM)
+                {
+                    AT_OFFSET(SBinaryStatement, statement_header_offsets.back())
+                        ->units[coord_state.coord_count + 2] = UNIT_PERCENT;
+                }
+                coord_state.have_seen_dimension_type = true;
+                coord_state.is_first_char_of_literal = false;
             }
             else if (current_char_type == CHAR_TYPE_WHITESPACE)
             {
@@ -280,7 +478,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             }
             else
             {
-                // TODO: disallowed character
+                PARSE_ERROR("unexpected token within coordinate/dimension literal")
             }
             break;
         case TOKEN_TYPE_WHITESPACE:
@@ -329,7 +527,6 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
             {
                 // we must be onto the next token now, so finalise the identifier (type, name, argument,
                 // enum value) and set the restart flag
-                // TODO: finalise identifier
                 needs_token_restart = true;
                 if (current_state == PARSE_STATE_SEEN_NAME ||
                     current_state == PARSE_STATE_SEEN_TRANSFORM_AND_NAME)
@@ -855,6 +1052,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 }
                 break;
             case CHAR_TYPE_INVALID:
+            default:
                 // invalid characters are not allowed outside string literals or other special cases
                 PARSE_ERROR("illegal token")
             }
@@ -940,7 +1138,13 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 RESERVE_BYTES(uint16_t);
                 break;
             case TOKEN_TYPE_COORDINATE:
-                // TODO: prep accumulator for coordinate decoding
+                coord_state.already_seen_dot_in_literal = false;
+                coord_state.is_first_char_of_literal    = true;
+                coord_state.have_seen_dimension_type    = false;
+                sign_flag                               = 1;
+                scratch_counter                         = 10;
+                coord_state.is_float                    = false;
+                coord_state.coord_count                 = 0;
                 break;
             case TOKEN_TYPE_COMMENT_STARTER:
             case TOKEN_TYPE_COMMENT_UNTIL_CLOSED:

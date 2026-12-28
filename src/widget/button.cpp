@@ -23,6 +23,10 @@ void Button_t::applyParams(const std::vector<SConstructorArgument>& arguments)
     for (const SConstructorArgument& arg : arguments)
     {
         if (arg.match("text", ARGUMENT_TYPE_STRING)) setText(arg.string_value);
+        else
+        {
+            RAIL_CHECK(true, "rail::Button unrecognised argument")
+        }
     }
 }
 

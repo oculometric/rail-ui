@@ -383,7 +383,7 @@ template<typename T> inline T Context_t::findWidget(const std::string& name) con
         "template parameter T must encapsulate a subclass of rail::Widget_t");
 
     Widget generic = findWidgetInner(name);
-    if (generic) return std::static_pointer_cast<T::element_type>(generic);
+    if (generic) return std::static_pointer_cast<typename T::element_type>(generic);
     return nullptr;
 }
 

@@ -43,7 +43,7 @@ int main()
         auto loader = c->createLoader();
         // loader->loadTreeFromString(demo_screenplay);
 
-        if (loader->loadTreeFromTextFile("../../sample/sample.sp") == nullptr)
+        if (loader->loadTreeFromTextFile("../sample/sample.sp") == nullptr)
         {
             std::cout << "shit, must have been a parsing error!" << std::endl;
             return 1;

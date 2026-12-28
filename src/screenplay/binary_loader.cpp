@@ -115,35 +115,43 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
             switch (argument->type_id)
             {
             case ARGUMENT_TYPE_INTEGER:
-                arguments.emplace_back(argument->type_id, *reinterpret_cast<const int*>(binary + offset));
+                arguments.emplace_back(argument->identifier_hash,
+                    *reinterpret_cast<const int*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_IVEC2:
-                arguments.emplace_back(argument->type_id, *reinterpret_cast<const IVec2*>(binary + offset));
+                arguments.emplace_back(argument->identifier_hash,
+                    *reinterpret_cast<const IVec2*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_IVEC3:
-                arguments.emplace_back(argument->type_id, *reinterpret_cast<const IVec3*>(binary + offset));
+                arguments.emplace_back(argument->identifier_hash,
+                    *reinterpret_cast<const IVec3*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_IVEC4:
-                arguments.emplace_back(argument->type_id, *reinterpret_cast<const IVec4*>(binary + offset));
+                arguments.emplace_back(argument->identifier_hash,
+                    *reinterpret_cast<const IVec4*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_FLOAT:
-                arguments.emplace_back(argument->type_id, *reinterpret_cast<const float*>(binary + offset));
+                arguments.emplace_back(argument->identifier_hash,
+                    *reinterpret_cast<const float*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_FVEC2:
-                arguments.emplace_back(argument->type_id, *reinterpret_cast<const FVec2*>(binary + offset));
+                arguments.emplace_back(argument->identifier_hash,
+                    *reinterpret_cast<const FVec2*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_FVEC3:
-                arguments.emplace_back(argument->type_id, *reinterpret_cast<const FVec3*>(binary + offset));
+                arguments.emplace_back(argument->identifier_hash,
+                    *reinterpret_cast<const FVec3*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_FVEC4:
-                arguments.emplace_back(argument->type_id, *reinterpret_cast<const FVec4*>(binary + offset));
+                arguments.emplace_back(argument->identifier_hash,
+                    *reinterpret_cast<const FVec4*>(binary + offset));
                 break;
             case ARGUMENT_TYPE_STRING:
                 arg_data_size = *reinterpret_cast<const uint16_t*>(binary + offset);
                 offset += sizeof(uint16_t);
                 if (offset + arg_data_size > binary_length) BINARY_ERROR("argument truncated")
-                arguments.emplace_back(argument->type_id, reinterpret_cast<const char*>(binary + offset),
-                    arg_data_size);
+                arguments.emplace_back(argument->identifier_hash,
+                    reinterpret_cast<const char*>(binary + offset), arg_data_size);
                 break;
             default: PARSE_ERROR("invalid argument type")
             }

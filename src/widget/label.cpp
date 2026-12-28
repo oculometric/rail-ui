@@ -64,6 +64,10 @@ void Label_t::applyParams(const std::vector<SConstructorArgument>& arguments)
             format.font_size = arg.float_vector.x;
             setFormatting(format);
         }
+        else
+        {
+            RAIL_CHECK(true, "rail::Label unrecognised argument")
+        }
     }
 }
 

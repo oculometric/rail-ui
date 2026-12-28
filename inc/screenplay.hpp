@@ -3,6 +3,7 @@
 #include "context.hpp"
 #include "rail_fwd.hpp"
 
+#include <cstring>
 #include <functional>
 #include <map>
 #include <set>
@@ -114,7 +115,7 @@ template<typename T> inline void ScreenplayLoader_t::registerWidgetType()
             strlen(archetype->getArgumentIDName(i))));
     }
     RAIL_CHECK(constructors.count(constructor.name_hash) > 0,
-        "tried to register a new Widget type, but its type name string hash was already present!");
+        "tried to register a new Widget type, but its type name string hash was already present!")
     constructors[constructor.name_hash] = constructor;
 
     archetype->removeFromHierarchy();
