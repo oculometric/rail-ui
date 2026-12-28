@@ -111,7 +111,7 @@ template<typename T> inline void ScreenplayLoader_t::registerWidgetType()
     for (size_t i = 0; i < archetype->getArgumentIDCount(); ++i)
     {
         constructor.argument_hashes.insert(calculateArgumentIdentifierHash(archetype->getArgumentIDName(i),
-            sizeof(archetype->getArgumentIDName(i))));
+            strlen(archetype->getArgumentIDName(i))));
     }
     RAIL_CHECK(constructors.count(constructor.name_hash) > 0,
         "tried to register a new Widget type, but its type name string hash was already present!");

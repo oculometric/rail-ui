@@ -39,7 +39,7 @@ Widget ScreenplayLoader_t::loadTreeFromTextFile(const char* path)
     auto [binary, binary_length] = compileTreeFromCharStream(
         [&]() -> char
         {
-            if (f.peek() != EOF) return 0;
+            if (f.peek() == EOF) return 0;
             char c;
             f.read(&c, 1);
             return c;
@@ -311,7 +311,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
                 else if (current_state == PARSE_STATE_ARGUMENTS_SEEN_ID)
                 {
                     AT_OFFSET(SBinaryArgument, arg_header_offset)->identifier_hash =
-                        calculateStatementTypeHash(reinterpret_cast<const char*>(text_buffer.c_str()),
+                        calculateArgumentIdentifierHash(reinterpret_cast<const char*>(text_buffer.c_str()),
                             text_buffer.size());
                 }
                 else
