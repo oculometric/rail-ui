@@ -1,6 +1,7 @@
 #include "context.hpp"
 #include "graphics.hpp"
 #include "input.hpp"
+#include "screenplay.hpp"
 #include "widget.hpp"
 
 using namespace rail;
@@ -25,7 +26,55 @@ void Label_t::setAlignment(WVerticalAlign vertical)
     updatePrimitiveRect();
 }
 
+void Label_t::applyParams(const std::vector<SConstructorArgument>& arguments)
+{
+    for (const SConstructorArgument& arg : arguments)
+    {
+        if (arg.match("text", ARGUMENT_TYPE_STRING)) setText(arg.string_value);
+        else if (arg.match("verticalAlign", ARGUMENT_TYPE_INTEGER))
+            setAlignment(static_cast<WVerticalAlign>(arg.int_vector.x));
+        else if (arg.match("horizontalAlign", ARGUMENT_TYPE_INTEGER))
+        {
+            format.align = static_cast<GAlign>(arg.int_vector.x);
+            setFormatting(format);
+        }
+        else if (arg.match("wrap", ARGUMENT_TYPE_INTEGER))
+        {
+            if (arg.int_vector.x) format.flags = format.flags | TEXT_FLAG_WRAP;
+            else
+                format.flags = format.flags & ~TEXT_FLAG_WRAP;
+            setFormatting(format);
+        }
+        else if (arg.match("italic", ARGUMENT_TYPE_INTEGER))
+        {
+            if (arg.int_vector.x) format.flags = format.flags | TEXT_FLAG_ITALIC;
+            else
+                format.flags = format.flags & ~TEXT_FLAG_ITALIC;
+            setFormatting(format);
+        }
+        else if (arg.match("bold", ARGUMENT_TYPE_INTEGER))
+        {
+            if (arg.int_vector.x) format.flags = format.flags | TEXT_FLAG_BOLD;
+            else
+                format.flags = format.flags & ~TEXT_FLAG_BOLD;
+            setFormatting(format);
+        }
+        else if (arg.match("fontSize", ARGUMENT_TYPE_FLOAT))
+        {
+            format.font_size = arg.float_vector.x;
+            setFormatting(format);
+        }
+    }
+}
+
 const char* Label_t::getTypeIDName() const { return "Label"; }
+
+size_t Label_t::getArgumentIDCount() const { return 7; }
+
+static const char* argument_ids[7] = { "text", "verticalAlign", "horizontalAlign", "wrap", "italic", "bold",
+    "fontSize" };
+
+const char* Label_t::getArgumentIDName(size_t index) const { return argument_ids[index]; }
 
 void Label_t::construct()
 {

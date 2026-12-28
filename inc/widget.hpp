@@ -885,7 +885,10 @@ public:
     void setFormatting(const GTextFormat& formatting);
     void setAlignment(WVerticalAlign vertical);
 
+    void applyParams(const std::vector<SConstructorArgument>& arguments) override;
     const char* getTypeIDName() const override;
+    size_t getArgumentIDCount() const override;
+    const char* getArgumentIDName(size_t index) const override;
 
 protected:
     void construct() override;
@@ -913,8 +916,11 @@ public:
     void setText(const std::string& str);
     void setCallback(void (*callback)(void));
 
+    void applyParams(const std::vector<SConstructorArgument>& arguments) override;
     const char* getTypeIDName() const override;
-    
+    size_t getArgumentIDCount() const override;
+    const char* getArgumentIDName(size_t index) const override;
+
 protected:
     void construct() override;
     void doUpdate() override;

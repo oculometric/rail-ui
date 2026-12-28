@@ -49,6 +49,8 @@ struct SConstructorArgument final
     SConstructorArgument(uint32_t id, const char* v, size_t vs);
     SConstructorArgument& operator=(const SConstructorArgument&) = delete;
     ~SConstructorArgument();
+
+    bool match(const char* identifier, SArgumentType type) const;
 };
 
 class ScreenplayLoader_t final
@@ -81,17 +83,18 @@ public:
 
     Widget loadTreeFromBinary(const uint8_t* binary, size_t binary_length);
 
+    static uint64_t calculateHash(const uint8_t* data, size_t data_size);
+    static uint16_t validateParity(const uint16_t* data, size_t steps);
+    static uint16_t calculateStatementTypeHash(const char* type, size_t length);
+    static uint32_t calculateArgumentIdentifierHash(const char* identifier, size_t length);
+
 private:
     static ScreenplayLoader create(Context context);
     ScreenplayLoader_t(Context ctx);
 
     std::pair<uint8_t*, size_t> compileTreeFromCharStream(const std::function<char(void)>& stream_function);
 
-    uint64_t calculateHash(const uint8_t* data, size_t data_size);
-    uint16_t validateParity(const uint16_t* data, size_t steps);
-    uint16_t calculateStatementTypeHash(const char* type, size_t length);
     bool hasStatementTypeHash(uint16_t type_hash);
-    uint32_t calculateArgumentIdentifierHash(const char* identifier, size_t length);
     bool hasArgumentIdentifierHash(uint16_t statement_type_hash, uint32_t argument_identifier_hash);
     Widget constructFromStatement(uint16_t type_hash, Transform transform,
         const std::vector<SConstructorArgument>& arguments);

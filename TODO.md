@@ -162,6 +162,8 @@
     - [x] binary parsing
     - [ ] add table of type name hashes at the top of the binary so we can go back and forth between binary/text freely
     - [ ] text parsing using a state machine
+    - [x] find widget by name
+    - [ ] support for escape chars in strings
     - [x] screenplay loader should be created by context, like everything else
 - [ ] thread safety for everything
 - [ ] more compile options and better description for export

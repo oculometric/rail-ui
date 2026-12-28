@@ -39,7 +39,7 @@ Widget ScreenplayLoader_t::loadTreeFromTextFile(const char* path)
     auto [binary, binary_length] = compileTreeFromCharStream(
         [&]() -> char
         {
-            if (f.eof()) return 0;
+            if (f.peek() != EOF) return 0;
             char c;
             f.read(&c, 1);
             return c;

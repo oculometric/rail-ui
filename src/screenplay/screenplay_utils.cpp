@@ -116,6 +116,16 @@ SConstructorArgument::~SConstructorArgument()
 #pragma warning(pop)
 #endif
 
+bool SConstructorArgument::match(const char* identifier, SArgumentType _type) const
+{
+    if (_type != type) return false;
+    if (ScreenplayLoader_t::calculateArgumentIdentifierHash(identifier, strlen(identifier)) !=
+        identifier_hash)
+        return false;
+
+    return true;
+}
+
 uint64_t ScreenplayLoader_t::calculateHash(const uint8_t* data, size_t data_size)
 {
     // based on ElfHash

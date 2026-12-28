@@ -44,7 +44,7 @@ static std::vector<Widget> getAllAffectedWidgets(Widget target, const std::vecto
             }
             break;
         case INPUT_MODE_OBSERVE_CHILDREN: fire_on_current = true; break;
-        case INPUT_MODE_IF_HOVERED:    break;
+        case INPUT_MODE_IF_HOVERED:       break;
         default:                          RAIL_NEVER(true, "invalid rail::WInputMode value")
         }
 
@@ -276,7 +276,8 @@ void Context_t::advanceFocus()
         {
             if (parent->getChild(child_index) == w) return;
         }
-        RAIL_NEVER(true, "widget hierarchy invalid, child must always be present in its parent's child list")
+        RAIL_NEVER(true,
+            "widget hierarchy invalid, child must always be present in its parent's child list")
     };
     const auto traverseToNext = [&]()
     {
@@ -398,7 +399,8 @@ void Context_t::recedeFocus()
         {
             if (parent->getChild(child_index) == w) return;
         }
-        RAIL_NEVER(true, "widget hierarchy invalid, child must always be present in its parent's child list")
+        RAIL_NEVER(true,
+            "widget hierarchy invalid, child must always be present in its parent's child list")
     };
     const auto traverseToNext = [&]()
     {
@@ -512,4 +514,13 @@ void Context_t::createWidgetInner(Widget widget)
     if (root_widget) widget->setParent(root_widget);
     widget->construct();
     widget->is_constructed = true;
+}
+
+Widget Context_t::findWidgetInner(const std::string& name) const
+{
+    for (const auto& w : allocated_widgets)
+    {
+        if (w.lock()->name == name) return w.lock();
+    }
+    return nullptr;
 }

@@ -287,6 +287,8 @@ public:
      */
     template<typename T> T createWidget();
 
+    template<typename T> T findWidget(const std::string& name) const;
+
     ScreenplayLoader createLoader();
 
 private:
@@ -348,6 +350,7 @@ private:
     void makeFocus(Widget w);
 
     void createWidgetInner(Widget widget);
+    Widget findWidgetInner(const std::string& name) const;
 
     static void keyFunction(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept;
     static void charFunction(GLFWwindow* window, unsigned int codepoint) noexcept;
@@ -371,6 +374,17 @@ template<typename T> inline T Context_t::createWidget()
     T widget = T(new typename T::element_type());
     createWidgetInner(static_cast<Widget>(widget));
     return widget;
+}
+
+template<typename T> inline T Context_t::findWidget(const std::string& name) const
+{
+    static_assert(is_shared_ptr<T>::value == true, "template parameter T must be a smart pointer type");
+    static_assert(std::is_base_of_v<Widget_t, typename T::element_type> == true,
+        "template parameter T must encapsulate a subclass of rail::Widget_t");
+
+    Widget generic = findWidgetInner(name);
+    if (generic) return std::static_pointer_cast<T::element_type>(generic);
+    return nullptr;
 }
 
 /**@}*/

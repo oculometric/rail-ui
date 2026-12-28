@@ -1,6 +1,7 @@
 #include "context.hpp"
 #include "graphics.hpp"
 #include "input.hpp"
+#include "screenplay.hpp"
 #include "widget.hpp"
 
 using namespace rail;
@@ -17,7 +18,19 @@ void Button_t::setText(const std::string& str)
 
 void Button_t::setCallback(void (*callback)(void)) { click_callback = callback; }
 
+void Button_t::applyParams(const std::vector<SConstructorArgument>& arguments)
+{
+    for (const SConstructorArgument& arg : arguments)
+    {
+        if (arg.match("text", ARGUMENT_TYPE_STRING)) setText(arg.string_value);
+    }
+}
+
 const char* Button_t::getTypeIDName() const { return "Button"; }
+
+size_t Button_t::getArgumentIDCount() const { return 1; }
+
+const char* Button_t::getArgumentIDName(size_t index) const { return "text"; }
 
 void Button_t::construct()
 {

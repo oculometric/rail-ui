@@ -312,6 +312,9 @@ enum GTextFlag : uint8_t
 ///< @cond
 inline GTextFlag operator|(GTextFlag a, GTextFlag b)
 { return static_cast<GTextFlag>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
+inline GTextFlag operator&(GTextFlag a, GTextFlag b)
+{ return static_cast<GTextFlag>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
+inline GTextFlag operator~(GTextFlag a) { return static_cast<GTextFlag>(~static_cast<uint8_t>(a)); }
 ///< @endcond
 
 /**
@@ -349,7 +352,7 @@ struct GAtlasSimple final
  */
 struct GAtlasGrid final
 {
-    GAtlasSimple texture;                  ///< base atlas descriptor
+    GAtlasSimple texture;                 ///< base atlas descriptor
     IVec2 grid_pitch     = IVec2{ 0, 0 }; ///< offset from the top-left of one element to the next
     IVec2 element_size   = IVec2{ 0, 0 }; ///< size of an element within a gridcell (excluding padding)
     IVec2 element_offset = IVec2{ 0, 0 }; ///< offset of an element within a gridcell
@@ -363,7 +366,7 @@ struct GAtlasGrid final
  */
 struct GAtlasFreeform final
 {
-    GAtlasSimple texture;                        ///< base atlas descriptor
+    GAtlasSimple texture;                       ///< base atlas descriptor
     IVec2 element_padding = IVec2{ 0, 0 };      ///< padding of elements within their rects (total)
     std::vector<std::pair<IVec2, IVec2>> rects; ///< offset and size of each rect in pixels
 };
