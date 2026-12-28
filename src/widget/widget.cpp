@@ -8,16 +8,8 @@ using namespace rail;
 Widget_t::~Widget_t()
 {
     if (!owner.lock()) return;
-    for (auto it = owner.lock()->allocated_widgets.begin(); it != owner.lock()->allocated_widgets.end();
-        ++it)
-    {
-        if (it->expired())
-        {
-            owner.lock()->allocated_widgets.erase(it);
-            return;
-        }
-    }
-    RAIL_NEVER(true, "rail::Widget could not be found in owner's allocated list")
+    RAIL_NEVER(owner.lock()->allocated_widgets.erase(weak_self) == 0,
+        "rail::Widget could not be found in owner's allocated list")
 }
 
 Context Widget_t::getContext() const { return owner.lock(); }

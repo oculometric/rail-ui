@@ -86,7 +86,7 @@ int main()
 
 #if 1
         constexpr size_t buffer_multiplier = 1000;
-        constexpr size_t test_runs         = 100;
+        constexpr size_t test_runs         = 50;
         const size_t screenplay_big_size   = strlen(screenplay_big_base);
         const size_t screenplay_big_lines  = 37;
         char* big_test_buffer              = new char[(screenplay_big_size * buffer_multiplier) + 1];

@@ -509,7 +509,7 @@ void Context_t::makeFocus(Widget w)
 
 void Context_t::createWidgetInner(Widget widget)
 {
-    allocated_widgets.push_back(widget);
+    allocated_widgets.insert(widget);
     widget->finaliseInit(widget, weak_self);
     if (root_widget) widget->setParent(root_widget);
     widget->construct();

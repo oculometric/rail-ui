@@ -119,7 +119,6 @@ template<typename T> inline void ScreenplayLoader_t::registerWidgetType()
     constructors[constructor.name_hash] = constructor;
 
     archetype->removeFromHierarchy();
-    archetype.reset();
 }
 
 } // namespace rail

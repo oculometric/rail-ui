@@ -242,15 +242,14 @@ void GPrimitive_t::setParamsChangedFlag()
 
 void GPrimitive_t::setQuadCountChangedFlag()
 {
-    modifications = static_cast<GDirtyState>(
-        modifications | DIRTY_STATE_COUNT_CHANGED | DIRTY_STATE_MODIFIED);
+    modifications =
+        static_cast<GDirtyState>(modifications | DIRTY_STATE_COUNT_CHANGED | DIRTY_STATE_MODIFIED);
 }
 
 void GPrimitive_t::setOrderChangedFlag()
 {
-    modifications =
-        static_cast<GDirtyState>(modifications | DIRTY_STATE_REORDERED |
-                                          DIRTY_STATE_COUNT_CHANGED | DIRTY_STATE_MODIFIED);
+    modifications = static_cast<GDirtyState>(
+        modifications | DIRTY_STATE_REORDERED | DIRTY_STATE_COUNT_CHANGED | DIRTY_STATE_MODIFIED);
 }
 
 GDirtyState GPrimitive_t::getModificationFlags() const { return modifications; }

@@ -40,6 +40,9 @@ enum CCursor : uint8_t
     CURSOR_DONT_CARE          ///< special enum value used to specify that no specific cursor is desired
 };
 
+inline bool operator<(const std::weak_ptr<Widget_t>& a, const std::weak_ptr<Widget_t>& b)
+{ return *reinterpret_cast<const void* const*>(&a) < *reinterpret_cast<const void* const*>(&b); }
+
 /**
  * @brief manages a complete UI graphical, input, and audio context
  *
@@ -77,7 +80,7 @@ private:
 
     Widget root_widget; ///< top of the UI hierarchy
     uint32_t temp;
-    std::vector<std::weak_ptr<Widget_t>> allocated_widgets; ///< all widgets currently known about by this
+    std::set<std::weak_ptr<Widget_t>> allocated_widgets;    ///< all widgets currently known about by this
                                                             ///< context; widgets remove themselves when
                                                             ///< deallocated
     std::weak_ptr<Widget_t> focused_widget;                 ///< widget currently in active focus, if any
