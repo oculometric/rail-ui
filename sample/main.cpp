@@ -84,9 +84,9 @@ int main()
 
         std::cout << "finished initialisation" << std::endl;
 
-#if 1
-        constexpr size_t buffer_multiplier = 1000;
-        constexpr size_t test_runs         = 50;
+#if 0
+        constexpr size_t buffer_multiplier = 5000;
+        constexpr size_t test_runs         = 5;
         const size_t screenplay_big_size   = strlen(screenplay_big_base);
         const size_t screenplay_big_lines  = 37;
         char* big_test_buffer              = new char[(screenplay_big_size * buffer_multiplier) + 1];

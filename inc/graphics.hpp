@@ -465,15 +465,15 @@ public:
      * including applying the position and size (from parameter 2)
      * @endcode
      */
-    using GeometryGenerator = size_t (*)(GVertex*, const GDrawData&);
+    using Generator = size_t (*)(GVertex*, const GDrawData&);
 
 private:
-    std::weak_ptr<Graphics_t> owner;          ///< graphics context which owns this primitive
-    size_t ordering_index = 0;                ///< used for ordering primitives during draw call generation
-    bool visible          = true;             ///< if false, dummy geometry will be generated instead
-    FVec2 clip_start      = { -1e10, -1e10 }; ///< clipping box top-left
-    FVec2 clip_end        = { 1e10, 1e10 };   ///< clipping box bottom-right
-    GeometryGenerator geometry_generator;     ///< generator function for creating renderable geometry
+    std::weak_ptr<Graphics_t> owner;     ///< graphics context which owns this primitive
+    size_t ordering_index        = 0;    ///< used for ordering primitives during draw call generation
+    bool visible                 = true; ///< if false, dummy geometry will be generated instead
+    FVec2 clip_start             = { -1e10, -1e10 }; ///< clipping box top-left
+    FVec2 clip_end               = { 1e10, 1e10 };   ///< clipping box bottom-right
+    Generator geometry_generator = nullptr; ///< generator function for creating renderable geometry
 
     GDirtyState modifications    = DIRTY_STATE_REORDERED; ///< modification flags
     size_t last_known_quad_count = 0;                     ///< used to track when the quad count changes
@@ -531,13 +531,13 @@ public:
     /**
      * @brief specifies a function which will generate geometry for the primitive
      *
-     * see `GPrimitive_t::GeometryGenerator` documentation for a detailed description of usage and
+     * see `GPrimitive_t::Generator` documentation for a detailed description of usage and
      * behaviour. the generator will only be called when needed, and determining this is handled by the
      * primitive.
      *
      * @param generator lambda or function pointer which will be called to generate geometry
      */
-    void setGenerator(GeometryGenerator generator);
+    void setGenerator(Generator generator);
     /**
      * @brief updates the ordering index of the primitive
      *

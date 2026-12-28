@@ -222,7 +222,7 @@ void GPrimitive_t::setTransform(const FVec2* transform_ptr)
     setParamsChangedFlag();
 }
 
-void GPrimitive_t::setGenerator(GeometryGenerator generator)
+void GPrimitive_t::setGenerator(Generator generator)
 {
     if (geometry_generator == generator) return;
     geometry_generator = generator;
