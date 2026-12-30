@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.27)
 
+# makes sure things end up in a sensible place
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
@@ -7,158 +8,236 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
-# set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
-set(RAIL_GRAPHICS_DEBUG False)
-# set this to True if you want access to the metrics module, set it to False to slim down the build a bit
-set(RAIL_ENABLE_METRICS True)
-# set this to True to disable non-fatal assertions entirely
-set(RAIL_SAFETY_OFF False)
+# each of these controls which modules are compiled and available in the binary, if you're not using a particular module (metrics and screenplay are most likely) you can set its flag to False to slim down the build a bit
+set(RAIL_ENABLE_MODULE_METRICS True)
+set(RAIL_ENABLE_MODULE_GRAPHICS True)
+set(RAIL_ENABLE_MODULE_AUDIO True)
+set(RAIL_ENABLE_MODULE_INPUT True)
+set(RAIL_ENABLE_MODULE_SCREENPLAY True)
+set(RAIL_ENABLE_MODULE_WIDGETS True)
+set(RAIL_ENABLE_DEFAULT_RESOURCES True)
+
 # set this to control the graphics backend in use
 set(RAIL_VULKAN_BACKEND True)
+if(RAIL_VULKAN_BACKEND)
+	find_package(Vulkan REQUIRED)
+endif()
+# set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
+set(RAIL_GRAPHICS_DEBUG False)
+
+# set this to True to disable non-fatal assertions entirely
+set(RAIL_SAFETY_OFF False)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
 
-add_custom_target(rail_shaders ALL
-    COMMENT "Compiling shaders...."
-    COMMAND glslc -fshader-stage=vert -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.vert
-    COMMAND glslc -fshader-stage=frag -O ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o ${CMAKE_CURRENT_SOURCE_DIR}/art/shader.frag
+# compiles Vulkan shaders into SPIR-V bytecode
+add_custom_command(
+	OUTPUT
+		${CMAKE_CURRENT_BINARY_DIR}/shader.vert
+		${CMAKE_CURRENT_BINARY_DIR}/shader.frag
+
+	COMMENT "Compiling Vulkan shaders...."
+
+	DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl
+	DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl
+
+	COMMAND glslc -fshader-stage=vert -O
+		${CMAKE_CURRENT_SOURCE_DIR}/art/shader_vertex.glsl -o
+		${CMAKE_CURRENT_BINARY_DIR}/shader.vert
+	COMMAND glslc -fshader-stage=frag -O
+		${CMAKE_CURRENT_SOURCE_DIR}/art/shader_fragment.glsl -o
+		${CMAKE_CURRENT_BINARY_DIR}/shader.frag
 )
 
-add_custom_target(rail_embedded ALL
-    COMMENT "Generating embedded resources...."
-    DEPENDS rail_shaders
-    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/art python3 reexport.py
+# creates a file 'atlas95.generated.cpp' with binary data of default assets
+add_custom_command(
+	OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/atlas95.generated.cpp
+
+	COMMENT "Generating embedded assets...."
+
+	COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/art python3
+		reexport.py -f ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/atlas95.generated.cpp
+		-a ${CMAKE_CURRENT_SOURCE_DIR}/art/atlas95_font.png atlas95_font -g
+		${CMAKE_CURRENT_SOURCE_DIR}/art/atlas95_slices.png atlas95_slices -a
+		"${CMAKE_CURRENT_SOURCE_DIR}/art/pixel serif 2.png" pserif2_font -i
+		"${CMAKE_CURRENT_SOURCE_DIR}/art/blend.png" blend
 )
 
-if(RAIL_VULKAN_BACKEND)
-    find_package(Vulkan REQUIRED)
-endif()
+# creates a file 'shader.generated.cpp' with binary data of compiled Vulkan shaders
+add_custom_command(
+	OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/shader.generated.cpp
+	COMMENT "Generating embedded shaders...."
+
+	DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/shader.vert
+	DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/shader.frag
+
+	COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/art python3
+		reexport.py -fv ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/shader.generated.cpp
+		-r ${CMAKE_CURRENT_BINARY_DIR}/shader.vert vertex_shader_blob -r
+		${CMAKE_CURRENT_BINARY_DIR}/shader.frag fragment_shader_blob
+)
 
 # find source files
-file(GLOB SRC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp)
-if(NOT RAIL_VULKAN_BACKEND)
-    string(APPEND SRC_FILES ";${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c")
+file(GLOB SRC_FILES
+	${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp
+)
+if(RAIL_VULKAN_BACKEND)
+	string(APPEND
+		SRC_FILES
+		";${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/shader.generated.cpp"
+	)
+else()
+	string(APPEND SRC_FILES ";${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c")
 endif()
+string(APPEND
+	SRC_FILES
+	";${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/atlas95.generated.cpp"
+)
 
 # export source files as a shared object library
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 add_library(rail SHARED ${SRC_FILES})
 
-add_dependencies(rail rail_embedded)
-
-# import libraries (glfw and pthread)
+# import libraries and headers
 # TODO: move glfw outside the project (as a dependency) so we're not pulling the glfw lib along with us all the time
+target_include_directories(rail
+	PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/inc
+		${CMAKE_CURRENT_SOURCE_DIR}/lib
+)
 if(WIN32)
-    target_link_libraries(rail PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/GLFW/lib-vc2019/glfw3.lib)
-    if(RAIL_VULKAN_BACKEND)
-        target_link_libraries(rail PRIVATE Vulkan::Vulkan)
-    endif()
+	target_link_libraries(rail
+		PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/GLFW/lib-vc2019/glfw3.lib
+	)
+	if(RAIL_VULKAN_BACKEND)
+		target_link_libraries(rail PRIVATE Vulkan::Vulkan)
+		target_include_directories(rail PRIVATE ${Vulkan_INCLUDE_DIRS})
+	endif()
 else()
-    target_link_libraries(rail PRIVATE glfw pthread)
-    if(RAIL_VULKAN_BACKEND)
-        target_link_libraries(rail PRIVATE Vulkan::Vulkan)
-    endif()
-endif()
-
-# add header dirs (ours and the library dir)
-target_include_directories(rail PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/inc)
-target_include_directories(rail PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib)
-if(RAIL_VULKAN_BACKEND)
-    target_include_directories(rail PRIVATE ${Vulkan_INCLUDE_DIRS})
+	target_link_libraries(rail PRIVATE glfw pthread)
+	if(RAIL_VULKAN_BACKEND)
+		target_link_libraries(rail PRIVATE Vulkan::Vulkan)
+		target_include_directories(rail PRIVATE ${Vulkan_INCLUDE_DIRS})
+	endif()
 endif()
 
 # we are using C++20
 # TODO: do we need to? we could get by with C++11 for better compat
-set_property(GLOBAL PROPERTY LINKER_LANGUAGE CXX)
+set_property(TARGET rail PROPERTY LINKER_LANGUAGE CXX)
 set_property(TARGET rail PROPERTY CXX_STANDARD 20)
 
 # add compile options (debug symbols on, all warnings on)
 if(WIN32)
-    target_compile_options(rail PRIVATE "/Zi")
-    target_link_options(rail PRIVATE "/DEBUG")
-    target_compile_options(rail PRIVATE
-        "/Wall"
-        "/wd4100"
-        "/wd5045"
-        "/wd4514"
-        "/wd4820"
-        "/wd4946"
-        "/wd4582"
-        "/wd4625"
-        "/wd5026"
-        "/wd4626"
-        "/wd5027"
-        "/wd4464"
-        "/wd4189"
-        "/wd4868"
-    )
+	target_compile_options(rail
+		PRIVATE
+			"/Zi"
+			"/Wall"
+			"/wd4100"
+			"/wd5045"
+			"/wd4514"
+			"/wd4820"
+			"/wd4946"
+			"/wd4582"
+			"/wd4625"
+			"/wd5026"
+			"/wd4626"
+			"/wd5027"
+			"/wd4464"
+			"/wd4189"
+			"/wd4868"
+	)
+	target_link_options(rail PRIVATE "/DEBUG")
 else()
-    target_compile_options(rail PRIVATE "-g")
-    target_link_options(rail PRIVATE "-g")
-    target_compile_options(rail PRIVATE
-        "-Wall"
-        "-Wextra"
-        "-Weverything"
-        "-Wno-c++98-compat"
-        "-Wno-c++98-c++11-compat-binary-literal"
-        "-Wno-c++98-compat-pedantic"
-        "-Wno-padded"
-        "-Wno-unused-parameter"
-        "-Wno-covered-switch-default"
-        "-Wno-unsafe-buffer-usage"
-        "-Wno-undef"
-    )
-
-    # add wanring suppression for libraries
-    target_compile_options(rail PRIVATE "--warning-suppression-mappings=${CMAKE_SOURCE_DIR}/suppression_mappings.txt")
+	target_compile_options(rail
+		PRIVATE
+			"-g"
+			"-Wall"
+			"-Wextra"
+			"-Weverything"
+			"-Wno-c++98-compat"
+			"-Wno-c++98-c++11-compat-binary-literal"
+			"-Wno-c++98-compat-pedantic"
+			"-Wno-padded"
+			"-Wno-unused-parameter"
+			"-Wno-covered-switch-default"
+			"-Wno-unsafe-buffer-usage"
+			"-Wno-undef"
+			"--warning-suppression-mappings=${CMAKE_SOURCE_DIR}/suppression_mappings.txt"
+	)
+	target_link_options(rail PRIVATE "-g")
 endif()
 
-# add a compile define if we're in graphics debugging mode
-if(RAIL_GRAPHICS_DEBUG)
-    target_compile_definitions(rail PRIVATE RAIL_GRAPHICS_DEBUG=1)
-else()
-    target_compile_definitions(rail PRIVATE RAIL_GRAPHICS_DEBUG=0)
-endif()
-if(RAIL_ENABLE_METRICS)
-    target_compile_definitions(rail PRIVATE RAIL_ENABLE_METRICS=1)
-else()
-    target_compile_definitions(rail PRIVATE RAIL_ENABLE_METRICS=0)
-endif()
-if(RAIL_SAFETY_OFF)
-    target_compile_definitions(rail PRIVATE RAIL_SAFETY_OFF=1)
-else()
-    target_compile_definitions(rail PRIVATE RAIL_SAFETY_OFF=0)
-endif()
-if(RAIL_VULKAN_BACKEND)
-    target_compile_definitions(rail PRIVATE RAIL_VULKAN_BACKEND=1)
-else()
-    target_compile_definitions(rail PRIVATE RAIL_VULKAN_BACKEND=0)
-endif()
+# add a compile defines
+target_compile_definitions(rail
+	PRIVATE
+		RAIL_VULKAN_BACKEND=$<BOOL:${RAIL_VULKAN_BACKEND}>
+		RAIL_GRAPHICS_DEBUG=$<BOOL:${RAIL_GRAPHICS_DEBUG}>
+		RAIL_SAFETY_OFF=$<BOOL:${RAIL_SAFETY_OFF}>
+		RAIL_ENABLE_METRICS=$<BOOL:${RAIL_ENABLE_MODULE_METRICS}>
+		RAIL_ENABLE_GRAPHICS=$<BOOL:${RAIL_ENABLE_MODULE_GRAPHICS}>
+		RAIL_ENABLE_AUDIO=$<BOOL:${RAIL_ENABLE_MODULE_AUDIO}>
+		RAIL_ENABLE_INPUT=$<BOOL:${RAIL_ENABLE_MODULE_INPUT}>
+		RAIL_ENABLE_SCREENPLAY=$<BOOL:${RAIL_ENABLE_MODULE_SCREENPLAY}>
+		RAIL_ENABLE_WIDGETS=$<BOOL:${RAIL_ENABLE_MODULE_WIDGETS}>
+		RAIL_ENABLE_DEFAULT_RESOURCES=$<BOOL:${RAIL_ENABLE_DEFAULT_RESOURCES}>
+)
 
 # name of our prebuilt target depends on the platform
 if(WIN32)
-    set(PLATFORM Windows)
+	set(PLATFORM Windows)
 else()
-    set(PLATFORM Linux)
+	set(PLATFORM Linux)
 endif()
 set(TAR_OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/export/rail_prebuilt_${PLATFORM}.zip)
 
 # add an extra target for exporting the library to a zip file (a release generator essentially)
 add_custom_target(rail_export
-    DEPENDS rail
-    COMMENT Exporting....
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_SOURCE_DIR}/export
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/staging
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/inc/ ${CMAKE_CURRENT_BINARY_DIR}/staging
-    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:rail> ${CMAKE_CURRENT_BINARY_DIR}/staging
-    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_BINARY_DIR}/staging ${CMAKE_COMMAND} -E tar cfv ${TAR_OUTPUT} --format=zip .
+	COMMENT "Generating build package..."
+
+	DEPENDS rail
+
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/staging
+	COMMAND
+		${CMAKE_COMMAND}
+		-E
+		copy_directory
+		${CMAKE_CURRENT_SOURCE_DIR}/inc/
+		${CMAKE_CURRENT_BINARY_DIR}/staging
+		# TODO: insert defines into the rail_fwd.h file
+	COMMAND
+		${CMAKE_COMMAND}
+		-E
+		copy
+		$<TARGET_FILE:rail>
+		${CMAKE_CURRENT_BINARY_DIR}/staging
+
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_SOURCE_DIR}/export
+	COMMAND
+		${CMAKE_COMMAND}
+		-E
+		chdir
+		${CMAKE_CURRENT_BINARY_DIR}/staging
+		${CMAKE_COMMAND}
+		-E
+		tar
+		cf
+		${CMAKE_CURRENT_SOURCE_DIR}/export/rail_build_$<PLATFORM_ID>_$<CONFIG>_${CMAKE_HOST_SYSTEM_PROCESSOR}.zip
+		--format=zip
+		.
+
+	COMMAND ${CMAKE_COMMAND} -E rm -r ${CMAKE_CURRENT_BINARY_DIR}/staging
 )
 
 add_custom_target(rail_documentation
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT Generating docs....
-    COMMAND doxygen
+	COMMENT "Generating docs...."
+
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_SOURCE_DIR}/export
+	COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR} doxygen
+	COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/.doc
+		${CMAKE_COMMAND} -E tar cfv
+		${CMAKE_CURRENT_SOURCE_DIR}/export/rail_documentation.zip --format=zip html
 )
 
 # ========================== SAMPLE PROJECT TARGET ================================================================

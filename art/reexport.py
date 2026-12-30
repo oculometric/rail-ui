@@ -1,9 +1,10 @@
 from PIL import Image
 import numpy as np
 import math
+import sys
 
 def exportImage(name, data_name):
-    print("adding " + name)
+    print("    adding " + name)
     img = Image.open(name)
     a = np.array(img)
 
@@ -25,7 +26,7 @@ def exportImage(name, data_name):
     return result
 
 def compressImageAlphaBitstream(name, data_name):
-    print("adding " + name)
+    print("    adding " + name)
     img = Image.open(name)
     a = np.array(img)
 
@@ -57,7 +58,7 @@ def compressImageAlphaBitstream(name, data_name):
     return result
 
 def compressImageGreyscaleAlphaRLE(name, data_name):
-    print("adding " + name)
+    print("    adding " + name)
     img = Image.open(name)
     a = np.array(img)
 
@@ -131,7 +132,7 @@ def compressImageGreyscaleAlphaRLE(name, data_name):
 
 # written while very intoxigated
 def writeRawByteData(name, data_name):
-    print("adding " + name)
+    print("    adding " + name)
     file_temp = open(name, "rb")
     file_numbers = []
 
@@ -158,26 +159,112 @@ def writeRawByteData(name, data_name):
 
     return result
 
-final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rail;\n\n"
+# 0 - doing nothing (nothing open)
+# 1 - waiting for output file name
+# 2 - file is open and ready for input
+# 3 - waiting for input file name
+# 4 - waiting for data name
+current_state = 0
+next_import_name = ""
+current_file = 0
+next_import_type = ""
+working_text = ""
+vulkan_only = False
+for arg in sys.argv[1:]:
+    if (arg == "-f"):
+        # terminate current file, start new file
+        if (current_state == 2):
+            if (vulkan_only):
+                working_text += "#endif\n"
+            current_file.write(working_text)
+            current_file.close()
+            working_text = ""
+            vulkan_only = False
+        elif (current_state == 0):
+            current_state = 1
+        else:
+            print("invalid arguments!")
+            exit(-1)
+    elif (arg == "-fv"):
+            # terminate current file, start new file
+            if (current_state == 2):
+                if (vulkan_only):
+                    working_text += "#endif\n"
+                current_file.write(working_text)
+                current_file.close()
+                working_text = ""
+                vulkan_only = True
+            elif (current_state == 0):
+                current_state = 1
+            else:
+                print("invalid arguments!")
+                exit(-1)
+    elif (arg == "-r"):
+        # set next-import to be raw
+        if (current_state == 2):
+            current_state = 3
+            next_import_type = "r"
+        else:
+            print("invalid arguments!")
+            exit(-1)
+    elif (arg == "-a"):
+        # set next-import to be alpha bitstream
+        if (current_state == 2):
+            current_state = 3
+            next_import_type = "a"
+        else:
+            print("invalid arguments!")
+            exit(-1)
+    elif (arg == "-g"):
+        # set next-import to be greyscale alpha rle
+        if (current_state == 2):
+            current_state = 3
+            next_import_type = "g"
+        else:
+            print("invalid arguments!")
+            exit(-1)
+    elif (arg == "-i"):
+        # set next-import to be image
+        if (current_state == 2):
+            current_state = 3
+            next_import_type = "i"
+        else:
+            print("invalid arguments!")
+            exit(-1)
+    else:
+        # depending on state, this is either the output file name, input file name, or the data name
+        if (current_state == 1):
+            current_file = open(arg, "w")
+            working_text = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rail;\n\n"
+            if (vulkan_only):
+                working_text += "#if RAIL_VULKAN_BACKEND\n\n"
+            current_state = 2
+        elif (current_state == 3):
+            next_import_name = arg
+            current_state = 4
+        elif (current_state == 4):
+            if (next_import_type == "r"):
+                working_text += writeRawByteData(next_import_name, arg)
+                working_text += "\n"
+            elif (next_import_type == "a"):
+                working_text += compressImageAlphaBitstream(next_import_name, arg)
+                working_text += "\n"
+            elif (next_import_type == "g"):
+                working_text += compressImageGreyscaleAlphaRLE(next_import_name, arg)
+                working_text += "\n"
+            elif (next_import_type == "i"):
+                working_text += exportImage(next_import_name, arg)
+                working_text += "\n"
+            current_state = 2
+        else:
+            print("invalid arguments!")
+            exit(-1)
 
-final += compressImageAlphaBitstream("atlas95_font.png", "atlas95_font")
-final += "\n"
-final += compressImageGreyscaleAlphaRLE("atlas95_slices.png", "atlas95_slices")
-final += "\n"
-final += compressImageAlphaBitstream("pixel serif 2.png", "pserif2_font")
-final += "\n"
-final += exportImage("blend.png", "blend")
-
-f = open("../src/graphics/atlas95.generated.cpp", "w")
-f.write(final)
-f.close()
-
-final = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rail;\n\n#if RAIL_VULKAN_BACKEND\n\n"
-final += writeRawByteData("shader.vert", "vertex_shader_blob")
-final += "\n"
-final += writeRawByteData("shader.frag", "fragment_shader_blob")
-final += "\n#endif\n"
-
-f = open("../src/graphics/shader.generated.cpp", "w")
-f.write(final)
-f.close()
+if (current_state == 2):
+    if (vulkan_only):
+        working_text += "#endif\n"
+    current_file.write(working_text)
+    current_file.close()
+else:
+    print("invalid arguments!")
+    exit(-1)
