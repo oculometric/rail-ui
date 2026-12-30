@@ -92,10 +92,16 @@ GTexture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; 
 
 GAtlasGrid Graphics_t::getDefaultFontAtlas() const
 {
+    // return {
+    //     { default_font_atlas,  0 },
+    //     {                 10, 18 },
+    //     {                  8, 16 },
+    //     {                  1,  1 }
+    // };
     return {
         { default_font_atlas,  0 },
-        {                 10, 18 },
-        {                  8, 16 },
+        {                 14, 18 },
+        {                 12, 16 },
         {                  1,  1 }
     };
 }
@@ -106,8 +112,8 @@ GTexture Graphics_t::getBlendTexture() const { return blend_texture; }
 
 void Graphics_t::render()
 {
-    const IVec2 window_size = owner.lock()->getSize();
-    const bool transparent  = owner.lock()->hasTransparentFramebuffer();
+    IVec2 window_size      = owner.lock()->getSize();
+    const bool transparent = owner.lock()->hasTransparentFramebuffer();
 
 #if RAIL_VULKAN_BACKEND
 #else
@@ -316,7 +322,7 @@ void Graphics_t::render()
         // resize swapchain
         destroySwapchain();
         createSwapchainAndDependentResources();
-        return;
+        window_size = current_swapchain_size;
     }
 
     // acquire frame
@@ -338,15 +344,24 @@ void Graphics_t::render()
         (getDevice(), 1,
             reinterpret_cast<VkFence*>(&vk_in_flight_fences[frame_index % vk_in_flight_fences.size()])))
 
-    if (vkAcquireNextImageKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), UINT64_MAX,
-            static_cast<VkSemaphore>(vk_available_semaphores[frame_index % vk_in_flight_fences.size()]),
-            VK_NULL_HANDLE, &image_index) == VK_ERROR_OUT_OF_DATE_KHR)
-    {
-        destroySwapchain();
-        createSwapchainAndDependentResources();
+    VkResult acquire_result =
         vkAcquireNextImageKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), UINT64_MAX,
             static_cast<VkSemaphore>(vk_available_semaphores[frame_index % vk_in_flight_fences.size()]),
             VK_NULL_HANDLE, &image_index);
+    // abomination
+    while (acquire_result == VK_ERROR_OUT_OF_DATE_KHR)
+    {
+        destroySwapchain();
+        createSwapchainAndDependentResources();
+        ++frame_index;
+        CHECK_RESULT(vkResetFences,
+            (getDevice(), 1,
+                reinterpret_cast<VkFence*>(&vk_in_flight_fences[frame_index % vk_in_flight_fences.size()])))
+        acquire_result =
+            vkAcquireNextImageKHR(getDevice(), static_cast<VkSwapchainKHR>(vk_swapchain), UINT64_MAX,
+                static_cast<VkSemaphore>(vk_available_semaphores[frame_index % vk_in_flight_fences.size()]),
+                VK_NULL_HANDLE, &image_index);
+        window_size = current_swapchain_size;
     }
 
     // begin command buffer
@@ -678,9 +693,12 @@ Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
         delete[] temp_buffer;
 
         g->default_font_atlas = g->createTexture();
-        temp_buffer           = new uint8_t[atlas95_font_unpacked_size];
-        alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
-        g->default_font_atlas->upload(temp_buffer, 320, 144, 1);
+        // temp_buffer           = new uint8_t[atlas95_font_unpacked_size];
+        // alphaBitstreamDecompress(atlas95_font_bitstream, atlas95_font_bitstream_length, temp_buffer);
+        // g->default_font_atlas->upload(temp_buffer, 320, 144, 1);
+        temp_buffer = new uint8_t[pserif2_font_unpacked_size];
+        alphaBitstreamDecompress(pserif2_font_bitstream, pserif2_font_bitstream_length, temp_buffer);
+        g->default_font_atlas->upload(temp_buffer, 448, 144, 1);
         g->default_font_atlas->setBlending(false);
         delete[] temp_buffer;
 
@@ -1014,6 +1032,7 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 #if RAIL_VULKAN_BACKEND
 void Graphics_t::createSwapchainAndDependentResources()
 {
+    owner.lock()->runCallbacks();
     current_swapchain_size = owner.lock()->getSize();
     // create swapchain
     VkSwapchainCreateInfoKHR create_info{};
@@ -1062,6 +1081,8 @@ void Graphics_t::createSwapchainAndDependentResources()
             rail::max(rail::min(create_info.imageExtent.height, capabilities.maxImageExtent.height),
                 capabilities.minImageExtent.height);
     }
+    current_swapchain_size = { static_cast<int>(create_info.imageExtent.width),
+        static_cast<int>(create_info.imageExtent.height) };
     CHECK_RESULT(vkCreateSwapchainKHR,
         (getDevice(), &create_info, nullptr, reinterpret_cast<VkSwapchainKHR*>(&vk_swapchain)))
     uint32_t image_count = 0;

@@ -157,7 +157,7 @@
 - [x] runnable on RPI (under XFCE, LXDE)
 - [x] global createcontext function
 - [x] ability to delete widgets (remove them from the heirarchy entirely)
-- [ ] window resize callback for more robust behaviour
+- [x] window resize callback for more robust behaviour
 - [ ] layoutscript mark 2!
     - [x] binary parsing
     - [ ] add table of type name hashes at the top of the binary so we can go back and forth between binary/text freely
@@ -174,7 +174,7 @@
     - [ ] platform cross-compilation support
 - [ ] build system setup + config script
 - [ ] README.md
-- [ ] why is resizing super laggy on linux?
+- [x] why is resizing super laggy on linux?
 
 - [ ] ui widgets
     - [x] label

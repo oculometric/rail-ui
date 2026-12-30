@@ -106,7 +106,7 @@ void Input_t::update(FVec2 mouse_position)
         bool consume = false;
         for (const auto& shortcut : allocated_shortcuts)
         {
-            RAIL_CHECK(shortcut.expired(),
+            RAIL_NEVER(shortcut.expired(),
                 "rail::IShortcut is invalid at check time, this should never happen")
             if (shortcut.lock()->check(*it))
             {

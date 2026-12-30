@@ -63,6 +63,7 @@ private:
     bool window_should_close         = false;          ///< if `true` the user or application wants to exit
     bool window_is_minimised         = false;          ///< if `true` the window is not visible onscreen
     bool is_modal                    = false;          ///< this context is modal and keeps its parent open
+    bool is_resizable                = true;
 
     float refresh_rate_limit = 0.0f;                                ///< minimum frame time to target
     std::chrono::high_resolution_clock::time_point last_frame_time; ///< time at the end of the last frame
@@ -183,6 +184,7 @@ public:
      * @returns size of the framebuffer in pixels
      */
     IVec2 getSize() const;
+    void runCallbacks();
     /**
      * @brief checks if the window is actually visible onscreen currently
      *

@@ -159,7 +159,7 @@ int main()
             });
 
         rail::IShortcut s2 = c->getInput()->createShortcut();
-        s->configure('d', rail::MODIFIER_ALT,
+        s2->configure('d', rail::MODIFIER_ALT,
             [&]() { c->getGraphics()->setShowComplexityView(complexity_view = !complexity_view); });
 
         rail::IShortcut s3 = c->getInput()->createShortcut();

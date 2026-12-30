@@ -164,6 +164,8 @@ final += compressImageAlphaBitstream("atlas95_font.png", "atlas95_font")
 final += "\n"
 final += compressImageGreyscaleAlphaRLE("atlas95_slices.png", "atlas95_slices")
 final += "\n"
+final += compressImageAlphaBitstream("pixel serif 2.png", "pserif2_font")
+final += "\n"
 final += exportImage("blend.png", "blend")
 
 f = open("../src/graphics/atlas95.generated.cpp", "w")

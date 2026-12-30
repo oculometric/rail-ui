@@ -1,7 +1,7 @@
 #pragma once
 
-#include <stdint.h>
 #include <stddef.h>
+#include <stdint.h>
 
 namespace rail
 {
@@ -27,5 +27,9 @@ extern const uint32_t atlas95_slices_bitstream[];
 
 extern const size_t blend_size;
 extern const uint32_t blend_data[];
+
+extern const size_t pserif2_font_bitstream_length;
+extern const size_t pserif2_font_unpacked_size;
+extern const uint32_t pserif2_font_bitstream[];
 
 } // namespace rail

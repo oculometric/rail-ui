@@ -19,6 +19,7 @@
         const char* _temp = nullptr;                                         \
         while (glfwGetError(&_temp) != GLFW_NO_ERROR) printf("%s\n", _temp); \
     }
+#include <thread>
 
 using namespace rail;
 
@@ -88,7 +89,11 @@ void Context_t::setSize(IVec2 new_size) { glfwSetWindowSize(window, new_size.x, 
 
 void Context_t::setBorderless(bool borderless) { glfwSetWindowAttrib(window, GLFW_DECORATED, !borderless); }
 
-void Context_t::setResizable(bool resizable) { glfwSetWindowAttrib(window, GLFW_RESIZABLE, resizable); }
+void Context_t::setResizable(bool resizable)
+{
+    glfwSetWindowAttrib(window, GLFW_RESIZABLE, resizable);
+    is_resizable = resizable;
+}
 
 void Context_t::setAspectRatioLock(int width, int height)
 { glfwSetWindowAspectRatio(window, width, height); }
@@ -166,6 +171,8 @@ void Context_t::initWindow()
         glfwSetCharCallback(window, charFunction);
         glfwSetMouseButtonCallback(window, mouseFunction);
         glfwSetScrollCallback(window, scrollFunction);
+        glfwSetFramebufferSizeCallback(window,
+            [](GLFWwindow* w, int width, int height) { windows[w]->window_size = { width, height }; });
 
         // insert into the window map for input redirection
         windows[window] = this;
@@ -413,12 +420,15 @@ void Context_t::doAudio()
     metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, true);
 }
 
+void Context_t::runCallbacks() { glfwPollEvents(); }
+
 void Context_t::doGraphics()
 {
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, false);
 
 #if !RAIL_VULKAN_BACKEND
     glfwMakeContextCurrent(window);
+#else
 #endif
     graphics_module->render();
 
