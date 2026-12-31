@@ -9,27 +9,43 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_DIRECTORY}")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_DIRECTORY}")
 
 # each of these controls which modules are compiled and available in the binary, if you're not using a particular module (metrics and screenplay are most likely) you can set its flag to False to slim down the build a bit
-set(RAIL_ENABLE_MODULE_METRICS True)
-set(RAIL_ENABLE_MODULE_GRAPHICS True)
-set(RAIL_ENABLE_MODULE_AUDIO True)
-set(RAIL_ENABLE_MODULE_INPUT True)
-set(RAIL_ENABLE_MODULE_SCREENPLAY True)
-set(RAIL_ENABLE_MODULE_WIDGETS True)
-set(RAIL_ENABLE_DEFAULT_RESOURCES True)
+option(RAIL_ENABLE_MODULE_METRICS
+	"Include the metrics module in the build"
+	True
+)
+option(RAIL_ENABLE_MODULE_GRAPHICS
+	"Include the graphics module in the build"
+	True
+)
+option(RAIL_ENABLE_MODULE_AUDIO "Include the audio module in the build" True)
+option(RAIL_ENABLE_MODULE_INPUT "Include the input module in the build" True)
+option(RAIL_ENABLE_MODULE_SCREENPLAY
+	"Include the Screenplay parsing module in the build"
+	True
+)
+option(RAIL_ENABLE_MODULE_WIDGETS
+	"Include the default widget module in the build"
+	True
+)
+option(RAIL_ENABLE_DEFAULT_RESOURCES
+	"Include embedded default resources in the build"
+	True
+)
 
 # set this to control the graphics backend in use
-set(RAIL_VULKAN_BACKEND True)
-if(RAIL_VULKAN_BACKEND)
-	find_package(Vulkan REQUIRED)
-endif()
+option(RAIL_VULKAN_BACKEND "Use Vulkan for the rendering backend instead of OpenGL" True)
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
-set(RAIL_GRAPHICS_DEBUG False)
+option(RAIL_GRAPHICS_DEBUG "Enable graphics debugging mode" False)
 
 # set this to True to disable non-fatal assertions entirely
-set(RAIL_SAFETY_OFF False)
+option(RAIL_SAFETY_OFF "Disable non-fatal error checking" False)
 
 # ========================== MAIN LIBRARY TARGET ==================================================================
 project(real-gui-kit)
+
+if(RAIL_VULKAN_BACKEND)
+	find_package(Vulkan REQUIRED)
+endif()
 
 # compiles Vulkan shaders into SPIR-V bytecode
 add_custom_command(
@@ -124,7 +140,6 @@ else()
 endif()
 
 # we are using C++20
-# TODO: do we need to? we could get by with C++11 for better compat
 set_property(TARGET rail PROPERTY LINKER_LANGUAGE CXX)
 set_property(TARGET rail PROPERTY CXX_STANDARD 20)
 
@@ -183,14 +198,6 @@ target_compile_definitions(rail
 		RAIL_ENABLE_WIDGETS=$<BOOL:${RAIL_ENABLE_MODULE_WIDGETS}>
 		RAIL_ENABLE_DEFAULT_RESOURCES=$<BOOL:${RAIL_ENABLE_DEFAULT_RESOURCES}>
 )
-
-# name of our prebuilt target depends on the platform
-if(WIN32)
-	set(PLATFORM Windows)
-else()
-	set(PLATFORM Linux)
-endif()
-set(TAR_OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/export/rail_prebuilt_${PLATFORM}.zip)
 
 # add an extra target for exporting the library to a zip file (a release generator essentially)
 add_custom_target(rail_export

@@ -172,7 +172,7 @@
     - [ ] all modules should have a disable flag (apart from context)
     - [ ] no GLFW/raw input/output mode
     - [ ] platform cross-compilation support
-    - [ ] ability to specify rail configs through configure
+    - [x] ability to specify rail configs through configure
     - [ ] script to auto-build and package in several configs
     - [ ] export script inserts #defines into the rail_fwd header
 - [ ] build system setup + config script
