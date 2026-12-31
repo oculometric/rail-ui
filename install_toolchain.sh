@@ -11,18 +11,25 @@
 echo -n "selecting package manager... "
 declare -A osInfo;
 osInfo[/etc/redhat-release]=yum
-osInfo[/etc/arch-release]=pacman
-osInfo[/etc/gentoo-release]=emerge
-osInfo[/etc/SuSE-release]=zypp
 osInfo[/etc/debian_version]=apt-get
-osInfo[/etc/alpine-release]=apk
 
+package_man=""
 for f in ${!osInfo[@]}
 do
-    if [[ -f $f ]];then
-        echo "chose ${osInfo[$f]}"
+    if [[ -f $f ]]; then
+        package_man=${osInfo[$f]}
+        break
     fi
 done
+if [ $package_man == "" ]; then
+    echo "nothing!"
+    echo "sorry, i couldn't find a package manager i know how to work with. :("
+    echo "you will need to install the required packages manually."
+    exit 1
+fi
+echo "chose $package_man."
+
+required_packages=""
 
 echo -n "checking for CMake... "
 if command -v cmake >/dev/null 2>&1; then
@@ -32,8 +39,7 @@ else
     echo "-> you must install CMake in order to build this project, do you want me to do that for you? [Y/N]"
     read resp
     if [ $resp == "Y" ] || [ $resp == "y" ]; then
-        echo "bam"
-        # TODO: install cmake using whatever package manager is endemic
+        required_packages="$required_packages ""cmake"
     else
         echo "okay, stopping."
         exit 1
@@ -45,15 +51,29 @@ if command -v clang++ >/dev/null 2>&1; then
     echo "found it."
 else
     echo "not found."
-    # TODO: install clang++ using whatever package manager is endemic
+    echo "-> you must install clang++ in order to build this project, do you want me to do that for you? [Y/N]"
+    read resp
+    if [ $resp == "Y" ] || [ $resp == "y" ]; then
+        required_packages="$required_packages ""clang++-21"
+    else
+        echo "okay, stopping."
+        exit 1
+    fi
 fi
 
-echo -n "checking for ninja... "
+echo -n "checking for Ninja... "
 if command -v ninja >/dev/null 2>&1; then
     echo "  found it."
 else
     echo "  not found."
-    # TODO: install ninja using whatever package manager is endemic
+    echo "-> you must install Ninja in order to build this project, do you want me to do that for you? [Y/N]"
+    read resp
+    if [ $resp == "Y" ] || [ $resp == "y" ]; then
+        required_packages="$required_packages ""ninja-build"
+    else
+        echo "okay, stopping."
+        exit 1
+    fi
 fi
 
 echo -n "checking for python3... "
@@ -65,6 +85,13 @@ else
 fi
 
 # TODO: check for and install python3 packages (pip, pil, numpy)
+
+if [ $required_packages == "" ]; then
+    echo "looks like you have all the required dependencies."
+else
+    echo "-> okay, these packages need to be installed: ${required_packages}"
+    sudo ${package_man} install ${required_packages}
+fi
 
 # TODO: check for glfw
 # TODO: check for vulkan
