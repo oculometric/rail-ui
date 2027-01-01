@@ -6,6 +6,8 @@
 
 using namespace rail;
 
+#if RAIL_ENABLE_WIDGETS
+
 ///< @cond
 
 void Button_t::setText(const std::string& str)
@@ -144,3 +146,5 @@ CCursor Button_t::getDesiredCursor() { return CURSOR_HAND; }
 bool Button_t::isFocusable() { return true; }
 
 ///< @endcond
+
+#endif

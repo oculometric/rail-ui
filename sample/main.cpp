@@ -66,7 +66,9 @@ Button [<5,5>, <5, 5>] daButtonYeah(text:"this is some text mhm yeah!")
 // comments!!!
 )";
 
+#if RAIL_ENABLE_WIDGETS
 rail::Button b0;
+#endif
 
 int main()
 {
@@ -135,6 +137,7 @@ int main()
         // TODO: report memory usage at all stages
 #endif
 
+#if RAIL_ENABLE_SCREENPLAY
         if (loader->loadTreeFromTextFile("../sample/sample.sp") == nullptr)
         {
             std::cout << "shit, must have been a parsing error!" << std::endl;
@@ -143,6 +146,7 @@ int main()
         b0                 = c->findWidget<rail::Button>("b0");
         rail::Widget panel = c->findWidget<rail::Widget>("panel");
         rail::Button b3    = c->findWidget<rail::Button>("b3");
+#endif
 
         // rail::GTexture bunny = c->getGraphics()->createTexture();
         // bunny->upload(icon_data, 128, 128);
@@ -150,6 +154,7 @@ int main()
         bool complexity_view = false;
         bool pixel_perfect   = false;
 
+#if RAIL_ENABLE_INPUT
         rail::IShortcut s = c->getInput()->createShortcut();
         s->configure('Q', rail::MODIFIER_CTRL | rail::MODIFIER_SHIFT,
             [&]()
@@ -165,12 +170,14 @@ int main()
         rail::IShortcut s3 = c->getInput()->createShortcut();
         s3->configure('P', rail::MODIFIER_ALT,
             [&]() { c->getGraphics()->setEnablePixelPerfect(pixel_perfect = !pixel_perfect); });
+#endif
 
         // b0                 = c->createWidget<rail::Button>();
         // b0->getTransform() = rail::Transform::make(rail::pixels(0, 0),
         //     { rail::percent(50.0f), rail::pixels(100) }, rail::ANCHOR_TOP_CENTER,
         //     rail::ANCHOR_TOP_CENTER);
         // b0->setText("add a new button");
+#if RAIL_ENABLE_WIDGETS
         b0->setCallback(
             []()
             {
@@ -185,6 +192,7 @@ int main()
                 b_temp->getTransform().setPosition(pixels(offset));
                 b_temp->getTransform().setSize(rail::chars(16, 2));
             });
+#endif
 
         // rail::Widget panel = c->createWidget<rail::Widget>();
         // panel->getTransform().configure(rail::pixels(0, 0), rail::chars(20, 8),
@@ -220,6 +228,7 @@ int main()
         //     rail::Transform::make(rail::pixels(0, 0), { rail::percent(50.0f), rail::chars(10) },
         //         rail::ANCHOR_BOTTOM_CENTER, rail::ANCHOR_BOTTOM_CENTER);
 
+#if RAIL_ENABLE_WIDGETS
         rail::IShortcut s4 = c->getInput()->createShortcut();
         bool a             = true;
         bool b             = true;
@@ -229,7 +238,7 @@ int main()
         s5->configure('B', rail::MODIFIER_NONE, [&]() { b3->setEnabled(b = !b); });
         rail::IShortcut s6 = c->getInput()->createShortcut();
         s6->configure('C', rail::MODIFIER_NONE, [&]() { panel->getParent()->setEnabled(cc = !cc); });
-
+#endif
         // rail::Label l = c->createWidget<rail::Label>();
         // l->setText("Hello, World!");
         // l->getTransform().setSize(rail::pixels(100, 100));
@@ -244,7 +253,9 @@ int main()
             // std::cout << c->getMetrics()->getSummary() << std::endl;
         }
 
+#if RAIL_ENABLE_WIDGETS
         b0.reset();
+#endif
     }
     catch (const std::exception& e)
     {

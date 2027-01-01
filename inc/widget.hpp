@@ -872,6 +872,8 @@ enum WVerticalAlign : uint8_t
     VERTICAL_ALIGN_BOTTOM
 };
 
+#if RAIL_ENABLE_WIDGETS
+
 ///< @cond
 typedef std::shared_ptr<class Label_t> Label;
 class Label_t final : public Widget_t
@@ -941,6 +943,8 @@ protected:
     void focusedChanged() override;
 };
 ///< @endcond
+
+#endif
 
 /**@}*/
 

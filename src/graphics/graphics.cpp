@@ -269,16 +269,20 @@ void Graphics_t::render()
     owner.lock()->getMetrics()->timer(METRIC_TIME_DRAW_BATCHING, false);
 
     // merge/batch neighbouring draw calls
-    for (auto it = draws.begin(); it != draws.end() - 1;)
+    if (!draws.empty())
     {
-        if ((it->texture == (it + 1)->texture) && (it->quad_start + it->quad_count == (it + 1)->quad_start))
+        for (auto it = draws.begin(); it != draws.end() - 1;)
         {
-            it->quad_count += (it + 1)->quad_count;
-            it = draws.erase(it + 1);
-            if (it == draws.end()) break;
+            if ((it->texture == (it + 1)->texture) &&
+                (it->quad_start + it->quad_count == (it + 1)->quad_start))
+            {
+                it->quad_count += (it + 1)->quad_count;
+                it = draws.erase(it + 1);
+                if (it == draws.end()) break;
+            }
+            else
+                ++it;
         }
-        else
-            ++it;
     }
 
     struct SuperBatch

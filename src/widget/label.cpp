@@ -6,6 +6,8 @@
 
 using namespace rail;
 
+#if RAIL_ENABLE_WIDGETS
+
 ///< @cond
 
 void Label_t::setText(const std::string& str)
@@ -122,3 +124,5 @@ void Label_t::updatePrimitiveData()
 { text->makeText(text_str, format, getContext()->getGraphics()->getDefaultFontAtlas()); }
 
 ///< @endcond
+
+#endif
