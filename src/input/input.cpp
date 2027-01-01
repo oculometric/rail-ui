@@ -5,12 +5,6 @@
 
 using namespace rail;
 
-///< @cond
-bool IButton::operator==(const IButton& other) const { return other.value == value; }
-
-bool IButton::operator<(const IButton& other) const { return other.value < value; }
-///< @endcond
-
 bool IButton::isTextKey() const { return value >= '!' && value <= '~'; }
 
 bool IButton::isMouseButton() const { return value >= MOUSE_LEFT && value <= MOUSE_8; }
@@ -29,65 +23,128 @@ bool IEvent::isRepeating() const { return static_cast<bool>(modifiers & MODIFIER
 
 bool IEvent::isUnicodeEvent() const { return is_unicode_point; }
 
-FVec2 Input_t::getMousePosition() const { return mouse_position_last; }
+FVec2 Input_t::getMousePosition() const
+{
+#if RAIL_ENABLE_INPUT
+    return mouse_position_last;
+#else
+    return FVec2{ 0, 0 };
+#endif
+}
 
-bool Input_t::isButtonDown(IButton button) const { return currently_held_buttons.count(button) > 0; }
+bool Input_t::isButtonDown(IButton button) const
+{
+#if RAIL_ENABLE_INPUT
+    return currently_held_buttons.count(button) > 0;
+#else
+    return false;
+#endif
+}
 
-FVec2 Input_t::getMouseDelta() const { return mouse_delta; }
+FVec2 Input_t::getMouseDelta() const
+{
+#if RAIL_ENABLE_INPUT
+    return mouse_delta;
+#else
+    return FVec2{ 0, 0 };
+#endif
+}
 
-float Input_t::getScrollDelta() const { return scroll_delta_last.y; }
+float Input_t::getScrollDelta() const
+{
+#if RAIL_ENABLE_INPUT
+    return scroll_delta_last.y;
+#else
+    return 0.0f;
+#endif
+}
 
 IEvent Input_t::wasButtonPressed(IButton button) const
 {
+#if RAIL_ENABLE_INPUT
     for (const auto& evt : pending_events)
     {
         if (evt.isPressed() && evt.key == button && !evt.is_unicode_point) return evt;
     }
+#endif
     return IEvent{ KEY_NONE };
 }
 
 IEvent Input_t::wasButtonReleased(IButton button) const
 {
+#if RAIL_ENABLE_INPUT
     for (const auto& evt : pending_events)
     {
         if (!evt.isPressed() && !evt.isRepeating() && evt.key == button && !evt.is_unicode_point)
             return evt;
     }
+#endif
     return IEvent{ KEY_NONE };
 }
 
 IShortcut Input_t::createShortcut()
 {
+#if RAIL_ENABLE_INPUT
     IShortcut sc = std::shared_ptr<IShortcut_t>(new IShortcut_t(weak_self));
     allocated_shortcuts.push_back(sc);
     return sc;
+#else
+    return nullptr;
+#endif
 }
 
 IEvent Input_t::getNextEvent()
 {
+#if RAIL_ENABLE_INPUT
     if (pending_events.empty()) return IEvent{ KEY_NONE };
     IEvent evt = pending_events.front();
     pending_events.pop_front();
     return evt;
+#else
+    return IEvent{ KEY_NONE };
+#endif
 }
 
-void Input_t::clearQueue() { pending_events.clear(); }
+void Input_t::clearQueue()
+{
+#if RAIL_ENABLE_INPUT
+    pending_events.clear();
+#endif
+}
 
 Input Input_t::create(std::weak_ptr<Context_t> context)
 {
-    Input i      = std::shared_ptr<Input_t>(new Input_t(context));
+    Input i = std::shared_ptr<Input_t>(new Input_t(context));
+#if RAIL_ENABLE_INPUT
     i->weak_self = i;
+#endif
     return i;
 }
 
-Input_t::Input_t(std::weak_ptr<Context_t> context) { owner = context; }
+Input_t::Input_t(std::weak_ptr<Context_t> context)
+{
+#if RAIL_ENABLE_INPUT
+    owner = context;
+#endif
+}
 
-void Input_t::submitEvent(IEvent event) { pending_events.push_back(event); }
+void Input_t::submitEvent(IEvent event)
+{
+#if RAIL_ENABLE_INPUT
+    pending_events.push_back(event);
+#endif
+}
 
-void Input_t::submitScroll(FVec2 scroll) { scroll_delta += scroll; }
+void Input_t::submitScroll(FVec2 scroll)
+{
+#if RAIL_ENABLE_INPUT
+    scroll_delta += scroll;
+#endif
+}
 
 void Input_t::update(FVec2 mouse_position)
 {
+#if RAIL_ENABLE_INPUT
     mouse_delta         = mouse_position - mouse_position_last;
     mouse_position_last = mouse_position;
     scroll_delta_last   = scroll_delta;
@@ -120,4 +177,5 @@ void Input_t::update(FVec2 mouse_position)
     }
 
     owner.lock()->getMetrics()->counter(METRIC_COUNT_INPUTS_HANDLED, pending_events.size());
+#endif
 }

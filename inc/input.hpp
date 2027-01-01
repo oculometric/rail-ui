@@ -38,8 +38,7 @@ inline IModifier operator|(IModifier a, IModifier b)
 { return static_cast<IModifier>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b)); }
 inline IModifier operator&(IModifier a, IModifier b)
 { return static_cast<IModifier>(static_cast<uint8_t>(a) & static_cast<uint8_t>(b)); }
-inline IModifier operator~(IModifier a)
-{ return static_cast<IModifier>(~static_cast<uint8_t>(a)); }
+inline IModifier operator~(IModifier a) { return static_cast<IModifier>(~static_cast<uint8_t>(a)); }
 ///< @endcond
 
 /**
@@ -175,15 +174,21 @@ struct IButton
     IButton uppercase() const;
 };
 
+///< @cond
+inline bool IButton::operator==(const IButton& other) const { return other.value == value; }
+
+inline bool IButton::operator<(const IButton& other) const { return other.value < value; }
+///< @endcond
+
 /**
  * @brief describes an input action/event
  */
 struct IEvent final
 {
-    IButton key         = KEY_NONE;      ///< key, button, or unicode value of the event
-    IModifier modifiers = MODIFIER_NONE; ///< modifier keys and pressed/held state
-    bool is_unicode_point   = false;         ///< determines how the key should be interpreted
-    uint64_t time           = 0;             ///< nanoseconds time when the event was received
+    IButton key           = KEY_NONE;      ///< key, button, or unicode value of the event
+    IModifier modifiers   = MODIFIER_NONE; ///< modifier keys and pressed/held state
+    bool is_unicode_point = false;         ///< determines how the key should be interpreted
+    uint64_t time         = 0;             ///< nanoseconds time when the event was received
 
     /**
      * @brief checks whether the event was real and valid
@@ -223,11 +228,13 @@ class IShortcut_t final
     friend class Input_t;
 
 private:
-    std::weak_ptr<Input_t> owner;               ///< input context which owns this shortcut
-    IButton trigger_key    = KEY_NONE;      ///< key event which will be matched to trigger the callback
-    IModifier trigger_mods = MODIFIER_NONE; ///< modifier keys which must be matched to trigger
-    std::function<bool()> trigger_condition;    ///< optional predicate which is checked before triggering
-    std::function<void()> callback;             ///< callback function called when the shortcut triggers
+#if RAIL_ENABLE_INPUT
+    std::weak_ptr<Input_t> owner;            ///< input context which owns this shortcut
+    IButton trigger_key    = KEY_NONE;       ///< key event which will be matched to trigger the callback
+    IModifier trigger_mods = MODIFIER_NONE;  ///< modifier keys which must be matched to trigger
+    std::function<bool()> trigger_condition; ///< optional predicate which is checked before triggering
+    std::function<void()> callback;          ///< callback function called when the shortcut triggers
+#endif
 
 public:
     IShortcut_t& operator=(const IShortcut_t&) = delete;
@@ -311,17 +318,19 @@ class Input_t final
     friend class IShortcut_t;
 
 private:
-    std::weak_ptr<Input_t> weak_self;             ///< self reference so shortcuts can know who we are
-    std::weak_ptr<Context_t> owner;               ///< overall context which owns this input context
-    FVec2 mouse_position_last = FVec2{ 0, 0 };    ///< mouse position last frame for calculating delta
-    FVec2 mouse_delta         = FVec2{ 0, 0 };    ///< mouse movement since last frame
-    FVec2 scroll_delta        = FVec2{ 0, 0 };    ///< scrollwheel movement accumulated this frame
-    FVec2 scroll_delta_last   = FVec2{ 0, 0 };    ///< scrollwheel movement since last frame
-    std::deque<IEvent> pending_events;        ///< used for tracking events which accuulated this frame
-    std::set<IButton> currently_held_buttons; ///< set of keys/buttons currently known to be pressed
+#if RAIL_ENABLE_INPUT
+    std::weak_ptr<Input_t> weak_self;          ///< self reference so shortcuts can know who we are
+    std::weak_ptr<Context_t> owner;            ///< overall context which owns this input context
+    FVec2 mouse_position_last = FVec2{ 0, 0 }; ///< mouse position last frame for calculating delta
+    FVec2 mouse_delta         = FVec2{ 0, 0 }; ///< mouse movement since last frame
+    FVec2 scroll_delta        = FVec2{ 0, 0 }; ///< scrollwheel movement accumulated this frame
+    FVec2 scroll_delta_last   = FVec2{ 0, 0 }; ///< scrollwheel movement since last frame
+    std::deque<IEvent> pending_events;         ///< used for tracking events which accuulated this frame
+    std::set<IButton> currently_held_buttons;  ///< set of keys/buttons currently known to be pressed
     std::vector<std::weak_ptr<IShortcut_t>> allocated_shortcuts; ///< all shortcuts currently known about by
-                                                                ///< this input context; shortcuts remove
-                                                                ///< themselves when deallocated
+                                                                 ///< this input context; shortcuts remove
+                                                                 ///< themselves when deallocated
+#endif
 
 public:
     Input_t& operator=(const Input_t&) = delete;
