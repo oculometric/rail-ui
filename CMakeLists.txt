@@ -75,9 +75,10 @@ add_custom_command(
 
 	COMMENT "Generating embedded assets...."
 
-	COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/art python3
-		reexport.py -f ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/atlas95.generated.cpp
-		-a ${CMAKE_CURRENT_SOURCE_DIR}/art/atlas95_font.png atlas95_font -g
+	COMMAND python3
+		${CMAKE_CURRENT_SOURCE_DIR}/tools/binary_export.py -f
+		${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/atlas95.generated.cpp -a
+		${CMAKE_CURRENT_SOURCE_DIR}/art/atlas95_font.png atlas95_font -g
 		${CMAKE_CURRENT_SOURCE_DIR}/art/atlas95_slices.png atlas95_slices -a
 		"${CMAKE_CURRENT_SOURCE_DIR}/art/pixel serif 2.png" pserif2_font -i
 		"${CMAKE_CURRENT_SOURCE_DIR}/art/blend.png" blend
@@ -182,7 +183,7 @@ else()
 			"-Wno-covered-switch-default"
 			"-Wno-unsafe-buffer-usage"
 			"-Wno-undef"
-			"--warning-suppression-mappings=${CMAKE_SOURCE_DIR}/suppression_mappings.txt"
+			"--warning-suppression-mappings=${CMAKE_CURRENT_SOURCE_DIR}/tools/suppression_mappings.txt"
 	)
 	target_link_options(rail PRIVATE "-g")
 endif()
@@ -232,7 +233,22 @@ add_custom_target(rail_export
 		copy_directory
 		${CMAKE_CURRENT_SOURCE_DIR}/inc/
 		${CMAKE_CURRENT_BINARY_DIR}/staging
-		# TODO: insert defines into the rail_fwd.h file
+
+	COMMAND
+		python3
+		${CMAKE_CURRENT_SOURCE_DIR}/tools/insert_defines.py
+		${CMAKE_CURRENT_BINARY_DIR}/staging/rail_fwd.hpp
+		RAIL_ENABLE_DEFAULT_RESOURCES=${RAIL_ENABLE_DEFAULT_RESOURCES}
+		RAIL_ENABLE_MODULE_AUDIO=${RAIL_ENABLE_MODULE_AUDIO}
+		RAIL_ENABLE_MODULE_GRAPHICS=${RAIL_ENABLE_MODULE_GRAPHICS}
+		RAIL_ENABLE_MODULE_INPUT=${RAIL_ENABLE_MODULE_INPUT}
+		RAIL_ENABLE_MODULE_METRICS=${RAIL_ENABLE_MODULE_METRICS}
+		RAIL_ENABLE_MODULE_SCREENPLAY=${RAIL_ENABLE_MODULE_SCREENPLAY}
+		RAIL_ENABLE_MODULE_WIDGETS=${RAIL_ENABLE_MODULE_WIDGETS}
+		RAIL_GRAPHICS_DEBUG=${RAIL_GRAPHICS_DEBUG}
+		RAIL_SAFETY_OFF=${RAIL_SAFETY_OFF}
+		RAIL_VULKAN_BACKEND=${RAIL_VULKAN_BACKEND}
+
 	COMMAND
 		${CMAKE_COMMAND}
 		-E
