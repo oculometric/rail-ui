@@ -12,11 +12,13 @@ ScreenplayLoader ScreenplayLoader_t::create(Context context)
 
 ScreenplayLoader_t::ScreenplayLoader_t(Context ctx)
 {
+#if RAIL_ENABLE_SCREENPLAY
     context = ctx;
 
     registerWidgetType<Widget>();
     registerWidgetType<Button>();
     registerWidgetType<Label>();
+#endif
 }
 
 SConstructorArgument::SConstructorArgument()
@@ -179,21 +181,38 @@ uint32_t ScreenplayLoader_t::calculateArgumentIdentifierHash(const char* identif
 }
 
 bool ScreenplayLoader_t::hasStatementTypeHash(uint16_t type_hash)
-{ return constructors.count(type_hash) > 0; }
+{
+#if RAIL_ENABLE_SCREENPLAY
+    return constructors.count(type_hash) > 0;
+#else
+    return false;
+#endif
+}
 
 bool ScreenplayLoader_t::hasArgumentIdentifierHash(uint16_t statement_type_hash,
     uint32_t argument_identifier_hash)
-{ return constructors[statement_type_hash].argument_hashes.count(argument_identifier_hash) > 0; }
+{
+#if RAIL_ENABLE_SCREENPLAY
+    return constructors[statement_type_hash].argument_hashes.count(argument_identifier_hash) > 0;
+#else
+    return false;
+#endif
+}
 
 Widget ScreenplayLoader_t::constructFromStatement(uint16_t type_hash, Transform transform,
     const std::vector<SConstructorArgument>& arguments)
 {
+#if RAIL_ENABLE_SCREENPLAY
     Widget w = constructors[type_hash].function(context);
     w->applyParams(arguments);
     w->getTransform() = transform;
     return w;
+#else
+    return nullptr;
+#endif
 }
 
+#if RAIL_ENABLE_SCREENPLAY
 SCharType rail::getCharType(char c)
 {
     if (c >= 'a' && c <= 'z') return CHAR_TYPE_ALPHABETIC;
@@ -224,3 +243,4 @@ SCharType rail::getCharType(char c)
     default:   return CHAR_TYPE_INVALID;
     }
 }
+#endif

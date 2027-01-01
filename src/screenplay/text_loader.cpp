@@ -8,14 +8,19 @@ using namespace rail;
 
 Widget ScreenplayLoader_t::loadTreeFromString(const char* source)
 {
+#if RAIL_ENABLE_SCREENPLAY
     auto [binary, binary_length] = compileTreeFromCharStream([&]() -> char { return *source++; });
     auto result                  = loadTreeFromBinary(binary, binary_length);
     if (binary) delete[] binary;
     return result;
+#else
+    return nullptr;
+#endif
 }
 
 Widget ScreenplayLoader_t::loadTreeFromString(const std::string& source)
 {
+#if RAIL_ENABLE_SCREENPLAY
     size_t index                 = 0;
     auto [binary, binary_length] = compileTreeFromCharStream(
         [&]() -> char
@@ -26,10 +31,14 @@ Widget ScreenplayLoader_t::loadTreeFromString(const std::string& source)
     auto result = loadTreeFromBinary(binary, binary_length);
     if (binary) delete[] binary;
     return result;
+#else
+    return nullptr;
+#endif
 }
 
 Widget ScreenplayLoader_t::loadTreeFromTextFile(const char* path)
 {
+#if RAIL_ENABLE_SCREENPLAY
     std::ifstream f;
     f.open(path);
     if (!f.is_open())
@@ -49,12 +58,21 @@ Widget ScreenplayLoader_t::loadTreeFromTextFile(const char* path)
     if (binary) delete[] binary;
     f.close();
     return result;
+#else
+    return nullptr;
+#endif
 }
 
 std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeToBinary(const char* source)
 {
+#if RAIL_ENABLE_SCREENPLAY
     return compileTreeFromCharStream([&]() -> char { return *source++; });
+#else
+    return { nullptr, 0 };
+#endif
 }
+
+#if RAIL_ENABLE_SCREENPLAY
 
 #define PARSE_ERROR(desc)                                                               \
     {                                                                                   \
@@ -68,9 +86,12 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeToBinary(const char* 
 #define STEP_BACK(t, b)  reinterpret_cast<t*>(byte_data.data() + byte_data.size() - (sizeof(t) + b))
 #define AT_OFFSET(t, o)  reinterpret_cast<t*>(byte_data.data() + o)
 
+#endif
+
 std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     const std::function<char(void)>& stream_function)
 {
+#if RAIL_ENABLE_SCREENPLAY
     STokenType last_token_type           = TOKEN_TYPE_NOTHING;
     STokenType current_token_type        = TOKEN_TYPE_NOTHING;
     char current_char                    = stream_function();
@@ -1175,4 +1196,7 @@ std::pair<uint8_t*, size_t> ScreenplayLoader_t::compileTreeFromCharStream(
     uint8_t* buf = new uint8_t[byte_data.size()];
     memcpy(buf, byte_data.data(), byte_data.size());
     return { buf, byte_data.size() };
+#else
+    return { nullptr, 0 };
+#endif
 }

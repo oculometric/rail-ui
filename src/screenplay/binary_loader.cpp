@@ -5,6 +5,8 @@
 
 using namespace rail;
 
+#if RAIL_ENABLE_SCREENPLAY
+
 #define PARSE_ERROR(desc)                               \
     {                                                   \
         printf("Screenplay parsing error: " desc "\n"); \
@@ -18,8 +20,11 @@ using namespace rail;
         return nullptr;                                         \
     }
 
+#endif
+
 Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t binary_length)
 {
+#if RAIL_ENABLE_SCREENPLAY
     if (!binary) BINARY_ERROR("invalid data pointer")
 
     if (binary_length < sizeof(SBinaryScreenplay)) BINARY_ERROR("invalid data length")
@@ -196,4 +201,7 @@ Widget ScreenplayLoader_t::loadTreeFromBinary(const uint8_t* binary, size_t bina
     }
 
     return root_widget;
+#else
+    return nullptr;
+#endif
 }

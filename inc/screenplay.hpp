@@ -59,6 +59,7 @@ class ScreenplayLoader_t final
     friend class Context_t;
 
 private:
+#if RAIL_ENABLE_SCREENPLAY
     struct SWidgetConstructor final
     {
         uint16_t name_hash;
@@ -69,6 +70,7 @@ private:
 private:
     Context context;
     std::map<uint16_t, SWidgetConstructor> constructors;
+#endif
 
 public:
     ScreenplayLoader_t& operator=(const ScreenplayLoader_t& other) = delete;
@@ -103,6 +105,7 @@ private:
 
 template<typename T> inline void ScreenplayLoader_t::registerWidgetType()
 {
+#if RAIL_ENABLE_SCREENPLAY
     T archetype = context->createWidget<T>();
 
     SWidgetConstructor constructor;
@@ -119,6 +122,7 @@ template<typename T> inline void ScreenplayLoader_t::registerWidgetType()
     constructors[constructor.name_hash] = constructor;
 
     archetype->removeFromHierarchy();
+#endif
 }
 
 } // namespace rail

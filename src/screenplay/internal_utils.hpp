@@ -5,6 +5,8 @@
 namespace rail
 {
 
+#if RAIL_ENABLE_SCREENPLAY
+
 static constexpr uint16_t BINARY_END_SIG = 0xCA55;
 
 enum SBinaryVersion : uint32_t
@@ -112,5 +114,7 @@ enum SParseState : uint8_t
 };
 
 SCharType getCharType(char c);
+
+#endif
 
 } // namespace rail
