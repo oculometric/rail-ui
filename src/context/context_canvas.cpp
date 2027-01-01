@@ -1,4 +1,5 @@
 #include "context.hpp"
+#include "input.hpp"
 #include "metrics.hpp"
 
 using namespace rail;

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "input.hpp"
 #include "rail_fwd.hpp"
 #include "vector.hpp"
 #include "widget.hpp"
@@ -8,6 +7,7 @@
 #include <array>
 #include <chrono>
 #include <functional>
+#include <set>
 #include <string>
 
 struct GLFWwindow;
@@ -77,21 +77,21 @@ private:
 #endif
     Input input_module;      ///< input context which handles interaction for this UI context
     Metrics metrics_manager; ///< metrics manager which tracks performance for this UI context
-    // Audio audio_module; ///< TOOO: audio context which performs sounds for this UI context
+    Audio audio_module;      ///< audio context which performs sounds for this UI context
 
     Widget root_widget; ///< top of the UI hierarchy
     uint32_t temp;
-    std::set<std::weak_ptr<Widget_t>> allocated_widgets;    ///< all widgets currently known about by this
-                                                            ///< context; widgets remove themselves when
-                                                            ///< deallocated
-    std::weak_ptr<Widget_t> focused_widget;                 ///< widget currently in active focus, if any
-    std::weak_ptr<Widget_t> last_under_cursor;              ///< widget under the cursor last frame, if any
-    FVec2 mouse_down_positions[(MOUSE_8 - MOUSE_LEFT) + 1]; ///< position of the cursor when each mouse
-                                                            ///< button last started being pressed down
-    std::weak_ptr<Widget_t> mouse_down_widgets[(MOUSE_8 - MOUSE_LEFT) + 1]; ///< widget under the cursor
-                                                                            ///< when each mouse button
-                                                                            ///< last started being pressed
-                                                                            ///< down
+    std::set<std::weak_ptr<Widget_t>> allocated_widgets; ///< all widgets currently known about by this
+                                                         ///< context; widgets remove themselves when
+                                                         ///< deallocated
+    std::weak_ptr<Widget_t> focused_widget;              ///< widget currently in active focus, if any
+    std::weak_ptr<Widget_t> last_under_cursor;           ///< widget under the cursor last frame, if any
+    FVec2 mouse_down_positions[8];                       ///< position of the cursor when each mouse
+                                                         ///< button last started being pressed down
+    std::weak_ptr<Widget_t> mouse_down_widgets[8];       ///< widget under the cursor
+                                                         ///< when each mouse button
+                                                         ///< last started being pressed
+                                                         ///< down
 
 public:
     /**
@@ -276,6 +276,7 @@ public:
      * @returns metrics manager owned by this UI context
      */
     Metrics getMetrics() const;
+    Audio getAudio() const;
 
     /**
      * @brief constructs a new `Widget_t` as part of this UI hierarchy and context

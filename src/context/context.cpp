@@ -1,5 +1,6 @@
 #include "context.hpp"
 
+#include "audio.hpp"
 #include "graphics.hpp"
 #include "input.hpp"
 #include "metrics.hpp"
@@ -19,8 +20,8 @@ Context Context_t::create(bool transparent_framebuffer)
     context->graphics_module = Graphics_t::create(context);
     context->input_module    = Input_t::create(context);
     context->metrics_manager = Metrics_t::create();
+    context->audio_module    = Audio_t::create(context);
     context->root_widget     = context->createWidget<Widget>();
-    // TODO: init audio
     return context;
 }
 
@@ -68,6 +69,8 @@ Input Context_t::getInput() const { return input_module; }
 
 Metrics Context_t::getMetrics() const { return metrics_manager; }
 
+Audio Context_t::getAudio() const { return audio_module; }
+
 Context Context_t::spawnChild(bool modal)
 {
     Context context          = std::shared_ptr<Context_t>(new Context_t(false, weak_self));
@@ -76,9 +79,8 @@ Context Context_t::spawnChild(bool modal)
     context->graphics_module = Graphics_t::create(context);
     context->input_module    = Input_t::create(context);
     context->metrics_manager = Metrics_t::create();
+    context->audio_module    = Audio_t::create(context);
     context->root_widget     = context->createWidget<Widget>();
-
-    // TODO: init audio
 
     child_contexts.push_back(context);
     return context;

@@ -97,6 +97,15 @@ typedef std::shared_ptr<class Metrics_t> Metrics; ///< encapsulated metrics mana
 /**@}*/
 
 /**
+ * @defgroup metrics  metrics module
+ * @{
+ */
+
+typedef std::shared_ptr<class Audio_t> Audio; ///< encapsulated audio manager instance
+
+/**@}*/
+
+/**
  * @defgroup screenplay  screenplay scripting module
  * @{
  */

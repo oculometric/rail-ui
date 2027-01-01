@@ -1,5 +1,7 @@
+#include "audio.hpp"
 #include "context.hpp"
 #include "graphics.hpp"
+#include "input.hpp"
 #include "metrics.hpp"
 
 #define GLFW_INCLUDE_NONE
@@ -415,7 +417,7 @@ void Context_t::doAudio()
 {
     metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, false);
 
-    // TODO: audio
+    audio_module->render();
 
     metrics_manager->timer(METRIC_TIME_AUDIO_PROCESSING, true);
 }
