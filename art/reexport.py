@@ -181,6 +181,7 @@ for arg in sys.argv[1:]:
             working_text = ""
             vulkan_only = False
         elif (current_state == 0):
+            vulkan_only = False
             current_state = 1
         else:
             print("invalid arguments!")
@@ -195,6 +196,7 @@ for arg in sys.argv[1:]:
                 working_text = ""
                 vulkan_only = True
             elif (current_state == 0):
+                vulkan_only = True
                 current_state = 1
             else:
                 print("invalid arguments!")

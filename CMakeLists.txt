@@ -33,7 +33,10 @@ option(RAIL_ENABLE_DEFAULT_RESOURCES
 )
 
 # set this to control the graphics backend in use
-option(RAIL_VULKAN_BACKEND "Use Vulkan for the rendering backend instead of OpenGL" True)
+option(RAIL_VULKAN_BACKEND
+	"Use Vulkan for the rendering backend instead of OpenGL"
+	True
+)
 # set this to True if you want to debug the graphics using renderdoc. set it to False if you want proper wayland support, removing flickering, and aspect ratio locking
 option(RAIL_GRAPHICS_DEBUG "Enable graphics debugging mode" False)
 
@@ -199,11 +202,28 @@ target_compile_definitions(rail
 		RAIL_ENABLE_DEFAULT_RESOURCES=$<BOOL:${RAIL_ENABLE_DEFAULT_RESOURCES}>
 )
 
+# removes debug symbols
+if(${CMAKE_BUILD_TYPE} STREQUAL MinSizeRel)
+	add_custom_target(remove_debug
+		COMMENT "Stripping debug..."
+
+		DEPENDS rail
+
+		COMMAND strip -x $<TARGET_FILE:rail>
+		COMMAND strip -g $<TARGET_FILE:rail>
+		COMMAND strip -s $<TARGET_FILE:rail>
+	)
+else()
+	add_custom_target(remove_debug
+	)
+endif()
+
 # add an extra target for exporting the library to a zip file (a release generator essentially)
 add_custom_target(rail_export
 	COMMENT "Generating build package..."
 
 	DEPENDS rail
+	DEPENDS remove_debug
 
 	COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/staging
 	COMMAND
@@ -230,7 +250,7 @@ add_custom_target(rail_export
 		-E
 		tar
 		cf
-		${CMAKE_CURRENT_SOURCE_DIR}/export/rail_build_$<PLATFORM_ID>_$<CONFIG>_${CMAKE_HOST_SYSTEM_PROCESSOR}.zip
+		${CMAKE_CURRENT_SOURCE_DIR}/export/rail-ui_$<PLATFORM_ID>_${CMAKE_HOST_SYSTEM_PROCESSOR}_$<CONFIG>.zip
 		--format=zip
 		.
 

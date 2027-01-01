@@ -20,6 +20,8 @@ TODO
 hopefully we will have provided som pre-compiled binaries, in addition to the headers in the `inc` directory, in the Github releases tab.
 
 ### Compiling yourself
+all of this can now be achieved under Linux (officially tested on Ubuntu and Fedora) via two scripts in the top level directory. first, run `install_toolchain.sh` to install the required tools, then run `build.sh` to build the library in default configuration. you can also run `build.sh --multi` to generate a whole suite of different builds with different configs. under Windows you'll need to figure things out for yourself, though i'd recommend starting with installing MSVC via Visual Studio.
+
 if you want to build it yourself however, you'll need to install a few things first:
 - python 3 (and pip, and pillow, and numpy)
 - clang or MSVC

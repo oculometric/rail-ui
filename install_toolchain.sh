@@ -65,8 +65,14 @@ else
     echo "okay, stopping."
 fi
 
-echo "installing python dependencies: pil, numpy... "
-python3 -m pip install --upgrade Pillow
-python3 -m pip install --upgrade numpy
+echo "okay, i am going to install these python modules: pil, numpy"
+echo "-> ready to proceed? [Y/N]"
+read resp
+if [ $resp == "Y" ] || [ $resp == "y" ]; then
+    python3 -m pip install --upgrade Pillow
+    python3 -m pip install --upgrade numpy
+else
+    echo "okay, stopping."
+fi
 
 echo "done, your build system is ready to use."

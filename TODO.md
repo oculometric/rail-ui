@@ -173,7 +173,7 @@
     - [ ] no GLFW/raw input/output mode
     - [ ] platform cross-compilation support
     - [x] ability to specify rail configs through configure
-    - [ ] script to auto-build and package in several configs
+    - [x] script to auto-build and package in several configs
     - [ ] export script inserts #defines into the rail_fwd header
 - [ ] build system setup + config script
 - [ ] README.md
