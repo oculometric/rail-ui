@@ -38,7 +38,6 @@ fi
 echo "-> do you want to build the project with Vulkan? requires glslc and Vulkan [Y/N]"
 read resp
 if [ $resp == "Y" ] || [ $resp == "y" ]; then
-    echo -n "checking for glslc...  "
     required_packages="$required_packages ""glslc"
     if [ $package_man == "apt-get" ]; then
         required_packages="$required_packages ""libvulkan1"
@@ -50,19 +49,24 @@ else
 fi
 
 echo "-> do you want to build the documentation? requires doxygen [Y/N]"
+read resp
 if [ $resp == "Y" ] || [ $resp == "y" ]; then
-    echo -n "checking for doxygen...  "
     required_packages="$required_packages ""doxygen"
 else
     echo "okay, skipping."
 fi
 
 echo "okay, i am going to install these packages: ${required_packages}"
-sudo ${package_man} install ${required_packages}
+echo "-> ready to proceed? [Y/N]"
+read resp
+if [ $resp == "Y" ] || [ $resp == "y" ]; then
+    sudo ${package_man} install ${required_packages}
+else
+    echo "okay, stopping."
+fi
 
-echo -n "installing python dependencies: pil, numpy... "
+echo "installing python dependencies: pil, numpy... "
 python3 -m pip install --upgrade Pillow
 python3 -m pip install --upgrade numpy
-echo "done."
 
 echo "done, your build system is ready to use."
