@@ -6,13 +6,17 @@
 
 #include <algorithm>
 #include <cstring>
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
 #include "vulkan_helper.hpp"
 #else
 #include <glad.h>
 #endif
+#endif
 
 using namespace rail;
+
+#if RAIL_ENABLE_GRAPHICS
 
 #define ENABLE_FRONT_TO_BACK_FOR_OPAQUES 1
 
@@ -28,8 +32,11 @@ struct ShaderParams
 };
 #endif
 
+#endif
+
 Graphics_t::~Graphics_t()
 {
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
     vkDeviceWaitIdle(getDevice());
     vkUnmapMemory(getDevice(), static_cast<VkDeviceMemory>(vk_uniform_buffer_memory));
@@ -50,48 +57,80 @@ Graphics_t::~Graphics_t()
     glDeleteProgram(unified_shader);
     glDeleteQueries(1, &query_id);
 #endif
+#endif
 }
 
-void Graphics_t::setClearColour(FVec3 new_colour) { clear_colour = new_colour; }
+void Graphics_t::setClearColour(FVec3 new_colour)
+{
+#if RAIL_ENABLE_GRAPHICS
+    clear_colour = new_colour;
+#endif
+}
 
 void Graphics_t::setShowComplexityView(bool show_complexity_view)
-{ debug_complexity = show_complexity_view; }
+{
+#if RAIL_ENABLE_GRAPHICS
+    debug_complexity = show_complexity_view;
+#endif
+}
 
 void Graphics_t::setEnablePixelPerfect(bool enable_pixel_perfect)
 {
+#if RAIL_ENABLE_GRAPHICS
     pixel_perfect           = enable_pixel_perfect;
     global_requires_rebuild = true;
+#endif
 }
 
 GPrimitive Graphics_t::createPrimitive()
 {
+#if RAIL_ENABLE_GRAPHICS
     GPrimitive prim = std::shared_ptr<GPrimitive_t>(new GPrimitive_t(weak_self));
     allocated_primitives.push_back(prim);
     return prim;
+#else
+    return nullptr;
+#endif
 }
 
 GTexture Graphics_t::createTexture()
 {
+#if RAIL_ENABLE_GRAPHICS
     GTexture t = std::shared_ptr<GTexture_t>(new GTexture_t());
 #if RAIL_VULKAN_BACKEND
     t->owner = weak_self;
 #endif
     return t;
+#else
+    return nullptr;
+#endif
 }
 
 GMesh Graphics_t::createMesh()
 {
+#if RAIL_ENABLE_GRAPHICS
     GMesh m = std::shared_ptr<GMesh_t>(new GMesh_t());
 #if RAIL_VULKAN_BACKEND
     m->owner = weak_self;
 #endif
     return m;
+#else
+    return nullptr;
+#endif
 }
 
-GTexture Graphics_t::getDefaultSliceAtlas() const { return default_slice_atlas; }
+GTexture Graphics_t::getDefaultSliceAtlas() const
+{
+#if RAIL_ENABLE_GRAPHICS
+    return default_slice_atlas;
+#else
+    return nullptr;
+#endif
+}
 
 GAtlasGrid Graphics_t::getDefaultFontAtlas() const
 {
+#if RAIL_ENABLE_GRAPHICS
     // return {
     //     { default_font_atlas,  0 },
     //     {                 10, 18 },
@@ -104,14 +143,32 @@ GAtlasGrid Graphics_t::getDefaultFontAtlas() const
         {                 12, 16 },
         {                  1,  1 }
     };
+#else
+    return GAtlasGrid();
+#endif
 }
 
-GTexture Graphics_t::getDefaultIconAtlas() const { return default_icon_atlas; }
+GTexture Graphics_t::getDefaultIconAtlas() const
+{
+#if RAIL_ENABLE_GRAPHICS
+    return default_icon_atlas;
+#else
+    return nullptr;
+#endif
+}
 
-GTexture Graphics_t::getBlendTexture() const { return blend_texture; }
+GTexture Graphics_t::getBlendTexture() const
+{
+#if RAIL_ENABLE_GRAPHICS
+    return blend_texture;
+#else
+    return nullptr;
+#endif
+}
 
 void Graphics_t::render()
 {
+#if RAIL_ENABLE_GRAPHICS
     IVec2 window_size      = owner.lock()->getSize();
     const bool transparent = owner.lock()->hasTransparentFramebuffer();
 
@@ -671,15 +728,24 @@ void Graphics_t::render()
     owner.lock()->getMetrics()->counter(METRIC_COUNT_DRAWCALLS_SUBMITTED, draws.size());
 
     primitive_index_marker = 0;
+#endif
 }
 
 #if RAIL_VULKAN_BACKEND
-APIObject Graphics_t::getCommandPool() { return vk_command_pool; }
+APIObject Graphics_t::getCommandPool()
+{
+#if RAIL_ENABLE_GRAPHICS
+    return vk_command_pool;
+#else
+    return nullptr;
+#endif
+}
 #endif
 
 Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
 {
-    Graphics g   = std::shared_ptr<Graphics_t>(new Graphics_t(context));
+    Graphics g = std::shared_ptr<Graphics_t>(new Graphics_t(context));
+#if RAIL_ENABLE_GRAPHICS
     g->weak_self = g;
 
     g->colour_test_texture                         = g->createTexture();
@@ -711,11 +777,13 @@ Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
         g->blend_texture->setBlending(true);
     }
 
+#endif
     return g;
 }
 
 Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 {
+#if RAIL_ENABLE_GRAPHICS
     owner = context;
 
 #if RAIL_VULKAN_BACKEND
@@ -1031,11 +1099,13 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
 
     glGenQueries(1, &query_id);
 #endif
+#endif
 }
 
 #if RAIL_VULKAN_BACKEND
 void Graphics_t::createSwapchainAndDependentResources()
 {
+#if RAIL_ENABLE_GRAPHICS
     owner.lock()->runCallbacks();
     current_swapchain_size = owner.lock()->getSize();
     // create swapchain
@@ -1189,10 +1259,12 @@ void Graphics_t::createSwapchainAndDependentResources()
         CHECK_RESULT(vkCreateFramebuffer, (getDevice(), &framebuffer_create_info, nullptr,
                                               reinterpret_cast<VkFramebuffer*>(&(vk_framebuffers[i]))))
     }
+#endif
 }
 
 void Graphics_t::destroySwapchain()
 {
+#if RAIL_ENABLE_GRAPHICS
     vkDeviceWaitIdle(getDevice());
     vkDestroyImage(getDevice(), static_cast<VkImage>(vk_depth_image), nullptr);
     vkDestroyImageView(getDevice(), static_cast<VkImageView>(vk_depth_view), nullptr);
@@ -1214,5 +1286,6 @@ void Graphics_t::destroySwapchain()
     {
         vkDestroyFramebuffer(getDevice(), static_cast<VkFramebuffer>(vk_framebuffers[i]), nullptr);
     }
+#endif
 }
 #endif

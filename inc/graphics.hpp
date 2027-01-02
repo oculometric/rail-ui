@@ -52,6 +52,7 @@ class GTexture_t final
     friend class Graphics_t;
 
 private:
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
     APIObject vk_image        = nullptr;
     APIObject vk_image_view   = nullptr;
@@ -64,6 +65,7 @@ private:
     IVec2 size           = { 1, 1 };               ///< size of the texture in pixels
     uint32_t layer_count = 1;                      ///< number of texture layers
     GTextureMode flags   = TEXTURE_DEFAULT_CONFIG; ///< interpolation, sampling, transparency behaviour
+#endif
 
 public:
     GTexture_t& operator=(const GTexture_t&) = delete;
@@ -189,6 +191,7 @@ class GMesh_t final
     friend class Graphics_t;
 
 private:
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
     APIObject vk_vertex_buffer;
     APIObject vk_vertex_buffer_memory;
@@ -203,6 +206,7 @@ private:
     APIObject index_buffer        = 0; ///< API-specific index buffer
 #endif
     int index_count; ///< number of indices stored in the index buffer
+#endif
 
 public:
     GMesh_t& operator=(const GMesh_t&) = delete;
@@ -468,6 +472,7 @@ public:
     using Generator = size_t (*)(GVertex*, const GDrawData&);
 
 private:
+#if RAIL_ENABLE_GRAPHICS
     std::weak_ptr<Graphics_t> owner;     ///< graphics context which owns this primitive
     size_t ordering_index        = 0;    ///< used for ordering primitives during draw call generation
     bool visible                 = true; ///< if false, dummy geometry will be generated instead
@@ -483,6 +488,7 @@ private:
                                               ///< world-space offset of the primitive's owner when
                                               ///< generating geometry; if `nullptr` this is ignored
     GDrawData data;                           ///< primitive graphical configuration data
+#endif
 
 public:
     GPrimitive_t& operator=(const GPrimitive_t&) = delete;
@@ -657,6 +663,7 @@ class Graphics_t final
     friend class GPrimitive_t;
 
 private:
+#if RAIL_ENABLE_GRAPHICS
     std::weak_ptr<Graphics_t> weak_self;       ///< self reference so primitives can know who we are
     std::weak_ptr<Context_t> owner;            ///< overall context which owns this graphical context
     FVec3 clear_colour = { 0.8f, 0.8f, 0.8f }; ///< colour used to clear the background
@@ -708,6 +715,7 @@ private:
     GTexture default_font_atlas;  ///< default texture used for text rendering
     GTexture default_icon_atlas;  ///< TODO: default texture used for icon rendering
     GTexture blend_texture;       ///< simple texture with alpha blending for testing
+#endif
 
 public:
     Graphics_t& operator=(const Graphics_t&) = delete;

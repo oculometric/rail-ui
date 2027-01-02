@@ -5,7 +5,7 @@
 
 using namespace rail;
 
-#if RAIL_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND && RAIL_ENABLE_GRAPHICS
 
 const size_t rail::vertex_shader_blob_length = 484;
 const uint32_t rail::vertex_shader_blob[484] =

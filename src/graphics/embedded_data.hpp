@@ -6,6 +6,7 @@
 namespace rail
 {
 
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
 extern const size_t vertex_shader_blob_length;
 extern const uint32_t vertex_shader_blob[];
@@ -14,6 +15,7 @@ extern const uint32_t fragment_shader_blob[];
 #else
 extern const char* vertex_shader;
 extern const char* fragment_shader;
+#endif
 #endif
 
 extern const size_t atlas95_font_bitstream_length;

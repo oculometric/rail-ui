@@ -2,18 +2,20 @@
 
 using namespace rail;
 
+#if RAIL_ENABLE_GRAPHICS
+
 ///< @cond
 
 static size_t sliceGenerator(GVertex* vbuffer, const GDrawData& data)
 {
     if (!vbuffer) return 1;
 
-    const FVec2& position           = data.position;
-    const FVec2& size               = data.size;
-    const FVec4& col_a              = data.blend_max_colour;
-    const FVec4& col_b              = data.blend_min_colour;
+    const FVec2& position       = data.position;
+    const FVec2& size           = data.size;
+    const FVec4& col_a          = data.blend_max_colour;
+    const FVec4& col_b          = data.blend_min_colour;
     const GBorder& border_flags = data.getBorderFlags();
-    const uint16_t& layer           = data.getSimpleAtlas().base_layer;
+    const uint16_t& layer       = data.getSimpleAtlas().base_layer;
 
     uint32_t ibits = 1;                                // slice enable flag
     ibits |= static_cast<uint32_t>(border_flags) << 1; // border flags
@@ -181,10 +183,10 @@ static size_t textGeneratorGridAtlas(GVertex* vbuffer, const GDrawData& data)
     const GAtlasGrid& atlas   = data.getGridAtlas();
     const GTexture& texture   = atlas.texture.texture;
     const GTextFormat& format = data.getTextFormat();
-    const FVec2& position    = data.position;
-    const FVec2& size        = data.size;
-    const FVec4& foreground  = data.blend_max_colour;
-    const FVec4& background  = data.blend_min_colour;
+    const FVec2& position     = data.position;
+    const FVec2& size         = data.size;
+    const FVec4& foreground   = data.blend_max_colour;
+    const FVec4& background   = data.blend_min_colour;
 
     const FVec2 glyph_size = FVec2(atlas.element_size);
     struct GridPrecomputeData
@@ -232,19 +234,19 @@ static size_t textGeneratorCustomAtlas(GVertex* vbuffer, const GDrawData& data)
 
     if (!vbuffer) return chars.size();
 
-    const GAtlasFreeform atlas  = data.getCustomAtlas();
-    const GTextFormat& format = data.getTextFormat();
-    const FVec2& position    = data.position;
-    const FVec2& size        = data.size;
-    const FVec4& foreground  = data.blend_max_colour;
-    const FVec4& background  = data.blend_min_colour;
+    const GAtlasFreeform atlas = data.getCustomAtlas();
+    const GTextFormat& format  = data.getTextFormat();
+    const FVec2& position      = data.position;
+    const FVec2& size          = data.size;
+    const FVec4& foreground    = data.blend_max_colour;
+    const FVec4& background    = data.blend_min_colour;
 
     const auto size_query_func = [](char c, const void* d) -> FVec2
     { return reinterpret_cast<const GAtlasFreeform*>(d)->rects[static_cast<size_t>(c)].second; };
 
     const auto uv_query_func = [](char c, const void* d) -> FVec4
     {
-        const GAtlasFreeform& a        = *reinterpret_cast<const GAtlasFreeform*>(d);
+        const GAtlasFreeform& a     = *reinterpret_cast<const GAtlasFreeform*>(d);
         const auto rect             = a.rects[static_cast<size_t>(c)];
         const FVec2 element_padding = a.element_padding;
         const FVec2 uv_tl           = rect.first + (element_padding / 2.0f);
@@ -266,8 +268,8 @@ static size_t iconGeneratorGridAtlas(GVertex* vbuffer, const GDrawData& data)
 {
     if (!vbuffer) return 1;
 
-    const GAtlasGrid& atlas     = data.getGridAtlas();
-    const GTexture& texture     = atlas.texture.texture;
+    const GAtlasGrid& atlas    = data.getGridAtlas();
+    const GTexture& texture    = atlas.texture.texture;
     const uint16_t& icon_index = data.getIconIndex();
     const FVec2& position      = data.position;
     const FVec2& size          = data.size;
@@ -320,14 +322,14 @@ static size_t iconGeneratorCustomAtlas(GVertex* vbuffer, const GDrawData& data)
 {
     if (!vbuffer) return 1;
 
-    const GAtlasFreeform& atlas   = data.getCustomAtlas();
+    const GAtlasFreeform& atlas = data.getCustomAtlas();
     const GTexture& texture     = atlas.texture.texture;
-    const uint16_t& icon_index = data.getIconIndex();
-    const FVec2& position      = data.position;
-    const FVec2& size          = data.size;
-    const FVec4& high_colour   = data.blend_max_colour;
-    const FVec4& low_colour    = data.blend_min_colour;
-    const uint16_t& layer      = atlas.texture.base_layer;
+    const uint16_t& icon_index  = data.getIconIndex();
+    const FVec2& position       = data.position;
+    const FVec2& size           = data.size;
+    const FVec4& high_colour    = data.blend_max_colour;
+    const FVec4& low_colour     = data.blend_min_colour;
+    const uint16_t& layer       = atlas.texture.base_layer;
 
     const FVec2 rect_position = atlas.rects[icon_index].first / FVec2(texture->getSize());
     const FVec2 rect_size     = atlas.rects[icon_index].second / FVec2(texture->getSize());
@@ -467,107 +469,138 @@ static size_t imageGenerator(GVertex* vbuffer, const GDrawData& data)
     return 1;
 }
 
+///< @endcond
+
+#endif
+
 void GPrimitive_t::makeSlicebox(GBorder borders, const GAtlasSimple& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     data.getBorderFlags() = borders;
     data.getSimpleAtlas() = atlas;
     setParamsChangedFlag();
     setGenerator(sliceGenerator);
+#endif
 }
 
 void GPrimitive_t::makeSlicebox(FVec4 high_colour, FVec4 low_colour, GBorder borders,
     const GAtlasSimple& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     setBlend(high_colour, low_colour);
     makeSlicebox(borders, atlas);
+#endif
 }
 
 void GPrimitive_t::makeText(const std::string& text, const GTextFormat& format, const GAtlasGrid& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     data.getText()       = text;
     data.getTextFormat() = format;
     data.getGridAtlas()  = atlas;
     setParamsChangedFlag();
     setGenerator(textGeneratorGridAtlas);
+#endif
 }
 
 void GPrimitive_t::makeText(FVec4 foreground, FVec4 background, const std::string& text,
     const GTextFormat& format, const GAtlasGrid& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     setBlend(foreground, background);
     makeText(text, format, atlas);
+#endif
 }
 
 void GPrimitive_t::makeText(const std::string& text, const GTextFormat& format, const GAtlasFreeform& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     data.getText()        = text;
     data.getTextFormat()  = format;
     data.getCustomAtlas() = atlas;
     setParamsChangedFlag();
     setGenerator(textGeneratorCustomAtlas);
+#endif
 }
 
 void GPrimitive_t::makeText(FVec4 foreground, FVec4 background, const std::string& text,
     const GTextFormat& format, const GAtlasFreeform& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     setBlend(foreground, background);
     makeText(text, format, atlas);
+#endif
 }
 
 void GPrimitive_t::makeIcon(uint16_t icon_index, const GAtlasGrid& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     data.getIconIndex() = icon_index;
     data.getGridAtlas() = atlas;
     setParamsChangedFlag();
     setGenerator(iconGeneratorGridAtlas);
+#endif
 }
 
-void GPrimitive_t::makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index, const GAtlasGrid& atlas)
+void GPrimitive_t::makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index,
+    const GAtlasGrid& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     setBlend(high_colour, low_colour);
     makeIcon(icon_index, atlas);
+#endif
 }
 
 void GPrimitive_t::makeIcon(uint16_t icon_index, const GAtlasFreeform& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     data.getIconIndex()   = icon_index;
     data.getCustomAtlas() = atlas;
     setParamsChangedFlag();
     setGenerator(iconGeneratorCustomAtlas);
+#endif
 }
 
 void GPrimitive_t::makeIcon(FVec4 high_colour, FVec4 low_colour, uint16_t icon_index,
     const GAtlasFreeform& atlas)
 {
+#if RAIL_ENABLE_GRAPHICS
     setBlend(high_colour, low_colour);
     makeIcon(icon_index, atlas);
+#endif
 }
 
 void GPrimitive_t::makeLine(float thickness)
 {
+#if RAIL_ENABLE_GRAPHICS
     data.getLineThickness() = thickness;
     setParamsChangedFlag();
     setGenerator(lineGenerator);
+#endif
 }
 
 void GPrimitive_t::makeLine(FVec2 start_point, FVec2 end_point, FVec4 colour, float thickness)
 {
+#if RAIL_ENABLE_GRAPHICS
     setBlend(colour, { 0, 0, 0, 0 });
     setRect(start_point.min(end_point), (end_point - start_point).abs());
     makeLine(thickness);
+#endif
 }
 
 void GPrimitive_t::makeImage(const GAtlasSimple& texture)
 {
+#if RAIL_ENABLE_GRAPHICS
     data.getSimpleAtlas() = texture;
     setParamsChangedFlag();
     setGenerator(imageGenerator);
+#endif
 }
 
 void GPrimitive_t::makeImage(FVec4 tint, const GAtlasSimple& texture)
 {
+#if RAIL_ENABLE_GRAPHICS
     setBlend(tint, { 0, 0, 0, 0 });
     makeImage(texture);
+#endif
 }
-
-///< @endcond

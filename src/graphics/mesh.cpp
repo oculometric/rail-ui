@@ -1,6 +1,7 @@
 #include "graphics.hpp"
 
 #include <cstring>
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
 #include "vulkan_helper.hpp"
 
@@ -10,11 +11,13 @@
 #include <glad.h>
 #define INDEX_TYPE GLuint
 #endif
+#endif
 
 using namespace rail;
 
 GMesh_t::GMesh_t()
 {
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
     index_count = 6;
     createBuffers();
@@ -45,10 +48,12 @@ GMesh_t::GMesh_t()
         glEnableVertexAttribArray(3);
     }
 #endif
+#endif
 }
 
 GMesh_t::~GMesh_t()
 {
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
     vkUnmapMemory(getDevice(), static_cast<VkDeviceMemory>(vk_vertex_buffer_memory));
     vkUnmapMemory(getDevice(), static_cast<VkDeviceMemory>(vk_index_buffer_memory));
@@ -59,10 +64,12 @@ GMesh_t::~GMesh_t()
     glDeleteBuffers(1, &vertex_buffer);
     glDeleteBuffers(1, &index_buffer);
 #endif
+#endif
 }
 
 void GMesh_t::upload(const std::vector<GVertex>& vertices_as_quads)
 {
+#if RAIL_ENABLE_GRAPHICS
     std::vector<INDEX_TYPE> indices((vertices_as_quads.size() * 6) / 4);
     for (size_t v = 0, i = 0; v < vertices_as_quads.size() / 4; ++v)
     {
@@ -99,11 +106,13 @@ void GMesh_t::upload(const std::vector<GVertex>& vertices_as_quads)
         indices.data(), GL_DYNAMIC_DRAW);
     index_count = static_cast<int>(indices.size());
 #endif
+#endif
 }
 
 #if !RAIL_VULKAN_BACKEND
 void GMesh_t::draw(uint32_t first_element, uint32_t num_elements)
 {
+#if RAIL_ENABLE_GRAPHICS
     glBindVertexArray(vertex_array_object);
     glFrontFace(GL_CW);
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
@@ -113,12 +122,14 @@ void GMesh_t::draw(uint32_t first_element, uint32_t num_elements)
         GL_UNSIGNED_INT,
         (num_elements == UINT32_MAX) ? nullptr
                                      : reinterpret_cast<void*>(first_element * 6 * sizeof(GLuint)));
+#endif
 }
 #endif
 
 #if RAIL_VULKAN_BACKEND
 void GMesh_t::createBuffers()
 {
+#if RAIL_ENABLE_GRAPHICS
     VkBufferCreateInfo buffer_create_info{};
     buffer_create_info.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
     buffer_create_info.size        = ((static_cast<uint32_t>(index_count) * 4) / 6) * sizeof(GVertex);
@@ -156,5 +167,6 @@ void GMesh_t::createBuffers()
                                          static_cast<VkDeviceMemory>(vk_index_buffer_memory), 0))
     CHECK_RESULT(vkMapMemory, (getDevice(), static_cast<VkDeviceMemory>(vk_index_buffer_memory), 0,
                                   buffer_create_info.size, 0, &index_buffer_mapped))
+#endif
 }
 #endif

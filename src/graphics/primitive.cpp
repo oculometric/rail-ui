@@ -178,12 +178,15 @@ GTexture GDrawData::getTexture() const
 
 GPrimitive_t::GPrimitive_t(std::weak_ptr<Graphics_t> context)
 {
+#if RAIL_ENABLE_GRAPHICS
     owner = context;
     commitOrdering();
+#endif
 }
 
 GPrimitive_t::~GPrimitive_t()
 {
+#if RAIL_ENABLE_GRAPHICS
     for (auto it = owner.lock()->allocated_primitives.begin();
         it != owner.lock()->allocated_primitives.end(); ++it)
     {
@@ -194,98 +197,140 @@ GPrimitive_t::~GPrimitive_t()
         }
     }
     RAIL_NEVER(true, "rail::GPrimitive could not be found in owner's allocated list")
+#endif
 }
 
 void GPrimitive_t::setVisible(bool is_visible)
 {
+#if RAIL_ENABLE_GRAPHICS
     visible = is_visible;
     setParamsChangedFlag();
+#endif
 }
 
 void GPrimitive_t::setClippingRect(FVec2 clip_min, FVec2 clip_max)
 {
+#if RAIL_ENABLE_GRAPHICS
     clip_start = clip_min;
     clip_end   = clip_max;
     setParamsChangedFlag();
+#endif
 }
 
 void GPrimitive_t::clearClippingRect()
 {
+#if RAIL_ENABLE_GRAPHICS
     clip_start = { -1e10, -1e10 };
     clip_end   = { 1e10, 1e10 };
     setParamsChangedFlag();
+#endif
 }
 
 void GPrimitive_t::setTransform(const FVec2* transform_ptr)
 {
+#if RAIL_ENABLE_GRAPHICS
     transform_pointer = transform_ptr;
     setParamsChangedFlag();
+#endif
 }
 
 void GPrimitive_t::setGenerator(Generator generator)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (geometry_generator == generator) return;
     geometry_generator = generator;
     setParamsChangedFlag();
+#endif
 }
 
 void GPrimitive_t::commitOrdering()
 {
+#if RAIL_ENABLE_GRAPHICS
     size_t new_index = owner.lock()->primitive_index_marker++;
     if (new_index == ordering_index) return;
     ordering_index = new_index;
     setOrderChangedFlag();
+#endif
 }
 
 void GPrimitive_t::setParamsChangedFlag()
-{ modifications = static_cast<GDirtyState>(modifications | DIRTY_STATE_MODIFIED); }
+{
+#if RAIL_ENABLE_GRAPHICS
+    modifications = static_cast<GDirtyState>(modifications | DIRTY_STATE_MODIFIED);
+#endif
+}
 
 void GPrimitive_t::setQuadCountChangedFlag()
 {
+#if RAIL_ENABLE_GRAPHICS
     modifications =
         static_cast<GDirtyState>(modifications | DIRTY_STATE_COUNT_CHANGED | DIRTY_STATE_MODIFIED);
+#endif
 }
 
 void GPrimitive_t::setOrderChangedFlag()
 {
+#if RAIL_ENABLE_GRAPHICS
     modifications = static_cast<GDirtyState>(
         modifications | DIRTY_STATE_REORDERED | DIRTY_STATE_COUNT_CHANGED | DIRTY_STATE_MODIFIED);
+#endif
 }
 
-GDirtyState GPrimitive_t::getModificationFlags() const { return modifications; }
+GDirtyState GPrimitive_t::getModificationFlags() const
+{
+#if RAIL_ENABLE_GRAPHICS
+    return modifications;
+#else
+    return DIRTY_STATE_UNMODIFIED;
+#endif
+}
 
 void GPrimitive_t::setPosition(FVec2 local_position_pixels)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (data.position == local_position_pixels) return;
     data.position = local_position_pixels;
     setParamsChangedFlag();
+#endif
 }
 
 void GPrimitive_t::setSize(FVec2 size_pixels)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (data.size == size_pixels) return;
     data.size = size_pixels;
     setParamsChangedFlag();
+#endif
 }
 
 void GPrimitive_t::setRect(FVec2 local_position_pixels, FVec2 size_pixels)
 {
+#if RAIL_ENABLE_GRAPHICS
     setPosition(local_position_pixels);
     setSize(size_pixels);
+#endif
 }
 
-void GPrimitive_t::setTint(FVec4 tint) { setBlend(tint, { 0, 0, 0, 0 }); }
+void GPrimitive_t::setTint(FVec4 tint)
+{
+#if RAIL_ENABLE_GRAPHICS
+    setBlend(tint, { 0, 0, 0, 0 });
+#endif
+}
 
 void GPrimitive_t::setBlend(FVec4 high_colour, FVec4 low_colour)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (data.blend_max_colour == high_colour && data.blend_min_colour == low_colour) return;
     data.blend_max_colour = high_colour;
     data.blend_min_colour = low_colour;
     setParamsChangedFlag();
+#endif
 }
 
 size_t GPrimitive_t::generateGeometry(GTexture& texture, GVertex* buffer, float z, bool snap)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (!geometry_generator) return 0;
 
     if (data.getTexture()) texture = data.getTexture();
@@ -380,6 +425,14 @@ size_t GPrimitive_t::generateGeometry(GTexture& texture, GVertex* buffer, float 
     }
 
     return count;
+#else
+    return 0;
+#endif
 }
 
-void GPrimitive_t::resetModificationFlags() { modifications = DIRTY_STATE_UNMODIFIED; }
+void GPrimitive_t::resetModificationFlags()
+{
+#if RAIL_ENABLE_GRAPHICS
+    modifications = DIRTY_STATE_UNMODIFIED;
+#endif
+}

@@ -1,5 +1,6 @@
 #include "embedded_data.hpp"
 
+#if RAIL_ENABLE_GRAPHICS
 #if !RAIL_VULKAN_BACKEND
 
 const char* rail::vertex_shader = R"(
@@ -153,4 +154,5 @@ void main()
 }
 )";
 
+#endif
 #endif

@@ -239,7 +239,7 @@ for arg in sys.argv[1:]:
             current_file = open(arg, "w")
             working_text = "#include \"embedded_data.hpp\"\n\n#include <stddef.h>\n#include <stdint.h>\n\nusing namespace rail;\n\n"
             if (vulkan_only):
-                working_text += "#if RAIL_VULKAN_BACKEND\n\n"
+                working_text += "#if RAIL_VULKAN_BACKEND && RAIL_ENABLE_GRAPHICS\n\n"
             current_state = 2
         elif (current_state == 3):
             next_import_name = arg

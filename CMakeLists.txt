@@ -75,8 +75,7 @@ add_custom_command(
 
 	COMMENT "Generating embedded assets...."
 
-	COMMAND python3
-		${CMAKE_CURRENT_SOURCE_DIR}/tools/binary_export.py -f
+	COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/binary_export.py -f
 		${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/atlas95.generated.cpp -a
 		${CMAKE_CURRENT_SOURCE_DIR}/art/atlas95_font.png atlas95_font -g
 		${CMAKE_CURRENT_SOURCE_DIR}/art/atlas95_slices.png atlas95_slices -a
@@ -92,9 +91,9 @@ add_custom_command(
 	DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/shader.vert
 	DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/shader.frag
 
-	COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/art python3
-		reexport.py -fv ${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/shader.generated.cpp
-		-r ${CMAKE_CURRENT_BINARY_DIR}/shader.vert vertex_shader_blob -r
+	COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/binary_export.py -fv
+		${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/shader.generated.cpp -r
+		${CMAKE_CURRENT_BINARY_DIR}/shader.vert vertex_shader_blob -r
 		${CMAKE_CURRENT_BINARY_DIR}/shader.frag fragment_shader_blob
 )
 

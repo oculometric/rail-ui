@@ -1,5 +1,6 @@
 #include "graphics.hpp"
 
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
 #include "vulkan_helper.hpp"
 
@@ -7,22 +8,26 @@
 #else
 #include <glad.h>
 #endif
+#endif
 #include <cstring>
 
 using namespace rail;
 
 GTexture_t::GTexture_t()
 {
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
     createImage();
     createSampler();
 #else
     glGenTextures(1, &texture);
 #endif
+#endif
 }
 
 GTexture_t::~GTexture_t()
 {
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
     vkDestroyImage(getDevice(), static_cast<VkImage>(vk_image), nullptr);
     vkDestroyImageView(getDevice(), static_cast<VkImageView>(vk_image_view), nullptr);
@@ -31,14 +36,30 @@ GTexture_t::~GTexture_t()
 #else
     glDeleteTextures(1, &texture);
 #endif
+#endif
 }
 
-IVec2 GTexture_t::getSize() const { return size; }
+IVec2 GTexture_t::getSize() const
+{
+#if RAIL_ENABLE_GRAPHICS
+    return size;
+#else
+    return IVec2{ 0, 0 };
+#endif
+}
 
-uint32_t GTexture_t::getLayers() const { return layer_count; }
+uint32_t GTexture_t::getLayers() const
+{
+#if RAIL_ENABLE_GRAPHICS
+    return layer_count;
+#else
+    return 0;
+#endif
+}
 
 void GTexture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, uint32_t layers)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (layers <= 0) layer_count = 1;
     else
         layer_count = layers;
@@ -141,10 +162,12 @@ void GTexture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, 
     size = { static_cast<int>(width), static_cast<int>(height) };
 #endif
     setFlags(flags);
+#endif
 }
 
 void GTexture_t::setFlags(GTextureMode config)
 {
+#if RAIL_ENABLE_GRAPHICS
     flags = config;
 
 #if RAIL_VULKAN_BACKEND
@@ -175,42 +198,59 @@ void GTexture_t::setFlags(GTextureMode config)
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     }
 #endif
+#endif
 }
 
-GTextureMode GTexture_t::getFlags() const { return flags; }
+GTextureMode GTexture_t::getFlags() const
+{
+#if RAIL_ENABLE_GRAPHICS
+    return flags;
+#else
+    return TEXTURE_DEFAULT_CONFIG;
+#endif
+}
 
 void GTexture_t::setInterpolation(bool pixel_perfect)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (pixel_perfect) setFlags(flags & static_cast<GTextureMode>(~TEXTURE_INTERPOLATION_LINEAR));
     else
         setFlags(flags | TEXTURE_INTERPOLATION_LINEAR);
+#endif
 }
 
 void GTexture_t::setSampler(bool repeating)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (repeating) setFlags(flags | TEXTURE_SAMPLER_REPEATING);
     else
         setFlags(flags & static_cast<GTextureMode>(~TEXTURE_SAMPLER_REPEATING));
+#endif
 }
 
 void GTexture_t::setBlending(bool translucent)
 {
+#if RAIL_ENABLE_GRAPHICS
     if (translucent) setFlags(flags | TEXTURE_BLENDING_TRANSLUCENT);
     else
         setFlags(flags & static_cast<GTextureMode>(~TEXTURE_BLENDING_TRANSLUCENT));
+#endif
 }
 
 #if !RAIL_VULKAN_BACKEND
 void GTexture_t::bind(uint32_t slot)
 {
+#if RAIL_ENABLE_GRAPHICS
     glActiveTexture(GL_TEXTURE0 + slot);
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+#endif
 }
 #endif
 
 #if RAIL_VULKAN_BACKEND
 void GTexture_t::createImage()
 {
+#if RAIL_ENABLE_GRAPHICS
     VkImageCreateInfo image_create_info{};
     image_create_info.sType         = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     image_create_info.imageType     = VK_IMAGE_TYPE_2D;
@@ -248,10 +288,12 @@ void GTexture_t::createImage()
     view_create_info.subresourceRange.layerCount     = layer_count;
     CHECK_RESULT(vkCreateImageView,
         (getDevice(), &view_create_info, nullptr, reinterpret_cast<VkImageView*>(&vk_image_view)))
+#endif
 }
 
 void GTexture_t::createSampler()
 {
+#if RAIL_ENABLE_GRAPHICS
     VkSamplerCreateInfo create_info{};
     create_info.sType     = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
     create_info.magFilter = (flags & TEXTURE_INTERPOLATION_LINEAR) ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
@@ -272,8 +314,23 @@ void GTexture_t::createSampler()
     create_info.maxLod                  = 0.0f;
     CHECK_RESULT(vkCreateSampler,
         (getDevice(), &create_info, nullptr, reinterpret_cast<VkSampler*>(&vk_sampler)))
+#endif
 }
 
-APIObject GTexture_t::getView() { return vk_image_view; }
-APIObject GTexture_t::getSampler() { return vk_sampler; }
+APIObject GTexture_t::getView()
+{
+#if RAIL_ENABLE_GRAPHICS
+    return vk_image_view;
+#else
+    return nullptr;
+#endif
+}
+APIObject GTexture_t::getSampler()
+{
+#if RAIL_ENABLE_GRAPHICS
+    return vk_sampler;
+#else
+    return nullptr;
+#endif
+}
 #endif
