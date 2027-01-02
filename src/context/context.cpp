@@ -62,7 +62,14 @@ void Context_t::update()
 Graphics Context_t::getGraphics() const { return graphics_module; }
 
 #if RAIL_VULKAN_BACKEND
-APIObject Context_t::getSurface() const { return vk_surface; }
+APIObject Context_t::getSurface() const
+{
+#if RAIL_ENABLE_GRAPHICS
+    return vk_surface;
+#else
+    return nullptr;
+#endif
+}
 #endif
 
 Input Context_t::getInput() const { return input_module; }

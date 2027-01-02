@@ -72,7 +72,7 @@ private:
     std::vector<Context> child_contexts;     ///< owned child contexts
 
     Graphics graphics_module; ///< graphical context which performs rendering for this UI context
-#if RAIL_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND && RAIL_ENABLE_GRAPHICS
     APIObject vk_surface = nullptr;
 #endif
     Input input_module;      ///< input context which handles interaction for this UI context

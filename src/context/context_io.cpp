@@ -5,14 +5,16 @@
 #include "metrics.hpp"
 
 #define GLFW_INCLUDE_NONE
-#if RAIL_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND && RAIL_ENABLE_GRAPHICS
 #define GLFW_INCLUDE_VULKAN
 #endif
 #include <GLFW/glfw3.h>
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
 #include "../graphics/vulkan_helper.hpp"
 #else
 #include <glad.h>
+#endif
 #endif
 #include <cstring>
 #include <unordered_map>
@@ -30,7 +32,7 @@ using namespace rail;
 #endif
 static std::unordered_map<GLFWwindow*, Context_t*> windows;
 
-#if RAIL_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND && RAIL_ENABLE_GRAPHICS
 static VkInstance vk_instance              = VK_NULL_HANDLE;
 static VkPhysicalDevice vk_physical_device = VK_NULL_HANDLE;
 static uint32_t vk_graphics_queue_family   = 0;
@@ -134,7 +136,8 @@ void Context_t::initWindow()
     }
 
     {
-// create window
+        // create window
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 #else
@@ -142,6 +145,11 @@ void Context_t::initWindow()
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 //        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#endif
+#else
+        glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 1);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 #endif
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
         if (has_transparent_framebuffer)
@@ -159,7 +167,7 @@ void Context_t::initWindow()
         RAIL_NEVER(window == nullptr, "unable to initialise GLFW window")
         glfwFocusWindow(window);
         glfwShowWindow(window);
-#if !RAIL_VULKAN_BACKEND
+#if !(RAIL_VULKAN_BACKEND && RAIL_ENABLE_GRAPHICS)
         glfwMakeContextCurrent(window);
         glfwSwapInterval(0);
 #endif
@@ -196,6 +204,7 @@ void Context_t::initWindow()
 
 void Context_t::initGraphicsAPI()
 {
+#if RAIL_ENABLE_GRAPHICS
 #if RAIL_VULKAN_BACKEND
     if (!vk_instance)
     {
@@ -343,6 +352,7 @@ void Context_t::initGraphicsAPI()
 #pragma clang diagnostic pop
 #endif
 #endif
+#endif
 }
 
 void Context_t::destroyWindow()
@@ -354,13 +364,13 @@ void Context_t::destroyWindow()
         windows.erase(window);
     }
     glfwPollEvents();
-#if RAIL_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND && RAIL_ENABLE_GRAPHICS
     vkDeviceWaitIdle(vk_device);
     vkDestroySurfaceKHR(vk_instance, static_cast<VkSurfaceKHR>(vk_surface), nullptr);
 #endif
     if (windows.empty())
     {
-#if RAIL_VULKAN_BACKEND
+#if RAIL_VULKAN_BACKEND && RAIL_ENABLE_GRAPHICS
         vkDestroyDevice(vk_device, nullptr);
         vkDestroyInstance(vk_instance, nullptr);
         vk_instance = nullptr;
@@ -436,6 +446,9 @@ void Context_t::doGraphics()
 
     metrics_manager->timer(METRIC_TIME_GRAPHICS_PROCESSING, true);
 #if !RAIL_VULKAN_BACKEND
+    glfwSwapBuffers(window);
+#endif
+#if !RAIL_ENABLE_GRAPHICS
     glfwSwapBuffers(window);
 #endif
 }
