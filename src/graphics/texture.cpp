@@ -156,7 +156,7 @@ void GTexture_t::upload(const uint8_t* pixels, uint32_t width, uint32_t height, 
     vkDestroyBuffer(getDevice(), temp_buffer, nullptr);
 #else
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, static_cast<GLsizei>(width),
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_SRGB8_ALPHA8, static_cast<GLsizei>(width),
         static_cast<GLsizei>(height), static_cast<GLsizei>(layer_count), 0, GL_RGBA, GL_UNSIGNED_BYTE,
         pixels);
     size = { static_cast<int>(width), static_cast<int>(height) };

@@ -655,12 +655,14 @@ void Graphics_t::render()
     }
     else
     {
-        float clear[4] = { clear_colour.x, clear_colour.y, clear_colour.z, transparent ? 0.0f : 1.0f };
+        float clear[4] = { pow(clear_colour.x, 2.2f), pow(clear_colour.y, 2.2f), pow(clear_colour.z, 2.2f),
+            transparent ? 0.0f : 1.0f };
         glClearBufferfv(GL_COLOR, 0, clear);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glUniform1i(glGetUniformLocation(unified_shader, "debug_mode"), 0);
     }
 
+    glEnable(GL_FRAMEBUFFER_SRGB);
     glEnable(GL_BLEND);
     glEnable(GL_MULTISAMPLE);
 #if ENABLE_FRONT_TO_BACK_FOR_OPAQUES
@@ -1129,6 +1131,7 @@ void Graphics_t::createSwapchainAndDependentResources()
     create_info.imageColorSpace  = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
     create_info.imageArrayLayers = 1;
     create_info.imageUsage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    uint32_t queue_indices[2]    = { getGraphicsQueueFamily(), getPresentQueueFamily() };
     if (getGraphicsQueueFamily() == getPresentQueueFamily())
     {
         create_info.imageSharingMode      = VK_SHARING_MODE_EXCLUSIVE;
@@ -1139,8 +1142,7 @@ void Graphics_t::createSwapchainAndDependentResources()
     {
         create_info.imageSharingMode      = VK_SHARING_MODE_CONCURRENT;
         create_info.queueFamilyIndexCount = 2;
-        const uint32_t queue_indices[2]   = { getGraphicsQueueFamily(), getPresentQueueFamily() };
-        create_info.pQueueFamilyIndices   = queue_indices;
+        create_info.pQueueFamilyIndices   = reinterpret_cast<uint32_t*>(queue_indices);
     }
     VkSurfaceCapabilitiesKHR capabilities{};
     CHECK_RESULT(vkGetPhysicalDeviceSurfaceCapabilitiesKHR,

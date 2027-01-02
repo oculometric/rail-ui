@@ -286,3 +286,8 @@ project(sample)
 
 add_executable(sample sample/main.cpp)
 target_link_libraries(sample PRIVATE rail)
+target_link_options(sample
+	PRIVATE
+		"-Wl,-R,$ORIGIN"
+		"-Wl,--enable-new-dtags"
+)

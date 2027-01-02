@@ -119,7 +119,7 @@ void main()
     
     if (debug_mode == 1)
     {
-        frag_colour = vec4(0.1f, 0.02f, 0.004f, 1.0f);
+        frag_colour = pow(vec4(0.1f, 0.02f, 0.004f, 1.0f), vec4(2.2f));
     }
     else
     {

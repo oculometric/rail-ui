@@ -195,7 +195,7 @@
     - [x] resizing
     - [x] render loop
     - [x] GPU time queries
-    - [ ] blending/srgb issue
+    - [x] blending/srgb issue
     - [ ] multisampling
 - [ ] rounded line support? more advanced line support?
 - [ ] default icon pack
