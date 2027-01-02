@@ -194,7 +194,7 @@
     - [x] initialisation
     - [x] resizing
     - [x] render loop
-    - [ ] GPU time queries
+    - [x] GPU time queries
     - [ ] blending/srgb issue
     - [ ] multisampling
 - [ ] rounded line support? more advanced line support?

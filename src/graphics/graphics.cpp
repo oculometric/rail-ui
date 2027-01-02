@@ -427,16 +427,16 @@ void Graphics_t::render()
     }
 
     // begin command buffer
-    CHECK_RESULT(vkResetCommandBuffer,
-        (static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0))
+    const VkCommandBuffer cmd_buf =
+        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]);
+    CHECK_RESULT(vkResetCommandBuffer, (cmd_buf, 0))
 
     VkCommandBufferBeginInfo cmd_buffer_begin_info{};
     cmd_buffer_begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-    CHECK_RESULT(vkBeginCommandBuffer,
-        (static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-            &cmd_buffer_begin_info))
-    // vkCmdResetQueryPool(static_cast<VkCommandBuffer>(buffer), static_cast<VkQueryPool>(query_pool), 0,
-    // 512);
+    CHECK_RESULT(vkBeginCommandBuffer, (cmd_buf, &cmd_buffer_begin_info))
+    vkCmdResetQueryPool(cmd_buf, static_cast<VkQueryPool>(vk_query_pool), (frame_index % 4) * 2, 2);
+    vkCmdWriteTimestamp(cmd_buf, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, static_cast<VkQueryPool>(vk_query_pool),
+        ((frame_index % 4) * 2) + 0);
     VkRenderPassBeginInfo render_pass_begin_info{};
     render_pass_begin_info.sType             = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
     render_pass_begin_info.renderPass        = static_cast<VkRenderPass>(vk_render_pass);
@@ -471,9 +471,7 @@ void Graphics_t::render()
     actual_clears.push_back(temp);
     render_pass_begin_info.clearValueCount = static_cast<uint32_t>(actual_clears.size());
     render_pass_begin_info.pClearValues    = actual_clears.data();
-    vkCmdBeginRenderPass(
-        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-        &render_pass_begin_info, VK_SUBPASS_CONTENTS_INLINE);
+    vkCmdBeginRenderPass(cmd_buf, &render_pass_begin_info, VK_SUBPASS_CONTENTS_INLINE);
     VkRect2D scissor{};
     scissor.offset = { 0, 0 };
     scissor.extent = { render_pass_begin_info.renderArea.extent.width,
@@ -485,12 +483,8 @@ void Graphics_t::render()
     viewport.height   = static_cast<float>(scissor.extent.height);
     viewport.minDepth = 0.0f;
     viewport.maxDepth = 1.0f;
-    vkCmdSetViewport(
-        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0, 1,
-        &viewport);
-    vkCmdSetScissor(
-        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0, 1,
-        &scissor);
+    vkCmdSetViewport(cmd_buf, 0, 1, &viewport);
+    vkCmdSetScissor(cmd_buf, 0, 1, &scissor);
 
     // update uniform buffer
     ShaderParams* param_buffer = reinterpret_cast<ShaderParams*>(vk_uniform_buffer_mapped);
@@ -569,12 +563,8 @@ void Graphics_t::render()
 
     const VkBuffer vertex_buffers[]  = { static_cast<VkBuffer>(mesh->vk_vertex_buffer) };
     constexpr VkDeviceSize offsets[] = { 0 };
-    vkCmdBindVertexBuffers(
-        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]), 0, 1,
-        vertex_buffers, offsets);
-    vkCmdBindIndexBuffer(
-        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-        static_cast<VkBuffer>(mesh->vk_index_buffer), 0, VK_INDEX_TYPE_UINT16);
+    vkCmdBindVertexBuffers(cmd_buf, 0, 1, vertex_buffers, offsets);
+    vkCmdBindIndexBuffer(cmd_buf, static_cast<VkBuffer>(mesh->vk_index_buffer), 0, VK_INDEX_TYPE_UINT16);
 
     // submit draw calls
     for (const auto& batch : super_batches)
@@ -583,52 +573,38 @@ void Graphics_t::render()
         if (batch.opaque)
         {
             // do front-to-back stencil tested rendering
-            vkCmdBindPipeline(
-                static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-                VK_PIPELINE_BIND_POINT_GRAPHICS,
+            vkCmdBindPipeline(cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS,
                 static_cast<VkPipeline>(debug_complexity ? vk_debug_pipeline : vk_opaque_pipeline));
             for (size_t i = batch.end_index; i > batch.start_index; --i)
             {
                 const auto& draw            = draws[i - 1];
                 VkDescriptorSet binding_set = static_cast<VkDescriptorSet>(vk_descriptor_sets[i - 1]);
-                vkCmdBindDescriptorSets(static_cast<VkCommandBuffer>(
-                                            vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-                    VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipelineLayout>(vk_pipeline_layout), 0,
-                    1, &binding_set, 0, nullptr);
-                vkCmdDrawIndexed(static_cast<VkCommandBuffer>(
-                                     vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-                    draw.quad_count * 6, 1, draw.quad_start * 6, 0, 0);
+                vkCmdBindDescriptorSets(cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                    static_cast<VkPipelineLayout>(vk_pipeline_layout), 0, 1, &binding_set, 0, nullptr);
+                vkCmdDrawIndexed(cmd_buf, draw.quad_count * 6, 1, draw.quad_start * 6, 0, 0);
             }
         }
         else
 #endif
         {
             // do back-to-front blended rendering
-            vkCmdBindPipeline(
-                static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-                VK_PIPELINE_BIND_POINT_GRAPHICS,
+            vkCmdBindPipeline(cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS,
                 static_cast<VkPipeline>(debug_complexity ? vk_debug_pipeline : vk_translucent_pipeline));
             for (size_t i = batch.start_index; i < batch.end_index; ++i)
             {
                 const auto& draw            = draws[i];
                 VkDescriptorSet binding_set = static_cast<VkDescriptorSet>(vk_descriptor_sets[i]);
-                vkCmdBindDescriptorSets(static_cast<VkCommandBuffer>(
-                                            vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-                    VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipelineLayout>(vk_pipeline_layout), 0,
-                    1, &binding_set, 0, nullptr);
-                vkCmdDrawIndexed(static_cast<VkCommandBuffer>(
-                                     vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-                    draw.quad_count * 6, 1, draw.quad_start * 6, 0, 0);
+                vkCmdBindDescriptorSets(cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                    static_cast<VkPipelineLayout>(vk_pipeline_layout), 0, 1, &binding_set, 0, nullptr);
+                vkCmdDrawIndexed(cmd_buf, draw.quad_count * 6, 1, draw.quad_start * 6, 0, 0);
             }
         }
     }
 
-    // TODO: query GPU time
-
-    vkCmdEndRenderPass(
-        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]));
-    CHECK_RESULT(vkEndCommandBuffer,
-        (static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()])))
+    vkCmdEndRenderPass(cmd_buf);
+    vkCmdWriteTimestamp(cmd_buf, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+        static_cast<VkQueryPool>(vk_query_pool), ((frame_index % 4) * 2) + 1);
+    CHECK_RESULT(vkEndCommandBuffer, (cmd_buf))
     VkSubmitInfo submit_info{};
     submit_info.sType                            = VK_STRUCTURE_TYPE_SUBMIT_INFO;
     const VkSemaphore wait_semaphores[]          = { static_cast<VkSemaphore>(
@@ -638,13 +614,11 @@ void Graphics_t::render()
     submit_info.pWaitSemaphores                  = wait_semaphores;
     submit_info.pWaitDstStageMask                = wait_stages;
     submit_info.commandBufferCount               = 1;
-    VkCommandBuffer cmd_buf =
-        static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]);
-    submit_info.pCommandBuffers           = &cmd_buf;
-    const VkSemaphore signal_semaphores[] = { static_cast<VkSemaphore>(
+    submit_info.pCommandBuffers                  = &cmd_buf;
+    const VkSemaphore signal_semaphores[]        = { static_cast<VkSemaphore>(
         vk_completed_semaphores[image_index]) };
-    submit_info.signalSemaphoreCount      = 1;
-    submit_info.pSignalSemaphores         = signal_semaphores;
+    submit_info.signalSemaphoreCount             = 1;
+    submit_info.pSignalSemaphores                = signal_semaphores;
     CHECK_RESULT(vkQueueSubmit,
         (getGraphicsQueue(), 1, &submit_info,
             static_cast<VkFence>(vk_in_flight_fences[frame_index % vk_in_flight_fences.size()])))
@@ -657,6 +631,16 @@ void Graphics_t::render()
     present_info.pSwapchains        = reinterpret_cast<VkSwapchainKHR*>(&vk_swapchain);
     present_info.pImageIndices      = &image_index;
     vkQueuePresentKHR(getPresentQueue(), &present_info);
+
+    std::vector<uint32_t> results_buf;
+    results_buf.resize(2, 0);
+    VkResult _result =
+        vkGetQueryPoolResults(getDevice(), static_cast<VkQueryPool>(vk_query_pool), (frame_index % 4) * 2,
+            2, results_buf.size() * sizeof(uint32_t), results_buf.data(), 4, VK_QUERY_RESULT_WAIT_BIT);
+    if (_result == VK_NOT_READY) RAIL_CHECK(_result != VK_SUCCESS, "unable to poll GPU query results")
+    const float render_time = static_cast<float>(results_buf[results_buf.size() - 1] - results_buf[0]) /
+                              (1000.0f * 1000.0f * 100.0f);
+    owner.lock()->getMetrics()->submitDrawTime(render_time);
 #else
     // viewport and clear
     // glBeginQuery(GL_TIME_ELAPSED, query_id);
@@ -1066,7 +1050,14 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     CHECK_RESULT(vkMapMemory, (getDevice(), static_cast<VkDeviceMemory>(vk_uniform_buffer_memory), 0,
                                   buffer_create_info.size, 0, &vk_uniform_buffer_mapped))
 
-    // TODO: query pool and query
+    // query pool and query
+    VkQueryPoolCreateInfo query_pool_create_info{};
+    query_pool_create_info.sType      = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+    query_pool_create_info.queryCount = 8;
+    query_pool_create_info.queryType  = VK_QUERY_TYPE_TIMESTAMP;
+    CHECK_RESULT(vkCreateQueryPool,
+        (getDevice(), &query_pool_create_info, nullptr, reinterpret_cast<VkQueryPool*>(&vk_query_pool)))
+
     // TODO: multisample support
 #else
     {

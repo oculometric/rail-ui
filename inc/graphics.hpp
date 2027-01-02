@@ -691,7 +691,8 @@ private:
     APIObject vk_depth_image_memory = nullptr;
     APIObject vk_depth_view         = nullptr;
     std::vector<APIObject> vk_framebuffers;
-    size_t frame_index = 0;
+    size_t frame_index      = 0;
+    APIObject vk_query_pool = nullptr;
 
     APIObject vk_uniform_buffer        = nullptr;
     APIObject vk_uniform_buffer_memory = nullptr;
