@@ -121,7 +121,7 @@ GMesh Graphics_t::createMesh()
 
 GTexture Graphics_t::getDefaultSliceAtlas() const
 {
-#if RAIL_ENABLE_GRAPHICS
+#if RAIL_ENABLE_GRAPHICS && RAIL_ENABLE_DEFAULT_RESOURCES
     return default_slice_atlas;
 #else
     return nullptr;
@@ -130,7 +130,7 @@ GTexture Graphics_t::getDefaultSliceAtlas() const
 
 GAtlasGrid Graphics_t::getDefaultFontAtlas() const
 {
-#if RAIL_ENABLE_GRAPHICS
+#if RAIL_ENABLE_GRAPHICS && RAIL_ENABLE_DEFAULT_RESOURCES
     // return {
     //     { default_font_atlas,  0 },
     //     {                 10, 18 },
@@ -150,7 +150,7 @@ GAtlasGrid Graphics_t::getDefaultFontAtlas() const
 
 GTexture Graphics_t::getDefaultIconAtlas() const
 {
-#if RAIL_ENABLE_GRAPHICS
+#if RAIL_ENABLE_GRAPHICS && RAIL_ENABLE_DEFAULT_RESOURCES
     return default_icon_atlas;
 #else
     return nullptr;
@@ -159,7 +159,7 @@ GTexture Graphics_t::getDefaultIconAtlas() const
 
 GTexture Graphics_t::getBlendTexture() const
 {
-#if RAIL_ENABLE_GRAPHICS
+#if RAIL_ENABLE_GRAPHICS && RAIL_ENABLE_DEFAULT_RESOURCES
     return blend_texture;
 #else
     return nullptr;
@@ -753,6 +753,7 @@ Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
         255, 0, 255 };
     g->colour_test_texture->upload(test_texture_data, 2, 2);
 
+#if RAIL_ENABLE_DEFAULT_RESOURCES
     {
         g->default_slice_atlas = g->createTexture();
         uint8_t* temp_buffer   = new uint8_t[atlas95_slices_unpacked_size];
@@ -776,6 +777,7 @@ Graphics Graphics_t::create(std::weak_ptr<Context_t> context)
         g->blend_texture->upload(reinterpret_cast<const uint8_t*>(blend_data), 64, 4, 1);
         g->blend_texture->setBlending(true);
     }
+#endif
 
 #endif
     return g;

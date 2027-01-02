@@ -168,8 +168,8 @@
     - [x] screenplay loader should be created by context, like everything else
 - [ ] thread safety for everything
 - [ ] more compile options and better description for export
-    - [ ] removing default resources
-    - [ ] all modules should have a disable flag (apart from context)
+    - [x] removing default resources
+    - [x] all modules should have a disable flag (apart from context)
     - [ ] no GLFW/raw input/output mode
     - [ ] platform cross-compilation support
     - [x] ability to specify rail configs through configure

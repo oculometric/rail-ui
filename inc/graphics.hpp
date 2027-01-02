@@ -711,10 +711,12 @@ private:
     bool pixel_perfect           = true;  ///< if `true` all geometry will be snapped to pixels
     bool global_requires_rebuild = true;  ///< flag for forcing a full rebuild of geometry
 
+#if RAIL_ENABLE_DEFAULT_RESOURCES
     GTexture default_slice_atlas; ///< default texture used for slicebox rendering
     GTexture default_font_atlas;  ///< default texture used for text rendering
     GTexture default_icon_atlas;  ///< TODO: default texture used for icon rendering
     GTexture blend_texture;       ///< simple texture with alpha blending for testing
+#endif
 #endif
 
 public:

@@ -103,17 +103,18 @@ file(GLOB SRC_FILES
 	${CMAKE_CURRENT_SOURCE_DIR}/src/*/*.cpp
 )
 if(RAIL_VULKAN_BACKEND)
-	string(APPEND
-		SRC_FILES
-		";${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/shader.generated.cpp"
-	)
 else()
+	list(REMOVE_ITEM SRC_FILES
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/shader.generated.cpp"
+	)
 	string(APPEND SRC_FILES ";${CMAKE_CURRENT_SOURCE_DIR}/lib/glad.c")
 endif()
-string(APPEND
-	SRC_FILES
-	";${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/atlas95.generated.cpp"
-)
+if(RAIL_ENABLE_DEFAULT_RESOURCES)
+else()
+	list(REMOVE_ITEM SRC_FILES
+		"${CMAKE_CURRENT_SOURCE_DIR}/src/graphics/atlas95.generated.cpp"
+	)
+endif()
 
 # export source files as a shared object library
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
