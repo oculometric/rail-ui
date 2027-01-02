@@ -678,6 +678,7 @@ private:
     APIObject vk_render_pass           = nullptr;
     APIObject vk_opaque_pipeline       = nullptr;
     APIObject vk_translucent_pipeline  = nullptr;
+    APIObject vk_debug_pipeline        = nullptr;
 
     APIObject vk_swapchain       = nullptr;
     IVec2 current_swapchain_size = IVec2{ 0, 0 };

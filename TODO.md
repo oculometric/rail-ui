@@ -175,7 +175,7 @@
     - [x] ability to specify rail configs through configure
     - [x] script to auto-build and package in several configs
     - [x] export script inserts #defines into the rail_fwd header
-- [ ] build system setup + config script
+- [x] build system setup + config script
 - [ ] README.md
 - [x] why is resizing super laggy on linux?
 

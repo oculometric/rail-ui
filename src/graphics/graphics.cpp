@@ -51,6 +51,7 @@ Graphics_t::~Graphics_t()
     vkDestroyShaderModule(getDevice(), static_cast<VkShaderModule>(vk_fragment_module), nullptr);
     vkDestroyPipeline(getDevice(), static_cast<VkPipeline>(vk_opaque_pipeline), nullptr);
     vkDestroyPipeline(getDevice(), static_cast<VkPipeline>(vk_translucent_pipeline), nullptr);
+    vkDestroyPipeline(getDevice(), static_cast<VkPipeline>(vk_debug_pipeline), nullptr);
     vkDestroyRenderPass(getDevice(), static_cast<VkRenderPass>(vk_render_pass), nullptr);
     destroySwapchain();
 #else
@@ -445,10 +446,20 @@ void Graphics_t::render()
         static_cast<uint32_t>(window_size.y) };
     std::vector<VkClearValue> actual_clears;
     VkClearColorValue main_colour_clear;
-    main_colour_clear.float32[0] = transparent ? 0.0f : pow(clear_colour.r, 2.2f);
-    main_colour_clear.float32[1] = transparent ? 0.0f : pow(clear_colour.g, 2.2f);
-    main_colour_clear.float32[2] = transparent ? 0.0f : pow(clear_colour.b, 2.2f);
-    main_colour_clear.float32[3] = transparent ? 0.0f : 1.0f;
+    if (debug_complexity)
+    {
+        main_colour_clear.float32[0] = 0.0f;
+        main_colour_clear.float32[1] = 0.0f;
+        main_colour_clear.float32[2] = 0.0f;
+        main_colour_clear.float32[3] = 0.0f;
+    }
+    else
+    {
+        main_colour_clear.float32[0] = transparent ? 0.0f : pow(clear_colour.r, 2.2f);
+        main_colour_clear.float32[1] = transparent ? 0.0f : pow(clear_colour.g, 2.2f);
+        main_colour_clear.float32[2] = transparent ? 0.0f : pow(clear_colour.b, 2.2f);
+        main_colour_clear.float32[3] = transparent ? 0.0f : 1.0f;
+    }
     VkClearValue temp;
     temp.color = main_colour_clear;
     actual_clears.push_back(temp);
@@ -556,8 +567,6 @@ void Graphics_t::render()
         }
     }
 
-    // TODO: bring back complexity debug in vulkan backend
-
     const VkBuffer vertex_buffers[]  = { static_cast<VkBuffer>(mesh->vk_vertex_buffer) };
     constexpr VkDeviceSize offsets[] = { 0 };
     vkCmdBindVertexBuffers(
@@ -576,7 +585,8 @@ void Graphics_t::render()
             // do front-to-back stencil tested rendering
             vkCmdBindPipeline(
                 static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-                VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipeline>(vk_opaque_pipeline));
+                VK_PIPELINE_BIND_POINT_GRAPHICS,
+                static_cast<VkPipeline>(debug_complexity ? vk_debug_pipeline : vk_opaque_pipeline));
             for (size_t i = batch.end_index; i > batch.start_index; --i)
             {
                 const auto& draw            = draws[i - 1];
@@ -596,7 +606,8 @@ void Graphics_t::render()
             // do back-to-front blended rendering
             vkCmdBindPipeline(
                 static_cast<VkCommandBuffer>(vk_command_buffers[frame_index % vk_in_flight_fences.size()]),
-                VK_PIPELINE_BIND_POINT_GRAPHICS, static_cast<VkPipeline>(vk_translucent_pipeline));
+                VK_PIPELINE_BIND_POINT_GRAPHICS,
+                static_cast<VkPipeline>(debug_complexity ? vk_debug_pipeline : vk_translucent_pipeline));
             for (size_t i = batch.start_index; i < batch.end_index; ++i)
             {
                 const auto& draw            = draws[i];
@@ -1012,6 +1023,14 @@ Graphics_t::Graphics_t(std::weak_ptr<Context_t> context)
     colour_blend_attachment.blendEnable = VK_TRUE;
     CHECK_RESULT(vkCreateGraphicsPipelines, (getDevice(), VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
                                                 reinterpret_cast<VkPipeline*>(&vk_translucent_pipeline)))
+    depth.depthTestEnable                       = VK_FALSE;
+    colour_blend_attachment.blendEnable         = VK_TRUE;
+    colour_blend_attachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+    colour_blend_attachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+    colour_blend_attachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+    colour_blend_attachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+    CHECK_RESULT(vkCreateGraphicsPipelines, (getDevice(), VK_NULL_HANDLE, 1, &pipeline_create_info, nullptr,
+                                                reinterpret_cast<VkPipeline*>(&vk_debug_pipeline)))
 
     createSwapchainAndDependentResources();
 
